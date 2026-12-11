@@ -59,6 +59,10 @@ class Command(BaseCommand):
                                 effort=effort, example=example_for(paper, options['truth']),
                                 log=lambda text: self.stdout.write(f'  · {text}'))
 
-        rows = run_benchmark(cases, extract, services.score, options['out'], log=self.stdout.write)
+        score = getattr(services, 'score', None)
+        if score is None:
+            self.stdout.write('This MaRDMO cannot score (no services.score, before 0.9.0): the results are kept '
+                              'unscored; mardmo_llm_score scores them later.')
+        rows = run_benchmark(cases, extract, score, options['out'], log=self.stdout.write)
         failed = sum(1 for row in rows if row['error'])
         self.stdout.write(f'done: {len(rows) - failed} runs, {failed} failed; {Path(options["out"]) / "benchmark.csv"}')

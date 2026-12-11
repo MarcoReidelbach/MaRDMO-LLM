@@ -4,7 +4,9 @@ A ground truth is a documentation of the paper in the exchange format,
 documented by hand (the five test documentations of MaRDMO).  Every run
 keeps its whole result (``<paper>.<model>.<effort>.<run>.json``) and a
 row of the table (``benchmark.csv``): the scores of
-``MaRDMO.services.score``, tokens, cost and time.
+``MaRDMO.services.score``, tokens, cost and time.  A MaRDMO without
+``score`` (before 0.9.0) still runs the benchmark: the results are kept
+unscored, and :func:`rescore` (``mardmo_llm_score``) scores them later.
 '''
 import csv
 import json
@@ -67,7 +69,8 @@ def run_benchmark(cases, extract, score, out_dir, log=print):
     Args:
         cases:   ``[(paper, pdf, truth_path, model, effort, number)]``.
         extract: A function ``(pdf, model, effort, paper, number) -> result`` (the pipeline).
-        score:   A function ``(extraction, truth) -> score`` (``MaRDMO.services.score``).
+        score:   A function ``(extraction, truth) -> score`` (``MaRDMO.services.score``),
+                 or None: the results are kept unscored (:func:`rescore`).
 
     Returns:
         The rows of the table.
@@ -79,19 +82,59 @@ def run_benchmark(cases, extract, score, out_dir, log=print):
         log(f'{paper} · {model} · {effort} · run {number}')
         try:
             result = extract(pdf, model, effort, paper, number)
-            truth = json.loads(Path(truth_path).read_text(encoding='utf-8'))
-            scored = score(result['document'], truth)
-            result['score'] = scored
+            scored = None
+            if score is not None:
+                truth = json.loads(Path(truth_path).read_text(encoding='utf-8'))
+                scored = score(result['document'], truth)
+                result['score'] = scored
             (out_dir / f'{paper}.{model}.{effort}.{number}.json').write_text(
                 json.dumps(result, indent=1, ensure_ascii=False), encoding='utf-8')
             rows.append(row(paper, model, effort, number, result, scored))
         except Exception as error:  # noqa: BLE001 - one failed run must not end the benchmark
             log(f'  failed: {error}')
             rows.append(row(paper, model, effort, number, error=f'{type(error).__name__}: {error}'))
-        with open(out_dir / 'benchmark.csv', 'w', newline='', encoding='utf-8') as file:
-            writer = csv.DictWriter(file, fieldnames=COLUMNS)
-            writer.writeheader()
-            writer.writerows(rows)
+        write_table(out_dir, rows)
+    return rows
+
+
+def write_table(out_dir, rows):
+    with open(Path(out_dir) / 'benchmark.csv', 'w', newline='', encoding='utf-8') as file:
+        writer = csv.DictWriter(file, fieldnames=COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def rescore(out_dir, truth_dir, score, log=print):
+    '''Score the kept results in *out_dir* again and write the table anew.
+
+    Every ``<paper>.<model>.<effort>.<run>.json`` is scored against
+    ``<truth_dir>/<paper>.json`` and keeps its new score; the failed runs
+    of the old table stay in it.
+
+    Returns:
+        The rows of the table.
+    '''
+    out_dir = Path(out_dir)
+    rows = []
+    for path in sorted(out_dir.glob('*.json')):
+        parts = path.stem.split('.')
+        if len(parts) != 4:
+            continue
+        paper, model, effort, number = parts
+        truth_path = Path(truth_dir) / f'{paper}.json'
+        if not truth_path.exists():
+            log(f'{path.name}: no ground truth, skipped')
+            continue
+        result = json.loads(path.read_text(encoding='utf-8'))
+        result['score'] = score(result['document'], json.loads(truth_path.read_text(encoding='utf-8')))
+        path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding='utf-8')
+        rows.append(row(paper, model, effort, int(number), result, result['score']))
+        log(f'{path.name}: items F1 {result["score"]["items"]["total"]["f1"]:.2f}')
+    table = out_dir / 'benchmark.csv'
+    if table.exists():
+        with open(table, newline='', encoding='utf-8') as file:
+            rows += [old for old in csv.DictReader(file) if old['error']]
+    write_table(out_dir, rows)
     return rows
 
 

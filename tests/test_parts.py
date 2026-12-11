@@ -5,7 +5,7 @@ import json
 import pytest
 
 from mardmo_llm import provenance
-from mardmo_llm.benchmark import COLUMNS, as_example, example_for, papers, row, run_benchmark
+from mardmo_llm.benchmark import COLUMNS, as_example, example_for, papers, rescore, row, run_benchmark
 from mardmo_llm.estimate import estimate, pdf_pages
 from mardmo_llm.tools import Toolbox, all_tools
 from mardmo_llm.usage import Ledger, Usage
@@ -193,3 +193,32 @@ def test_the_benchmark_table(tmp_path):
     assert [line['run'] for line in written] == ['1', '2'] and list(written[0]) == COLUMNS
     assert json.loads((tmp_path / 'out' / 'p.claude-opus-5-5.high.1.json').read_text())['score'] == score
     assert row('p', 'm', 'e', 1)['error'] == ''
+
+
+def test_without_a_scorer_the_results_are_kept_and_scored_later(tmp_path):
+    truth = tmp_path / 'truth' / 'p.json'
+    truth.parent.mkdir()
+    truth.write_text(json.dumps(fakes.document()))
+    total = {'f1': 0.9, 'precision': 1.0, 'recall': 0.8}
+    score = {'items': {'total': total}, 'facts': {'total': total}, 'symbols': {'f1': 1.0},
+             'texts': {'similarity': 0.7}, 'reuse': {'reused': 1, 'created': 0, 'missing': 0}}
+
+    def extract(pdf, model, effort, paper, number):
+        if number == 2:
+            raise RuntimeError('rate limited')
+        return {'document': fakes.document(), 'claims': fakes.CLAIMS, 'unresolved': [], 'seconds': 1.0,
+                'usage': {'total': {'input_tokens': 1, 'cache_read_input_tokens': 2, 'output_tokens': 3, 'cost': 0.5}}}
+
+    cases = [('p', 'p.pdf', truth, 'claude-opus-5-5', 'high', number) for number in (1, 2)]
+    out = tmp_path / 'out'
+    rows = run_benchmark(cases, extract, None, out, log=lambda text: None)
+    assert rows[0]['items_f1'] == '' and rows[0]['cost_usd'] == 0.5
+    kept = out / 'p.claude-opus-5-5.high.1.json'
+    assert 'score' not in json.loads(kept.read_text())
+
+    rows = rescore(out, truth.parent, lambda extraction, expected: score, log=lambda text: None)
+    assert rows[0]['items_f1'] == 0.9 and rows[0]['cost_usd'] == 0.5 and rows[0]['run'] == 1
+    assert rows[1]['error'] == 'RuntimeError: rate limited'
+    assert json.loads(kept.read_text())['score'] == score
+    with open(out / 'benchmark.csv', encoding='utf-8') as file:
+        assert [line['items_f1'] for line in csv.DictReader(file)] == ['0.9', '']

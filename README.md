@@ -44,7 +44,14 @@ python manage.py mardmo_llm_extract paper.pdf --model claude-opus-5-5 --effort h
 # The benchmark: papers × models × efforts, table in runs/benchmark.csv
 python manage.py mardmo_llm_benchmark --papers ~/papers --truth benchmark/truth --out runs \
     --models claude-sonnet-5-5,claude-opus-5-5 --efforts medium,high --record runs/recordings
+
+# Score kept results (again): after a change of the scorer, or results of a MaRDMO before 0.9.0
+python manage.py mardmo_llm_score --out runs --truth benchmark/truth
 ```
+
+Scoring needs MaRDMO 0.9.0 (`services.score`). With an older MaRDMO the
+benchmark still runs and keeps its results unscored; `mardmo_llm_score`
+scores them later with a newer one.
 
 The API key is read from the environment (`ANTHROPIC_API_KEY`); it is
 never a setting. `--record DIR` keeps every request and response;

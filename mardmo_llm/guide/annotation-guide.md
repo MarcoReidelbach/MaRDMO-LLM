@@ -1,4 +1,4 @@
-# Annotation Guide for MaRDMO Documentations (version 0.1)
+# Annotation Guide for MaRDMO Documentations (version 0.2)
 
 This guide says how a paper becomes a MaRDMO documentation of mathematical
 models. It is written for the LLM import and for people who annotate by
@@ -17,9 +17,21 @@ becomes a rule here.
 | Computational Task | What is computed with the model: a simulation, a parameter estimation, an optimisation, with its inputs and outputs. |
 | Publication | The paper itself and the papers the documentation refers to. |
 
-Analysing a model (stability, existence of solutions) is a property of the
-model and its formulas, not a task. An analytical solution belongs to the
-task that uses it (for example a fitting task).
+Document the model, not its analysis. What the paper derives from the
+model to study it is no item of its own: equilibria (steady states,
+fixed points), the basic reproduction number and other thresholds,
+Jacobians, eigenvalues, stability and bifurcation conditions, sensitivity
+indices, inflection points, existence and uniqueness results. Such a
+result may be mentioned in the long description of the model (one
+sentence, e.g. "The drug-free equilibrium is stable for R₀ < 1."); its
+formulas and quantities are not documented. Analysing a model is no task
+either. An analytical solution belongs to the task that uses it (for
+example a fitting task).
+
+The items of a model are what is needed to state it: its governing
+equations, constraints (conservation laws), initial and boundary
+conditions, the definitions it relies on, and the quantities of their
+symbols.
 
 ## 2. Search before creating
 
@@ -51,14 +63,22 @@ task that uses it (for example a fitting task).
 
 ## 4. Relations
 
-- **specializes**: the special model fixes a free input of the general one
-  (a parameter takes a value, a function a form). The assumption names
-  only what is fixed ("I(t) = D_1/τ"); a new equation of the special model
-  stays in the model.
-- **approximates**: the formula or model holds only approximately, because
-  something is neglected or a limit is taken (quasi-steady state, small
-  angle, low concentration, N ≪ K). An approximation always has an
-  assumption.
+- **specializes**: the special model is exactly a member of the general
+  one: a parameter takes a value, a function a form, or a parameter goes
+  to a limit at which the formula simply evaluates (K_I → ∞ is 1/K_I = 0).
+  Every solution of the special model solves the general one. The
+  assumption names only what is fixed ("I(t) = D_1/τ", "β = 0"); a new
+  equation of the special model stays in the model.
+- **approximates**: the formula or model holds only approximately. That is
+  the case for a limit of a variable (small angle, low concentration,
+  N ≪ K), for a limit of a parameter that needs a second parameter
+  rescaled with it or changes the type of equation (β → 0 with rβ
+  constant, mass → 0, quasi-steady state dc/dt = 0, rapid equilibrium),
+  and for anything neglected that is not a parameter. An approximation
+  always has an assumption.
+- Test: set the value or take the limit in the general formula. If this
+  gives the special formula exactly, for all inputs, it is a
+  specialization; otherwise an approximation.
 - Every specialization or approximation has an assumption of its own;
   several relations do not share one.
 - Formula roles in a model or task: governing equation, initial condition,

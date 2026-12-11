@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mardmo-llm"
+dynamic = ["version"]
+description = "Import of mathematical models from papers with Claude, an add-on of MaRDMO"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE.md"]
+dependencies = [
+    "anthropic>=2.20",
+    "jsonschema>=4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.dynamic]
+version = {attr = "mardmo_llm.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["mardmo_llm*"]
+
+[tool.setuptools.package-data]
+mardmo_llm = ["guide/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.format]
+quote-style = "single"

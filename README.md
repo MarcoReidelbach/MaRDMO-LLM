@@ -1,0 +1,76 @@
+# MaRDMO-LLM
+
+Import of mathematical models from research papers with Claude: an add-on
+of [MaRDMO](https://github.com/MaRDI4NFDI/MaRDMO-Plugin) (#319). It uses
+only MaRDMO's public interface, the exchange format and `MaRDMO.services`;
+MaRDMO itself knows nothing about LLMs.
+
+Status: step 4 of #319, the pipeline as management commands and the
+benchmark. The review page in the interview (step 5) comes later.
+
+## How a paper is imported
+
+| Pass | Does | Ends with |
+|---|---|---|
+| transcribe | the PDF to Markdown with page markers and LaTeX (kept by the paper's hash) | the transcript |
+| inventory | the models, formulas, quantities, tasks, … of the paper, with evidence | `submit_inventory` |
+| match | searches the MaRDI Portal and Wikidata (MaRDMO's `search`, `item`, `publication`) | `submit_matches` |
+| relate | the documentation in the exchange format, with the provenance of every claim | `submit_document` |
+| check and repair | MaRDMO's checks, the JSON Schema, IDs no tool returned, claims without evidence go back (3 rounds) | `submit_document` |
+
+- Every request after the transcription starts with the same tools,
+  system prompt (role, [annotation guide](mardmo_llm/guide/annotation-guide.md),
+  a worked example) and transcript, so this prefix is cached.
+- The pipeline, not the model, verifies quotes against the transcript and
+  rejects portal or Wikidata IDs that no tool returned.
+- The usage (tokens, cost at list price, time) is recorded per pass.
+
+## Commands
+
+The add-on is a Django app: add `'mardmo_llm'` to `INSTALLED_APPS` of an
+RDMO instance with MaRDMO.
+
+```bash
+# What it would cost (no API key needed)
+python manage.py mardmo_llm_estimate paper.pdf --truth benchmark/truth
+
+# One paper; --truth scores it, --owner writes it into a new project of that user
+python manage.py mardmo_llm_extract paper.pdf --model claude-opus-5-5 --effort high \
+    --truth benchmark/truth/white_2006.json --record runs/recordings
+
+# The benchmark: papers × models × efforts, table in runs/benchmark.csv
+python manage.py mardmo_llm_benchmark --papers ~/papers --truth benchmark/truth --out runs \
+    --models claude-sonnet-5-5,claude-opus-5-5 --efforts medium,high --record runs/recordings
+```
+
+The API key is read from the environment (`ANTHROPIC_API_KEY`); it is
+never a setting. `--record DIR` keeps every request and response;
+`--replay DIR` runs again from them without the API (as MaRDMO's tests
+replay the portal).
+
+## Settings
+
+```python
+MARDMO_LLM = {
+    'models': ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
+    'default': 'claude-opus-5-5',
+    'effort': 'high',
+    'cache_dir': '/srv/rdmo/mardmo_llm',   # transcripts by the paper's hash
+}
+```
+
+## Benchmark data
+
+`benchmark/truth` holds the five documentations of MaRDMO's tests
+(`tests/data/projects`) in the exchange format. The PDFs are not in the
+repository. A paper's own documentation is never its worked example.
+
+## Tests
+
+```bash
+pip install -e .[dev]
+pytest
+```
+
+The tests need neither RDMO nor a key: MaRDMO's services and Claude are
+replaced by stand-ins (`tests/fakes.py`).

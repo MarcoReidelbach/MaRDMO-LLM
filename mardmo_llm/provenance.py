@@ -1,0 +1,112 @@
+'''Where the claims of a result come from, checked by the pipeline (not by the model).
+
+- A ``stated`` claim is verified when its quote is in the transcript,
+  on its page or the next (a quote may run over the page break); the
+  model never sets ``verified`` itself.
+- An ID of the MaRDI Portal or Wikidata in the result that no tool
+  returned during the run is foreign: the model made it up.
+'''
+import re
+import unicodedata
+
+PAGE_MARKER = re.compile(r'<!--\s*page\s+(\d+)\s*-->')
+PORTAL_ID = re.compile(r'^(mardi|wikidata):Q\d+$')
+QUOTE_LIMIT = 300
+
+
+def pages(transcript):
+    '''The pages of a transcript with page markers (``<!-- page 3 -->``): ``{number: text}``.'''
+    found = {}
+    parts = PAGE_MARKER.split(transcript)
+    # parts: text before the first marker, then number, text, number, text, …
+    for number, text in zip(parts[1::2], parts[2::2], strict=True):
+        found[int(number)] = found.get(int(number), '') + text
+    if not found:
+        found[1] = transcript
+    return found
+
+
+def normal(text):
+    '''*text* for comparing quotes: letters and digits only, lower case, ligatures and accents resolved.'''
+    text = unicodedata.normalize('NFKD', text).casefold()
+    return ''.join(character for character in text if character.isalnum())
+
+
+def verify(evidence, transcript_pages):
+    '''Whether the quote of *evidence* is in the transcript, and on which page: ``(verified, page)``.
+
+    The quote is looked for on its page, then on every page (the page
+    number of a quote found elsewhere is wrong, but the quote is the
+    paper's), then across a page break.  The page returned is where the
+    quote is (where it starts, across a break).  Quotes shorter than 12
+    characters (after :func:`normal`) prove nothing and are not verified.
+    '''
+    quote = normal((evidence or {}).get('quote') or '')
+    if len(quote) < 12:
+        return False, None
+    page = (evidence or {}).get('page')
+    texts = {number: normal(text) for number, text in sorted(transcript_pages.items())}
+    if quote in texts.get(page, ''):
+        return True, page
+    for number, text in texts.items():
+        if quote in text:
+            return True, number
+    numbers = [page] + [number for number in texts if number != page]
+    for number in numbers:
+        if number in texts and number + 1 in texts and quote in texts[number] + texts[number + 1]:
+            return True, number
+    return False, None
+
+
+def check_claims(claims, transcript):
+    '''The claims with ``verified`` (and ``page_found``) set by the pipeline, and what is wrong with them.
+
+    Returns:
+        ``(claims, problems)``: *problems* are sentences for the repair
+        round (a stated claim without evidence, an inferred one without a
+        reason, a quote that is too long).
+    '''
+    transcript_pages = pages(transcript)
+    checked, problems = [], []
+    for claim in claims:
+        claim = dict(claim)
+        basis, evidence = claim.get('basis'), claim.get('evidence')
+        claim['verified'] = False
+        where = f'{claim.get("item")} / {claim.get("key")}'
+        if basis == 'stated':
+            if not evidence:
+                problems.append(f'{where}: a stated claim needs evidence (page, locator, quote).')
+            elif len(evidence.get('quote') or '') > QUOTE_LIMIT:
+                problems.append(f'{where}: the quote is longer than {QUOTE_LIMIT} characters.')
+            else:
+                claim['verified'], claim['page_found'] = verify(evidence, transcript_pages)
+        elif basis == 'inferred' and not claim.get('reason'):
+            problems.append(f'{where}: an inferred claim needs a reason.')
+        checked.append(claim)
+    return checked, problems
+
+
+def references(value):
+    '''Every item ID referred to in an answer or block value.'''
+    if isinstance(value, dict):
+        if 'id' in value and isinstance(value['id'], str):
+            yield value['id']
+        for key, item in value.items():
+            if key != 'id':
+                yield from references(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from references(item)
+    elif isinstance(value, str) and PORTAL_ID.match(value):
+        yield value
+
+
+def foreign_ids(document, seen):
+    '''The portal and Wikidata IDs of *document* that are not in *seen* (the IDs the tools returned), sorted.'''
+    found = set()
+    for item in document.get('items', []):
+        found.add(item.get('id'))
+        found.update(references(item.get('answers') or {}))
+        found.update(references(item.get('blocks') or {}))
+    return sorted(identifier for identifier in found
+                  if isinstance(identifier, str) and PORTAL_ID.match(identifier) and identifier not in seen)

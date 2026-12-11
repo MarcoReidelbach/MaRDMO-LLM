@@ -1,0 +1,117 @@
+'''The requests of the passes, in the order that keeps them cached.
+
+Every request of a run after the transcription starts the same way:
+the tools (the same in every pass), the system prompt (the role, the
+annotation guide, a worked example), then the transcript of the paper.
+Only what follows differs: the pass's instruction with the results of
+the passes before.  The breakpoints sit after the system prompt and after
+the transcript, and the growing conversation of a pass is cached
+automatically.
+'''
+import json
+from importlib import resources
+
+GUIDE_VERSION = '0.1'
+
+ROLE = (
+    'You document mathematical models from research papers in MaRDMO, the research data management '
+    'plugin of the MaRDI Portal. You work in passes; each pass ends with its submit tool. Follow the '
+    'annotation guide. Use the tools of MaRDMO to search the MaRDI Portal and Wikidata: every portal '
+    'or Wikidata ID you write must have come from a tool in this run.'
+)
+
+TRANSCRIBE = (
+    'Transcribe this paper to Markdown, completely and faithfully, as the basis for documenting its '
+    'models. Rules:\n'
+    '- Begin every page with a marker on its own line: <!-- page N --> (N = the page of the PDF, from 1).\n'
+    '- Formulas in LaTeX: inline $…$, displayed $$…$$; keep the equation numbers of the paper as '
+    '\\tag{…}.\n'
+    '- Keep headings, tables (as Markdown tables), figure and table captions, footnotes, and the '
+    'references list.\n'
+    '- Do not summarise, correct or leave out anything; mark unreadable parts as [unreadable].\n'
+    'Answer with the transcript only.'
+)
+
+PASSES = {
+    'inventory': (
+        'Pass "inventory". List every item the paper documents, in the sections of the schema: its '
+        'models, formulas, quantities, tasks, research problems, research fields, and the paper itself '
+        'as a publication. Do not search yet. Give each item a short ref of your own (m1, f1, q1, …), '
+        'its name and description as the guide says, and evidence for it. End with submit_inventory.'
+    ),
+    'match': (
+        'Pass "match". For every item of the inventory below, search the MaRDI Portal and Wikidata '
+        'with the search tool (by its name and synonyms), look at promising candidates with the item '
+        'tool, and decide: matched (the same item, give its ID), new (no candidate has the same '
+        'meaning), or ambiguous (give the candidates and say what speaks for each). For the paper, use '
+        'the publication tool with its DOI or arXiv ID if the transcript gives one. End with '
+        'submit_matches.\n\nInventory:\n{inventory}'
+    ),
+    'relate': (
+        'Pass "relate". Write the documentation in MaRDMO\'s exchange format (the schema of '
+        'submit_document): every item of the inventory, a matched item with its ID and section only '
+        '(MaRDMO fills in its answers), a new item with a ref of yours as its ID and all its answers; '
+        'the symbols of each formula; the relations with their assumptions; the tasks with their '
+        'formulas and quantities; the publication. For an ambiguous item, choose the best candidate or '
+        'create it new, and say why in a claim. Check every formula with check_tex. Give the '
+        'provenance of every answer and block row as claims. End with submit_document.\n\n'
+        'Inventory:\n{inventory}\n\nMatches:\n{matches}'
+    ),
+}
+
+REPAIR = (
+    'MaRDMO\'s checks found problems in the documentation. Correct them and submit the whole '
+    'documentation again with submit_document:\n{problems}'
+)
+
+REMIND = 'End this pass with the tool {tool}.'
+
+
+def guide():
+    '''The annotation guide (Markdown).'''
+    return resources.files('mardmo_llm').joinpath('guide/annotation-guide.md').read_text(encoding='utf-8')
+
+
+def system_blocks(example=None):
+    '''The system prompt: the role, the guide and (if given) a worked example, cached after the last.'''
+    blocks = [{'type': 'text', 'text': ROLE},
+              {'type': 'text', 'text': f'<annotation_guide version="{GUIDE_VERSION}">\n{guide()}\n</annotation_guide>'}]
+    if example is not None:
+        blocks.append({'type': 'text', 'text': 'A worked example: a documentation of another paper, as it '
+                       'should be.\n<example>\n' + json.dumps(example, ensure_ascii=False, sort_keys=True)
+                       + '\n</example>'})
+    blocks[-1]['cache_control'] = {'type': 'ephemeral'}
+    return blocks
+
+
+def base_request(model, effort, max_tokens):
+    return {
+        'model': model,
+        'max_tokens': max_tokens,
+        'thinking': {'type': 'adaptive'},
+        'output_config': {'effort': effort},
+    }
+
+
+def transcribe_request(model, effort, max_tokens, pdf):
+    '''The transcription: the PDF (a document block) and the instruction.'''
+    return {
+        **base_request(model, effort, max_tokens),
+        'system': [{'type': 'text', 'text': ROLE}],
+        'messages': [{'role': 'user', 'content': [pdf, {'type': 'text', 'text': TRANSCRIBE}]}],
+    }
+
+
+def pass_request(name, model, effort, max_tokens, tools, transcript, example=None, **context):
+    '''The first request of the pass *name*, with *context* (inventory, matches) as JSON.'''
+    values = {key: json.dumps(value, ensure_ascii=False, indent=1, sort_keys=True) for key, value in context.items()}
+    return {
+        **base_request(model, effort, max_tokens),
+        'cache_control': {'type': 'ephemeral'},
+        'tools': tools,
+        'system': system_blocks(example),
+        'messages': [{'role': 'user', 'content': [
+            {'type': 'text', 'text': f'<paper>\n{transcript}\n</paper>', 'cache_control': {'type': 'ephemeral'}},
+            {'type': 'text', 'text': PASSES[name].format(**values)},
+        ]}],
+    }

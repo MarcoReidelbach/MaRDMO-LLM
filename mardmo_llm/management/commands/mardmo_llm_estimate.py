@@ -1,0 +1,45 @@
+'''What importing papers would cost: ``python manage.py mardmo_llm_estimate paper.pdf …``.
+
+A rough estimate without the API (no key needed), per model and effort.
+'''
+import json
+from pathlib import Path
+
+from django.core.management.base import BaseCommand
+
+from mardmo_llm.config import EFFORTS, settings
+from mardmo_llm.estimate import estimate
+
+
+class Command(BaseCommand):
+    help = 'Estimate tokens and cost of importing papers, without calling the API.'
+
+    def add_arguments(self, parser):
+        parser.add_argument('pdfs', nargs='+')
+        parser.add_argument('--catalog', default='mardmo-model-catalog')
+        parser.add_argument('--truth', metavar='DIR', help='ground truths: their item counts replace the guess')
+        parser.add_argument('--efforts', default='medium,high,xhigh')
+
+    def handle(self, *args, **options):
+        from MaRDMO import services
+
+        config = settings()
+        schema = services.schema(options['catalog'])
+        efforts = [level for level in options['efforts'].split(',') if level in EFFORTS]
+        totals = {(model, effort): 0.0 for model in config.models for effort in efforts}
+        for name in options['pdfs']:
+            pdf = Path(name)
+            items = None
+            truth = Path(options['truth'] or '') / f'{pdf.stem}.json'
+            if options['truth'] and truth.exists():
+                items = len(json.loads(truth.read_text(encoding='utf-8'))['items'])
+            for effort in efforts:
+                guess = estimate(pdf, schema, effort, items=items)
+                costs = ', '.join(f'{model} ${guess.cost(model):.2f}' for model in config.models)
+                self.stdout.write(f'{pdf.stem} ({guess.pages} pages, {guess.items} items) {effort}: {costs}')
+                for model in config.models:
+                    totals[(model, effort)] += guess.cost(model)
+        self.stdout.write('total:')
+        for (model, effort), cost in totals.items():
+            self.stdout.write(f'  {model} {effort}: ${cost:.2f}')
+        self.stdout.write('A rough estimate (see mardmo_llm/estimate.py); the benchmark records the real usage.')

@@ -1,0 +1,143 @@
+'''Stand-ins for MaRDMO's services and for Claude, so that the pipeline runs without RDMO and without a key.'''
+
+CATALOG = 'mardmo-model-catalog'
+
+SCHEMA = {
+    'type': 'object',
+    'properties': {
+        'format': {'const': 'mardmo-documentation/1'},
+        'catalog': {'const': CATALOG},
+        'items': {'type': 'array', 'items': {'oneOf': [
+            {'type': 'object',
+             'properties': {'id': {'type': ['string', 'null']}, 'section': {'const': section},
+                            'answers': {'type': 'object'}, 'blocks': {'type': 'object'}},
+             'required': ['id', 'section'], 'additionalProperties': False}
+            for section in ('Mathematical Model', 'Mathematical Formulation', 'Quantity', 'Publication')
+        ]}},
+    },
+    'required': ['format', 'catalog', 'items'],
+    'additionalProperties': False,
+}
+
+TRANSCRIPT = (
+    '<!-- page 1 -->\n# Logistic growth\nWe study the logistic model of population growth.\n'
+    '<!-- page 2 -->\nThe population grows as\n$$\\frac{dN}{dt} = rN\\left(1 - \\frac{N}{K}\\right) \\tag{1}$$\n'
+    'where N is the population size and K the carrying capacity.\n'
+)
+
+TIME = 'mardi:Q6534304'
+
+
+class Services:
+    '''The functions of ``MaRDMO.services`` the pipeline uses, with fixed answers.'''
+
+    def __init__(self, problems=None):
+        self.checked = []
+        self.problems = problems or (lambda document: [])
+
+    def schema(self, catalog):
+        return SCHEMA
+
+    def search(self, catalog, section, text):
+        if section == 'Quantity' and 'time' in text:
+            return {'items': [{'id': TIME, 'label': 'time', 'description': 'physical quantity', 'source': 'mardi'}],
+                    'failed': []}
+        return {'items': [], 'failed': []}
+
+    def item(self, catalog, section, identifier):
+        if identifier != TIME:
+            raise ValueError(f'{identifier!r} is no item of the MaRDI Portal or Wikidata')
+        return {'format': 'mardmo-documentation/1', 'catalog': catalog,
+                'items': [{'id': TIME, 'section': 'Quantity', 'answers': {'Name': 'time'}}]}
+
+    def publication(self, identifier, catalog=CATALOG):
+        return {'document': {'items': [{'id': 'new:doi:10.1000/xyz', 'section': 'Publication'}]}, 'failed': []}
+
+    def check_tex(self, latex):
+        return {'state': 'valid', 'message': '', 'checked': latex}
+
+    def check(self, document):
+        self.checked.append(document)
+        return {'problems': self.problems(document), 'hints': [], 'duplicates': [], 'unreachable': None}
+
+
+def text(value):
+    return {'type': 'text', 'text': value}
+
+
+def tool_use(number, name, arguments):
+    return {'type': 'tool_use', 'id': f'toolu_{number:03d}', 'name': name, 'input': arguments}
+
+
+def response(*content, stop='tool_use', usage=None):
+    return {'content': list(content), 'stop_reason': stop, 'model': 'claude-opus-5-5',
+            'usage': usage or {'input_tokens': 100, 'output_tokens': 50, 'cache_creation_input_tokens': 0,
+                               'cache_read_input_tokens': 900}}
+
+
+def document(quantity_id=TIME):
+    return {
+        'format': 'mardmo-documentation/1', 'catalog': CATALOG,
+        'items': [
+            {'id': 'm1', 'section': 'Mathematical Model',
+             'answers': {'Name': 'logistic growth model'},
+             'blocks': {'model-to-formulation': [{'MM2MF': 'contains-governing-equation', 'MFRelatant': ['f1']}]}},
+            {'id': 'f1', 'section': 'Mathematical Formulation',
+             'answers': {'Name': 'logistic equation', 'Formula': ['\\frac{dN}{dt} = rN(1-\\frac{N}{K})']},
+             'blocks': {'element': [{'Element Symbol': 't', 'Element Quantity': {'id': quantity_id}}]}},
+            {'id': quantity_id, 'section': 'Quantity'},
+        ],
+    }
+
+
+CLAIMS = [
+    {'item': 'f1', 'key': 'Formula', 'basis': 'stated', 'reason': None,
+     'evidence': {'page': 2, 'locator': 'Eq. (1)',
+                  'quote': 'where N is the population size and K the carrying capacity'}},
+    {'item': 'm1', 'key': 'Name', 'basis': 'inferred', 'evidence': None,
+     'reason': 'The paper calls it the logistic model.'},
+]
+
+
+def pass_of(request):
+    '''Which pass a request belongs to, from the instruction after the transcript.'''
+    first = request['messages'][0]['content']
+    if first[0].get('type') == 'document':
+        return 'transcribe'
+    return first[1]['text'].split('"')[1]
+
+
+def claude(foreign_first=False, refuse=None, silent=None):
+    '''A scripted Claude: transcribes, inventories, searches, relates (first with an invented ID if asked).'''
+    def script(request, number):
+        name = pass_of(request)
+        turn = len(request['messages'])
+        if name == refuse:
+            return {**response(stop='refusal'), 'stop_details': {'category': 'cyber'}}
+        if name == 'transcribe':
+            return response(text(TRANSCRIPT), stop='end_turn')
+        if name == silent and turn == 1:
+            return response(text('Here is what I found.'), stop='end_turn')
+        if name == 'inventory':
+            return response(tool_use(1, 'submit_inventory', {'items': [
+                {'ref': 'm1', 'section': 'Mathematical Model', 'name': 'logistic growth model',
+                 'description': 'population model', 'evidence': [CLAIMS[0]['evidence']]},
+                {'ref': 'q1', 'section': 'Quantity', 'name': 'time', 'description': 'time', 'evidence': []},
+            ]}))
+        if name == 'match':
+            if turn == 1:
+                return response(tool_use(2, 'search', {'section': 'Quantity', 'text': 'time'}))
+            return response(tool_use(3, 'submit_matches', {'matches': [
+                {'ref': 'm1', 'status': 'new', 'id': None, 'candidates': [], 'reason': 'not on the portal'},
+                {'ref': 'q1', 'status': 'matched', 'id': TIME, 'candidates': [], 'reason': 'same quantity'},
+            ]}))
+        if name == 'relate':
+            if turn == 1:
+                return response(tool_use(4, 'check_tex', {'latex': '\\frac{dN}{dt} = rN(1-\\frac{N}{K})'}))
+            invented = foreign_first is True or (foreign_first == 'always')
+            if turn > 3 and foreign_first != 'always':
+                invented = False
+            identifier = 'mardi:Q999999' if invented else TIME
+            return response(tool_use(5 + turn, 'submit_document', {'document': document(identifier), 'claims': CLAIMS}))
+        raise AssertionError(f'unexpected request {name} {turn}')
+    return script

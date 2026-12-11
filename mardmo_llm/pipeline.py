@@ -24,6 +24,7 @@ from .loop import PassError, run_pass
 from .provenance import check_claims, foreign_ids
 from .tools import Toolbox, all_tools
 from .usage import Ledger
+from .version import code
 
 
 def paper_hash(pdf):
@@ -118,8 +119,16 @@ def run(pdf, catalog, services, backend, model=None, effort=None, example=None, 
         'model': model,
         'effort': effort,
         'guide': prompts.GUIDE_VERSION,
+        'code': code(schema),
         'seconds': time.monotonic() - start,
     }
+
+
+def _made_by(code):
+    sha = (code.get('commit') or 'no commit')[:12]
+    changed = ' with changes' if code.get('modified') else ''
+    return (f'mardmo_llm {code.get("mardmo_llm")} ({sha}{changed}), MaRDMO {code.get("mardmo")}, '
+            f'schema {code.get("schema")}')
 
 
 def summary(result):
@@ -133,6 +142,7 @@ def summary(result):
         f'({len(stated)} stated, {sum(1 for claim in stated if claim["verified"])} of them verified)',
         f'{usage["input_tokens"]} input, {usage["cache_read_input_tokens"]} cached, '
         f'{usage["output_tokens"]} output tokens; {cost}; {result["seconds"]:.0f} s',
+        _made_by(result.get('code') or {}),
     ]
     if result['unresolved']:
         first = json.dumps(result['unresolved'][:3], ensure_ascii=False)

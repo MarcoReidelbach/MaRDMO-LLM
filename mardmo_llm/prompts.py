@@ -11,7 +11,7 @@ automatically.
 import json
 from importlib import resources
 
-GUIDE_VERSION = '0.2'
+GUIDE_VERSION = '0.3'
 
 ROLE = (
     'You document mathematical models from research papers in MaRDMO, the research data management '

@@ -1,4 +1,4 @@
-# Annotation Guide for MaRDMO Documentations (version 0.2)
+# Annotation Guide for MaRDMO Documentations (version 0.3)
 
 This guide says how a paper becomes a MaRDMO documentation of mathematical
 models. It is written for the LLM import and for people who annotate by
@@ -85,7 +85,24 @@ symbols.
   boundary condition, constraint, definition, analytical solution,
   parameter, input, output, … (as the schema lists them).
 
-## 5. Texts
+## 5. Publications
+
+- The paper itself is always documented (found with the `publication`
+  tool) and linked to what it contributes:
+  - **invents**: the models, tasks or algorithms the paper introduces;
+  - **uses**: existing ones it applies as they are;
+  - **studies** or **analyzes**: existing ones it examines (for example
+    the stability of a known model);
+  - **surveys**: a review that presents models of others;
+  - **documents**: it describes something without being its origin.
+- Every model of the documentation is linked from a publication: from the
+  paper itself, or, for a model the paper takes from a cited paper, from
+  that cited paper (then documented as well, found with the
+  `publication` tool).
+- A cited paper that no item of the documentation refers to is not
+  documented.
+
+## 6. Texts
 
 - Name: the usual name of the item, lower case unless it is a proper name
   ("logistic growth model", "Navier-Stokes equations").
@@ -95,7 +112,7 @@ symbols.
   hormones") and corrected errors of the paper (with the correction made
   explicit).
 
-## 6. Evidence
+## 7. Evidence
 
 - A claim is `stated` when the paper says it: give the page (from the page
   markers of the transcript), a locator ("Eq. (2)", "Section 3.1", "Table

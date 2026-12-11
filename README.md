@@ -1,11 +1,11 @@
 # MaRDMO-LLM
 
 Import of mathematical models from research papers with Claude: an add-on
-of [MaRDMO](https://github.com/MaRDI4NFDI/MaRDMO-Plugin) (#319). It uses
+of [MaRDMO](https://github.com/MaRDI4NFDI/MaRDMO-Plugin) (MaRDI4NFDI/MaRDMO-Plugin#319). It uses
 only MaRDMO's public interface, the exchange format and `MaRDMO.services`;
 MaRDMO itself knows nothing about LLMs.
 
-Status: step 4 of #319, the pipeline as management commands and the
+Status: step 4 of MaRDI4NFDI/MaRDMO-Plugin#319, the pipeline as management commands and the
 benchmark. The review page in the interview (step 5) comes later.
 
 ## How a paper is imported
@@ -24,6 +24,9 @@ benchmark. The review page in the interview (step 5) comes later.
 - The pipeline, not the model, verifies quotes against the transcript and
   rejects portal or Wikidata IDs that no tool returned.
 - The usage (tokens, cost at list price, time) is recorded per pass.
+- Every result says which code made it: the add-on's version and git
+  commit (and whether the checkout had changes), the installed MaRDMO and
+  Anthropic SDK, and a fingerprint of the exchange schema.
 
 ## Commands
 
@@ -47,6 +50,10 @@ The API key is read from the environment (`ANTHROPIC_API_KEY`); it is
 never a setting. `--record DIR` keeps every request and response;
 `--replay DIR` runs again from them without the API (as MaRDMO's tests
 replay the portal).
+
+A recording holds the full transcript of the paper, so it falls under the
+paper's copyright: keep recordings private. The results (documentation,
+claims with short quotes, usage) can be published.
 
 ## Settings
 

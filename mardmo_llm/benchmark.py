@@ -15,7 +15,7 @@ COLUMNS = [
     'items_f1', 'items_precision', 'items_recall', 'facts_f1', 'facts_precision', 'facts_recall',
     'symbols_f1', 'texts', 'reused', 'created_anew', 'missing_portal',
     'claims', 'stated', 'stated_verified', 'unresolved',
-    'input_tokens', 'cached_tokens', 'output_tokens', 'cost_usd', 'seconds', 'error',
+    'input_tokens', 'cached_tokens', 'output_tokens', 'cost_usd', 'seconds', 'commit', 'error',
 ]
 
 
@@ -55,6 +55,9 @@ def row(paper, model, effort, number, result=None, score=None, error=None):
                       cached_tokens=usage['cache_read_input_tokens'], output_tokens=usage['output_tokens'],
                       cost_usd=round(usage['cost'], 4) if usage['cost'] is not None else '',
                       seconds=round(result['seconds'], 1))
+        made = result.get('code') or {}
+        if made.get('commit'):
+            values['commit'] = made['commit'][:12] + ('+' if made.get('modified') else '')
     return values
 
 

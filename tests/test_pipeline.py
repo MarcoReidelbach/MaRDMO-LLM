@@ -3,7 +3,8 @@ import json
 
 import pytest
 
-from mardmo_llm import pipeline
+import mardmo_llm
+from mardmo_llm import pipeline, version
 from mardmo_llm.backends import BackendError, RecordingBackend, ReplayBackend, ScriptedBackend
 from mardmo_llm.loop import PassError
 
@@ -135,3 +136,10 @@ def test_the_summary(pdf):
     text = pipeline.summary(run(pdf, ScriptedBackend(fakes.claude())))
     assert text.splitlines()[0] == '3 items, 2 claims (1 stated, 1 of them verified)'
     assert json.dumps(text)
+
+
+def test_the_result_says_which_code_made_it(pdf):
+    made = run(pdf, ScriptedBackend(fakes.claude()))['code']
+    assert made['mardmo_llm'] == mardmo_llm.__version__
+    assert made['schema'] == version.fingerprint(fakes.SCHEMA)
+    assert set(made) == {'mardmo_llm', 'commit', 'modified', 'mardmo', 'anthropic', 'schema'}

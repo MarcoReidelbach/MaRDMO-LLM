@@ -2116,33 +2116,6 @@
    }
   },
   {
-   "id": "wikidata:Q113824902",
-   "section": "Publication",
-   "answers": {
-    "Name": "A Mathematical Model of the Glucose-tolerance test",
-    "Description": "scientific article published in 1964",
-    "Reference": [
-     {
-      "option": "doi",
-      "text": "10.1088/0031-9155/9/2/307"
-     }
-    ]
-   },
-   "blocks": {
-    "publication-to-entity": [
-     {
-      "P2ME": "invents",
-      "ModelEntityRelatant": [
-       {
-        "id": "user:a3d14d4b-ca6e-55d6-bf01-c5fc5c67c21e",
-        "text": "glucose-insulin dynamics in blood model (mathematical model of glucose-tolerance test)"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
    "id": "user:ab4070a1-14e5-58dd-880c-534230caaf3c",
    "section": "Publication",
    "answers": {
@@ -2192,6 +2165,15 @@
        {
         "id": "user:39c3f8cc-9579-5539-8920-5b9a7c98833b",
         "text": "determine the pre-diabetic status of a person from glucose tolerance test data (non-linear fit of the blood glucose solution to glucose tolerance test data)"
+       }
+      ]
+     },
+     {
+      "P2ME": "uses",
+      "ModelEntityRelatant": [
+       {
+        "id": "user:a3d14d4b-ca6e-55d6-bf01-c5fc5c67c21e",
+        "text": "glucose-insulin dynamics in blood model (mathematical model of glucose-tolerance test)"
        }
       ]
      }

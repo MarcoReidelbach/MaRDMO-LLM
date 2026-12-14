@@ -14,7 +14,7 @@ benchmark. The review page in the interview (step 5) comes later.
 |---|---|---|
 | transcribe | the PDF to Markdown with page markers and LaTeX (kept by the paper's hash) | the transcript |
 | inventory | the models, formulas, quantities, tasks, … of the paper, with evidence | `submit_inventory` |
-| match | searches the MaRDI Portal and Wikidata (MaRDMO's `search`, `item`, `publication`) | `submit_matches` |
+| match | searches the MaRDI Portal and Wikidata (MaRDMO's `search` and `item`; the paper by its DOI or arXiv ID) | `submit_matches` |
 | relate | the documentation in the exchange format, with the provenance of every claim | `submit_document` |
 | check and repair | MaRDMO's checks, the JSON Schema, IDs no tool returned, claims without evidence go back (3 rounds) | `submit_document` |
 
@@ -78,6 +78,10 @@ MARDMO_LLM = {
 `benchmark/truth` holds the five documentations of MaRDMO's tests
 (`tests/data/projects`) in the exchange format. The PDFs are not in the
 repository. A paper's own documentation is never its worked example.
+Two truths differ from MaRDMO's test data on purpose (guide 0.4): the LLM
+documents only the paper it reads, so the cited publications of
+tsoularis_2001 and chowdhury_2020 are left out, and their models are linked
+from the paper itself.
 
 ## Tests
 

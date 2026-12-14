@@ -1,8 +1,8 @@
 '''The tools Claude is given: MaRDMO's services, and one submit tool per pass.
 
 The services (``MaRDMO.services`` or a stand-in with the same functions)
-search the MaRDI Portal and Wikidata, fill in an item, look up a
-publication and check a formula.  :class:`Toolbox` runs them and keeps
+search the MaRDI Portal and Wikidata (publications by their DOI or arXiv
+ID too) and fill in an item.  :class:`Toolbox` runs them and keeps
 every item ID they returned: an ID in the result that no tool returned is
 rejected (:func:`mardmo_llm.provenance.foreign_ids`), so the model cannot
 invent one.
@@ -50,19 +50,14 @@ def service_tools(sections):
     '''The tools of MaRDMO's services.'''
     section = {'type': 'string', 'enum': list(sections)}
     return [
-        _strict('check_tex', 'The TeX check of the MaRDI Portal for a formula: valid, invalid (with the '
-                'message) or unverified. Use it for every formula before submitting it.',
-                {'latex': {'type': 'string'}}),
         _strict('item', 'What MaRDMO fills in for an item of the MaRDI Portal or Wikidata (mardi:Q…, '
                 'wikidata:Q…): its answers and the items it refers to, as a document. Use it to compare '
                 'a candidate with the paper before reusing it.',
                 {'section': section, 'id': {'type': 'string'}}),
-        _strict('publication', 'A publication by its identifier with prefix: doi:10.…, arxiv:…, zbmath:…, '
-                'zenodo:…. Returns the portal item, or a new publication (ID new:…) with its citation.',
-                {'identifier': {'type': 'string'}}),
         _strict('search', 'The options MaRDMO offers for a section for a search text (the MaRDI Portal '
                 'and Wikidata), with ID, label, description. Search before creating an item; search '
-                'with the name and with synonyms.',
+                'with the name and with synonyms. For a Publication, search its identifier with prefix '
+                '(doi:10.…, arxiv:…): the portal or Wikidata item, else a new publication (ID new:…).',
                 {'section': section, 'text': {'type': 'string'}}),
     ]
 
@@ -171,10 +166,6 @@ class Toolbox:
                 result = self.services.search(self.catalog, arguments['section'], arguments['text'])
             elif name == 'item':
                 result = self.services.item(self.catalog, arguments['section'], arguments['id'])
-            elif name == 'publication':
-                result = self.services.publication(arguments['identifier'], self.catalog)
-            elif name == 'check_tex':
-                result = self.services.check_tex(arguments['latex'])
             else:
                 return f'There is no tool {name!r}.', True
         except (ValueError, KeyError) as error:

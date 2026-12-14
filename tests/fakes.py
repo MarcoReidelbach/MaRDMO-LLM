@@ -39,6 +39,9 @@ class Services:
         return SCHEMA
 
     def search(self, catalog, section, text):
+        if section == 'Publication' and text.startswith('doi:'):
+            return {'items': [{'id': f'new:{text}', 'label': 'A paper', 'description': '', 'source': 'new'}],
+                    'failed': []}
         if section == 'Quantity' and 'time' in text:
             return {'items': [{'id': TIME, 'label': 'time', 'description': 'physical quantity', 'source': 'mardi'}],
                     'failed': []}
@@ -49,12 +52,6 @@ class Services:
             raise ValueError(f'{identifier!r} is no item of the MaRDI Portal or Wikidata')
         return {'format': 'mardmo-documentation/1', 'catalog': catalog,
                 'items': [{'id': TIME, 'section': 'Quantity', 'answers': {'Name': 'time'}}]}
-
-    def publication(self, identifier, catalog=CATALOG):
-        return {'document': {'items': [{'id': 'new:doi:10.1000/xyz', 'section': 'Publication'}]}, 'failed': []}
-
-    def check_tex(self, latex):
-        return {'state': 'valid', 'message': '', 'checked': latex}
 
     def check(self, document):
         self.checked.append(document)
@@ -133,7 +130,7 @@ def claude(foreign_first=False, refuse=None, silent=None):
             ]}))
         if name == 'relate':
             if turn == 1:
-                return response(tool_use(4, 'check_tex', {'latex': '\\frac{dN}{dt} = rN(1-\\frac{N}{K})'}))
+                return response(tool_use(4, 'search', {'section': 'Publication', 'text': 'doi:10.1000/xyz'}))
             invented = foreign_first is True or (foreign_first == 'always')
             if turn > 3 and foreign_first != 'always':
                 invented = False

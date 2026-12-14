@@ -11,7 +11,7 @@ automatically.
 import json
 from importlib import resources
 
-GUIDE_VERSION = '0.3'
+GUIDE_VERSION = '0.4'
 
 ROLE = (
     'You document mathematical models from research papers in MaRDMO, the research data management '
@@ -43,9 +43,9 @@ PASSES = {
         'Pass "match". For every item of the inventory below, search the MaRDI Portal and Wikidata '
         'with the search tool (by its name and synonyms), look at promising candidates with the item '
         'tool, and decide: matched (the same item, give its ID), new (no candidate has the same '
-        'meaning), or ambiguous (give the candidates and say what speaks for each). For the paper, use '
-        'the publication tool with its DOI or arXiv ID if the transcript gives one. End with '
-        'submit_matches.\n\nInventory:\n{inventory}'
+        'meaning), or ambiguous (give the candidates and say what speaks for each). For the paper, '
+        'search the section Publication with its DOI or arXiv ID (doi:…, arxiv:…) if the transcript '
+        'gives one. End with submit_matches.\n\nInventory:\n{inventory}'
     ),
     'relate': (
         'Pass "relate". Write the documentation in MaRDMO\'s exchange format (the schema of '
@@ -53,8 +53,8 @@ PASSES = {
         '(MaRDMO fills in its answers), a new item with a ref of yours as its ID and all its answers; '
         'the symbols of each formula; the relations with their assumptions; the tasks with their '
         'formulas and quantities; the publication. For an ambiguous item, choose the best candidate or '
-        'create it new, and say why in a claim. Check every formula with check_tex. Give the '
-        'provenance of every answer and block row as claims. End with submit_document.\n\n'
+        'create it new, and say why in a claim. Give the provenance of every answer and block row as '
+        'claims. End with submit_document.\n\n'
         'Inventory:\n{inventory}\n\nMatches:\n{matches}'
     ),
 }

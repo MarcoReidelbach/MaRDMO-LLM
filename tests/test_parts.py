@@ -73,8 +73,7 @@ def test_foreign_ids_in_items_answers_and_blocks():
 def test_the_tools():
     tools = all_tools(fakes.SCHEMA)
     names = [tool['name'] for tool in tools]
-    assert names == ['check_tex', 'item', 'publication', 'search', 'submit_document', 'submit_inventory',
-                     'submit_matches']
+    assert names == ['item', 'search', 'submit_document', 'submit_inventory', 'submit_matches']
     for tool in tools:
         if tool.get('strict'):
             schema = tool['input_schema']
@@ -91,7 +90,7 @@ def test_the_toolbox_keeps_the_ids_the_tools_returned():
     toolbox = Toolbox(fakes.Services(), fakes.CATALOG)
     text, error = toolbox.run('search', {'section': 'Quantity', 'text': 'time'})
     assert not error and json.loads(text)['items'][0]['id'] == fakes.TIME
-    toolbox.run('publication', {'identifier': 'doi:10.1000/xyz'})
+    toolbox.run('search', {'section': 'Publication', 'text': 'doi:10.1000/xyz'})
     assert toolbox.seen == {fakes.TIME, 'new:doi:10.1000/xyz'}
     assert toolbox.run('item', {'section': 'Quantity', 'id': 'mardi:Q1'}) == (
         "Error: 'mardi:Q1' is no item of the MaRDI Portal or Wikidata", True)

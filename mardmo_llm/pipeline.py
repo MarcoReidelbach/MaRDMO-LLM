@@ -7,8 +7,7 @@ decides (the management command writes it into a new project, the review
 page will let the user choose).
 
 *services* is ``MaRDMO.services`` (or a stand-in with its functions):
-the pipeline uses ``schema``, ``search``, ``item``, ``publication``,
-``check_tex`` and ``check``.
+the pipeline uses ``schema``, ``search``, ``item`` and ``check``.
 '''
 import hashlib
 import json

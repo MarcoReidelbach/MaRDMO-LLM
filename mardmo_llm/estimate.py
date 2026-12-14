@@ -78,8 +78,10 @@ def estimate(pdf, schema, effort='high', example=None, items=None):
         # the prefix is written once per pass and read by every further request
         input_tokens += prefix if name == 'inventory' else 0
         cached += prefix * requests
-    input_tokens += match_context + 3 * document        # tool results; the repair rounds read the document
+    input_tokens += match_context + 3 * document        # tool results; the parts and repair rounds read the draft
     cached += match_context * REQUESTS_PER_PASS['match'] // 2
-    output_tokens += (items * 120 + items * TOOL_CALLS_PER_ITEM * 60 + 2 * document) * thinking
+    # the document is written once, in parts; the repair rounds put about a third of it again (1.3 report: whole
+    # resubmissions cost 15% of a run before)
+    output_tokens += (items * 120 + items * TOOL_CALLS_PER_ITEM * 60 + 1.3 * document) * thinking
     prompt = prefix + match_context // 2
     return Estimate(pages, items, int(input_tokens), int(cached), int(output_tokens), int(prompt))

@@ -1,4 +1,4 @@
-'''The tools Claude is given: MaRDMO's services, and one submit tool per pass.
+'''The tools Claude is given: MaRDMO's services, one submit tool per pass, and the draft's tools.
 
 The services (``MaRDMO.services`` or a stand-in with the same functions)
 search the MaRDI Portal and Wikidata (publications by their DOI or arXiv
@@ -63,7 +63,7 @@ def service_tools(sections):
 
 
 def submit_tools(document_schema):
-    '''The tools that end a pass, with its result.'''
+    '''The tools that end a pass, with its result, and those of the draft of the relate pass.'''
     sections = sections_of(document_schema)
     candidate = {'type': 'object', 'properties': {'id': {'type': 'string'}, 'label': {'type': 'string'}},
                  'required': ['id', 'label'], 'additionalProperties': False}
@@ -83,19 +83,31 @@ def submit_tools(document_schema):
     }
     return [
         {
-            'name': 'submit_document',
-            'description': 'Ends the relate pass (and each repair round): the documentation in MaRDMO\'s '
-                           'exchange format, and the provenance of its claims.',
+            'name': 'finish_document',
+            'description': 'Ends the relate pass (and each repair round): the draft is complete. MaRDMO\'s '
+                           'checks then run on it; their problems come back as the result of this call.',
+            'input_schema': {'type': 'object', 'properties': {}, 'additionalProperties': False},
+        },
+        {
+            'name': 'put_items',
+            'description': 'Puts items of the documentation (MaRDMO\'s exchange format) and the provenance of '
+                           'their claims into the draft of the relate pass. Write the documentation in parts, '
+                           'for example one model with its formulations, quantities and tasks per call, then the '
+                           'research problems, fields and the publication. An item whose ID is in the draft '
+                           'already replaces it: to correct an item, put it again whole. A call with a problem '
+                           'is not taken at all.',
             'input_schema': {
                 'type': 'object',
                 'properties': {
-                    'document': document_schema,
+                    'items': document_schema['properties']['items'],
                     'claims': {'type': 'array', 'items': claim},
                 },
-                'required': ['document', 'claims'],
+                'required': ['items', 'claims'],
                 'additionalProperties': False,
             },
         },
+        _strict('remove_items', 'Removes items, with their claims, from the draft of the relate pass.',
+                {'ids': {'type': 'array', 'items': {'type': 'string'}}}),
         _strict('submit_inventory', 'Ends the inventory pass: every item the paper documents, by section.', {
             'items': {'type': 'array', 'items': {
                 'type': 'object',
@@ -134,7 +146,8 @@ def all_tools(document_schema):
     return sorted(tools, key=lambda tool: tool['name'])
 
 
-SUBMIT_TOOLS = ('submit_document', 'submit_inventory', 'submit_matches')
+SUBMIT_TOOLS = ('finish_document', 'submit_inventory', 'submit_matches')
+DRAFT_TOOLS = ('put_items', 'remove_items')
 
 
 class Toolbox:

@@ -48,20 +48,22 @@ PASSES = {
         'gives one. End with submit_matches.\n\nInventory:\n{inventory}'
     ),
     'relate': (
-        'Pass "relate". Write the documentation in MaRDMO\'s exchange format (the schema of '
-        'submit_document): every item of the inventory, a matched item with its ID and section only '
+        'Pass "relate". Write the documentation in MaRDMO\'s exchange format into the draft with '
+        'put_items, in parts (for example one model with its formulations, quantities and tasks per '
+        'call, then the rest): every item of the inventory, a matched item with its ID and section only '
         '(MaRDMO fills in its answers), a new item with a ref of yours as its ID and all its answers; '
         'the symbols of each formula; the relations with their assumptions; the tasks with their '
         'formulas and quantities; the publication. For an ambiguous item, choose the best candidate or '
         'create it new, and say why in a claim. Give the provenance of every answer and block row as '
-        'claims. End with submit_document.\n\n'
+        'claims. End with finish_document.\n\n'
         'Inventory:\n{inventory}\n\nMatches:\n{matches}'
     ),
 }
 
 REPAIR = (
-    'MaRDMO\'s checks found problems in the documentation. Correct them and submit the whole '
-    'documentation again with submit_document:\n{problems}'
+    'MaRDMO\'s checks found problems in the documentation. Correct the items concerned with put_items '
+    '(each item again whole; only the items that change) or remove_items, then call finish_document '
+    'again:\n{problems}'
 )
 
 REMIND = 'End this pass with the tool {tool}.'

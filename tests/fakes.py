@@ -131,10 +131,19 @@ def claude(foreign_first=False, refuse=None, silent=None):
         if name == 'relate':
             if turn == 1:
                 return response(tool_use(4, 'search', {'section': 'Publication', 'text': 'doi:10.1000/xyz'}))
-            invented = foreign_first is True or (foreign_first == 'always')
-            if turn > 3 and foreign_first != 'always':
-                invented = False
-            identifier = 'mardi:Q999999' if invented else TIME
-            return response(tool_use(5 + turn, 'submit_document', {'document': document(identifier), 'claims': CLAIMS}))
+            if turn == 3:
+                # the whole documentation in two parts, then finished
+                identifier = 'mardi:Q999999' if foreign_first else TIME
+                items = document(identifier)['items']
+                return response(tool_use(5, 'put_items', {'items': items[:1], 'claims': []}),
+                                tool_use(6, 'put_items', {'items': items[1:], 'claims': CLAIMS}),
+                                tool_use(7, 'finish_document', {}))
+            if foreign_first == 'always':
+                return response(tool_use(5 + turn, 'finish_document', {}))
+            # a repair: only the items that change, and the invented one removed
+            uses = [tool_use(5 + turn, 'put_items', {'items': document()['items'][1:], 'claims': []})]
+            if foreign_first:
+                uses.append(tool_use(6 + turn, 'remove_items', {'ids': ['mardi:Q999999']}))
+            return response(*uses, tool_use(7 + turn, 'finish_document', {}))
         raise AssertionError(f'unexpected request {name} {turn}')
     return script

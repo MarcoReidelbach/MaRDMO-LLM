@@ -33,10 +33,11 @@ def test_a_paper_becomes_a_documentation_with_provenance_and_usage(pdf):
     assert stated['verified'] is True and stated['page_found'] == 2
     assert inferred['verified'] is False
     assert set(result['usage']['passes']) == {'transcribe', 'inventory', 'match', 'relate'}
-    # transcribe, inventory, match (search, submit), relate (search the paper, submit)
+    # transcribe, inventory, match (search, submit), relate (search the paper; two parts and finish)
     assert result['usage']['total']['requests'] == len(backend.requests) == 6
     assert result['usage']['total']['cost'] > 0
-    assert [call['tool'] for call in result['tool_calls']] == ['search', 'search']
+    assert [call['tool'] for call in result['tool_calls']] == ['search', 'search', 'put_items', 'put_items']
+    assert result['tool_calls'][2]['input'] == {'items': ['m1'], 'claims': 0}
 
 
 def test_every_pass_starts_with_the_same_prefix(pdf):

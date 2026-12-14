@@ -19,6 +19,7 @@ import jsonschema
 from . import prompts
 from .backends import pdf_block
 from .config import settings as load_settings
+from .draft import Draft
 from .loop import PassError, run_pass
 from .provenance import check_claims, foreign_ids
 from .tools import Toolbox, all_tools
@@ -52,6 +53,8 @@ def _document_problems(services, schema, toolbox, transcript):
     '''The judge of the relate pass: what keeps a submitted documentation from being accepted.'''
     def judge(result):
         document, claims = result.get('document') or {}, result.get('claims') or []
+        if not document.get('items'):
+            return ['The draft has no items: write the documentation with put_items first.']
         try:
             jsonschema.validate(document, schema)
         except jsonschema.ValidationError as error:
@@ -101,10 +104,12 @@ def run(pdf, catalog, services, backend, model=None, effort=None, example=None, 
     matches, __, __ = run_pass('match', request('match', inventory=inventory), backend, toolbox, ledger,
                                'submit_matches', turns=config.tool_turns)
     log('relate, check and repair')
+    draft = Draft(schema)
     result, unresolved, __ = run_pass(
         'relate', request('relate', inventory=inventory, matches=matches), backend, toolbox, ledger,
-        'submit_document', judge=_document_problems(services, schema, toolbox, transcript),
-        rounds=config.repair_rounds, turns=config.tool_turns)
+        'finish_document', judge=_document_problems(services, schema, toolbox, transcript),
+        rounds=config.repair_rounds, turns=config.tool_turns,
+        local={'put_items': draft.put, 'remove_items': draft.remove}, collect=lambda _: draft.result())
     claims, __ = check_claims(result.get('claims') or [], transcript)
     return {
         'document': result.get('document'),

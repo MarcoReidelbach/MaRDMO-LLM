@@ -4,13 +4,16 @@ The loop is written out (not the SDK's tool runner) because the pipeline
 needs to see every step: it keeps the IDs the tools return, judges a
 submitted result and sends the problems back as the submit tool's
 result (the repair rounds), and books the usage of every response.
+The relate pass writes its result into a draft (:mod:`mardmo_llm.draft`):
+its tools are run by the pass itself (*local*), and the submit tool only
+says that the draft is complete (*collect* gives the result).
 Forcing a tool is refused by the newest models, so a pass that ends
 without its submit tool is reminded (twice at most).
 '''
 import copy
 
 from .prompts import REMIND, REPAIR
-from .tools import SUBMIT_TOOLS
+from .tools import DRAFT_TOOLS, SUBMIT_TOOLS
 
 
 class PassError(RuntimeError):
@@ -21,7 +24,20 @@ def _blocks(response, kind):
     return [block for block in response.get('content', []) if block.get('type') == kind]
 
 
-def run_pass(name, request, backend, toolbox, ledger, submit, judge=None, rounds=0, turns=40):
+def _summary(arguments):
+    '''What a call of a draft tool did, for the record of the tool calls: IDs, not whole items.'''
+    summary = {}
+    if 'items' in arguments:
+        summary['items'] = [item.get('id') if isinstance(item, dict) else None for item in arguments['items'] or []]
+    if 'claims' in arguments:
+        summary['claims'] = len(arguments['claims'] or [])
+    if 'ids' in arguments:
+        summary['ids'] = arguments['ids']
+    return summary
+
+
+def run_pass(name, request, backend, toolbox, ledger, submit, judge=None, rounds=0, turns=40, local=None,
+             collect=None):
     '''Run the pass *name* from its first *request* until *submit* is called and accepted.
 
     Args:
@@ -29,6 +45,8 @@ def run_pass(name, request, backend, toolbox, ledger, submit, judge=None, rounds
                 found in it (sentences); ``None`` accepts every result.
         rounds: How often a result with problems is sent back for repair.
         turns:  The most requests of the pass.
+        local:  Tools of this pass, run by the pass: ``{name: function of the input -> (text, is_error)}``.
+        collect: A function of the submit tool's input that returns the result (default: the input).
 
     Returns:
         ``(result, problems, messages)``: the last submitted input, the
@@ -64,12 +82,17 @@ def run_pass(name, request, backend, toolbox, ledger, submit, judge=None, rounds
                 continue
             if use['name'] in SUBMIT_TOOLS:
                 text, error = f'This pass ends with {submit}, not {use["name"]}.', True
+            elif use['name'] in (local or {}):
+                text, error = local[use['name']](use.get('input') or {})
+                toolbox.calls.append({'tool': use['name'], 'input': _summary(use.get('input') or {})})
+            elif use['name'] in DRAFT_TOOLS:
+                text, error = f'{use["name"]} belongs to the relate pass; this pass ends with {submit}.', True
             else:
                 text, error = toolbox.run(use['name'], use.get('input') or {})
             results.append({'type': 'tool_result', 'tool_use_id': use['id'], 'content': text,
                             **({'is_error': True} if error else {})})
         if submitted is not None:
-            result = submitted.get('input') or {}
+            result = collect(submitted.get('input') or {}) if collect else submitted.get('input') or {}
             problems = judge(result) if judge else []
             if not problems or rounds <= 0:
                 results.append({'type': 'tool_result', 'tool_use_id': submitted['id'], 'content': 'Received.'})

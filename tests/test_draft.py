@@ -1,0 +1,98 @@
+'''The draft of the relate pass: the documentation written in parts and corrected by patches.'''
+from mardmo_llm.backends import ScriptedBackend
+from mardmo_llm.draft import Draft
+from mardmo_llm.loop import run_pass
+from mardmo_llm.pipeline import _document_problems
+from mardmo_llm.tools import Toolbox
+from mardmo_llm.usage import Ledger
+
+from . import fakes
+
+
+def model(identifier='m1', name='logistic growth model'):
+    return {'id': identifier, 'section': 'Mathematical Model', 'answers': {'Name': name}}
+
+
+def claim(item, key='Name'):
+    return {'item': item, 'key': key, 'basis': 'inferred', 'evidence': None, 'reason': 'Named so in the paper.'}
+
+
+def test_a_documentation_in_parts():
+    draft = Draft(fakes.SCHEMA)
+    items = fakes.document()['items']
+    assert draft.put({'items': items[:1], 'claims': [claim('m1')]}) == (
+        '1 items put (0 of them replaced), 1 claims. The draft has 1 items. Call finish_document when it '
+        'is complete.', False)
+    assert draft.put({'items': items[1:], 'claims': []})[1] is False
+    assert draft.result() == {'document': fakes.document(), 'claims': [claim('m1')]}
+
+
+def test_an_item_put_again_replaces_it_in_its_place():
+    draft = Draft(fakes.SCHEMA)
+    draft.put({'items': [model('m1'), model('m2', 'other model')], 'claims': [claim('m1')]})
+    text, error = draft.put({'items': [model('m1', 'logistic model')], 'claims': [claim('m1')]})
+    assert not error and '1 of them replaced' in text
+    assert [item['answers']['Name'] for item in draft.result()['document']['items']] == [
+        'logistic model', 'other model']
+    assert draft.result()['claims'] == [claim('m1')]
+
+
+def test_a_call_with_a_problem_is_not_taken_at_all():
+    draft = Draft(fakes.SCHEMA)
+    text, error = draft.put({'items': [model('m1'), {'section': 'Quantity'}, {'id': 'x', 'section': 'Task'},
+                                       {'id': 'f1', 'section': 'Mathematical Formulation', 'colour': 'red'}],
+                             'claims': [claim('q9'), 'stated']})
+    assert error
+    assert text.splitlines() == [
+        'Nothing was put into the draft:',
+        '- item 2: give every item its ID (the portal or Wikidata ID, or a ref of yours).',
+        "- x: 'Task' is no section; the sections are Mathematical Model, Mathematical Formulation, Quantity, "
+        'Publication.',
+        "- f1: Additional properties are not allowed ('colour' was unexpected) (at the item).",
+        "- claim 1: 'q9' is no item of the draft or of this call.",
+        '- claim 2: a claim is an object with item, key, basis, evidence and reason.',
+    ]
+    assert draft.result()['document']['items'] == []
+
+
+def test_removed_items_take_their_claims_with_them():
+    draft = Draft(fakes.SCHEMA)
+    draft.put({'items': [model('m1'), model('m2')], 'claims': [claim('m1'), claim('m2')]})
+    assert draft.remove({'ids': ['m2', 'm7']}) == ('1 items removed. The draft has 1 items. Not in the draft: m7.',
+                                                   False)
+    assert draft.result()['claims'] == [claim('m1')]
+
+
+# The draft in the loop
+
+def _run(answers, **options):
+    '''run_pass with a Claude that gives *answers* (lists of tool uses) one after the other.'''
+    backend = ScriptedBackend(lambda request, number: fakes.response(*answers[number - 1]))
+    request = {'messages': [{'role': 'user', 'content': [fakes.text('Go.')]}]}
+    result = run_pass('relate', request, backend, options.pop('toolbox', Toolbox(fakes.Services(), fakes.CATALOG)),
+                      Ledger('claude-opus-5-5'), options.pop('submit', 'finish_document'), **options)
+    return result, backend
+
+
+def test_the_draft_tools_belong_to_the_relate_pass():
+    (result, __, __), backend = _run([[fakes.tool_use(1, 'put_items', {'items': [model()], 'claims': []})],
+                                      [fakes.tool_use(2, 'submit_inventory', {'items': []})]],
+                                     submit='submit_inventory')
+    sent_back = backend.requests[1]['messages'][-1]['content'][0]
+    assert sent_back['is_error'] is True
+    assert sent_back['content'] == 'put_items belongs to the relate pass; this pass ends with submit_inventory.'
+
+
+def test_an_empty_draft_is_sent_back():
+    draft = Draft(fakes.SCHEMA)
+    toolbox = Toolbox(fakes.Services(), fakes.CATALOG)
+    put = fakes.tool_use(2, 'put_items', {'items': [model()], 'claims': []})
+    (result, problems, __), backend = _run(
+        [[fakes.tool_use(1, 'finish_document', {})], [put, fakes.tool_use(3, 'finish_document', {})]],
+        toolbox=toolbox, judge=_document_problems(fakes.Services(), fakes.SCHEMA, toolbox, fakes.TRANSCRIPT),
+        rounds=1, local={'put_items': draft.put, 'remove_items': draft.remove}, collect=lambda _: draft.result())
+    assert backend.requests[1]['messages'][-1]['content'][0]['content'] == (
+        "MaRDMO's checks found problems in the documentation. Correct the items concerned with put_items (each "
+        'item again whole; only the items that change) or remove_items, then call finish_document again:\n'
+        '- The draft has no items: write the documentation with put_items first.')
+    assert problems == [] and result['document']['items'] == [model()]

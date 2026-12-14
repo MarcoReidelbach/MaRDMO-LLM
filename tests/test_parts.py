@@ -73,7 +73,8 @@ def test_foreign_ids_in_items_answers_and_blocks():
 def test_the_tools():
     tools = all_tools(fakes.SCHEMA)
     names = [tool['name'] for tool in tools]
-    assert names == ['item', 'search', 'submit_document', 'submit_inventory', 'submit_matches']
+    assert names == ['finish_document', 'item', 'put_items', 'remove_items', 'search', 'submit_inventory',
+                     'submit_matches']
     for tool in tools:
         if tool.get('strict'):
             schema = tool['input_schema']
@@ -82,8 +83,8 @@ def test_the_tools():
     search = next(tool for tool in tools if tool['name'] == 'search')
     assert search['input_schema']['properties']['section']['enum'] == [
         'Mathematical Model', 'Mathematical Formulation', 'Quantity', 'Publication']
-    submit = next(tool for tool in tools if tool['name'] == 'submit_document')
-    assert submit['input_schema']['properties']['document'] is fakes.SCHEMA
+    put = next(tool for tool in tools if tool['name'] == 'put_items')
+    assert put['input_schema']['properties']['items'] is fakes.SCHEMA['properties']['items']
 
 
 def test_the_toolbox_keeps_the_ids_the_tools_returned():

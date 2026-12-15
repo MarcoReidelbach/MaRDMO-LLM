@@ -96,3 +96,22 @@ def test_an_empty_draft_is_sent_back():
         'item again whole; only the items that change) or remove_items, then call finish_document again:\n'
         '- The draft has no items: write the documentation with put_items first.')
     assert problems == [] and result['document']['items'] == [model()]
+
+
+def test_a_wikidata_item_on_the_portal_is_sent_back_with_the_portal_id():
+    def duplicates(document):
+        return [{'item': 'wikidata:Q736352', 'number': 1, 'rule': 'wikidata', 'portal': 'mardi:Q7283716',
+                 'action': 'reuse', 'reasons': []},
+                {'item': 'wikidata:Q42', 'number': 2, 'rule': 'wikidata', 'portal': 'mardi:Q9',
+                 'action': 'replace', 'reasons': []},
+                {'item': 'm1', 'number': 3, 'rule': 'label', 'portal': 'mardi:Q8', 'action': 'rename', 'reasons': []}]
+    toolbox = Toolbox(fakes.Services(), fakes.CATALOG)
+    toolbox.seen |= {'wikidata:Q736352', 'wikidata:Q42'}
+    judge = _document_problems(fakes.Services(duplicates=duplicates), fakes.SCHEMA, toolbox, fakes.TRANSCRIPT)
+    document = {'format': 'mardmo-documentation/1', 'catalog': fakes.CATALOG,
+                'items': [{'id': 'wikidata:Q736352', 'section': 'Mathematical Model'}]}
+    assert judge({'document': document, 'claims': []}) == [
+        'wikidata:Q736352 is on the MaRDI Portal as mardi:Q7283716: use mardi:Q7283716 in its place (look at it '
+        'with the item tool), and change the references to it.']
+    # The portal ID counts as returned by a tool; a twin MaRDMO would not reuse is left alone
+    assert 'mardi:Q7283716' in toolbox.seen and 'mardi:Q9' not in toolbox.seen

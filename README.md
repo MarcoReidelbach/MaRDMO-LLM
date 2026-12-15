@@ -42,11 +42,11 @@ python manage.py mardmo_llm_extract paper.pdf --model claude-opus-5-5 --effort h
     --truth benchmark/truth/white_2006.json --record runs/recordings
 
 # The benchmark: papers × models × efforts, table in runs/benchmark.csv
-python manage.py mardmo_llm_benchmark --papers ~/papers --truth benchmark/truth --out runs \
+python manage.py mardmo_llm_benchmark --papers ~/papers --truth benchmark/truth --neutral benchmark/neutral --out runs \
     --models claude-sonnet-5-5,claude-opus-5-5 --efforts medium,high --record runs/recordings
 
 # Score kept results (again): after a change of the scorer, or results of a MaRDMO before 0.9.0
-python manage.py mardmo_llm_score --out runs --truth benchmark/truth
+python manage.py mardmo_llm_score --out runs --truth benchmark/truth --neutral benchmark/neutral
 ```
 
 Scoring needs MaRDMO 0.9.0 (`services.score`). With an older MaRDMO the
@@ -82,6 +82,12 @@ Two truths differ from MaRDMO's test data on purpose (guide 0.4): the LLM
 documents only the paper it reads, so the cited publications of
 tsoularis_2001 and chowdhury_2020 are left out, and their models are linked
 from the paper itself.
+
+`benchmark/neutral` lists, per paper, models the paper contains but its
+truth leaves out (tsoularis_2001: the review's seven further growth
+models). With `--neutral` they are set aside before scoring, together with
+everything only they reach; the result names them (`set_aside`). They count
+for nothing: neither as extras nor as missing.
 
 ## Tests
 

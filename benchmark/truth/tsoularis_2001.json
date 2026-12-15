@@ -104,12 +104,6 @@
       "id": "mardi:Q7279918",
       "text": "population growth (increase in the number of individuals in a population)"
      }
-    ],
-    "TRelatant": [
-     {
-      "id": "user:e9584f1f-ae82-5d18-87f9-f922ae576b04",
-      "text": "determine population size over time (Malthusian) (computational task of predicting population size over a given time period)"
-     }
     ]
    },
    "blocks": {
@@ -668,12 +662,6 @@
       "id": "mardi:Q7279918",
       "text": "population growth (increase in the number of individuals in a population)"
      }
-    ],
-    "TRelatant": [
-     {
-      "id": "user:a94a06ee-6320-5db4-b3dd-4994102a3244",
-      "text": "determine population size over time (Smith) (computational task of predicting population size over a given time period)"
-     }
     ]
    },
    "blocks": {
@@ -784,12 +772,6 @@
       "id": "mardi:Q7279918",
       "text": "population growth (increase in the number of individuals in a population)"
      }
-    ],
-    "TRelatant": [
-     {
-      "id": "user:b8082db0-b3aa-57f4-a486-097055f88a28",
-      "text": "determine population size over time (Gompertz) (computational task of predicting population size over a given time period)"
-     }
     ]
    },
    "blocks": {
@@ -856,12 +838,6 @@
      {
       "id": "mardi:Q7279918",
       "text": "population growth (increase in the number of individuals in a population)"
-     }
-    ],
-    "TRelatant": [
-     {
-      "id": "user:9a092137-7b3e-5cb5-89e7-fd0bb63d6ec8",
-      "text": "determine population size over time (hyper-Gompertz) (computational task of predicting population size over a given time period)"
      }
     ]
    },
@@ -3477,82 +3453,6 @@
    }
   },
   {
-   "id": "user:e9584f1f-ae82-5d18-87f9-f922ae576b04",
-   "section": "Task",
-   "answers": {
-    "Name": "determine population size over time (Malthusian)",
-    "Description": "computational task of predicting population size over a given time period",
-    "Properties": [
-     "is-not-linear",
-     "is-time-continuous"
-    ]
-   },
-   "blocks": {
-    "task-to-formulation": [
-     {
-      "T2MF": "contains-analytical-solution",
-      "MFRelatant": [
-       {
-        "id": "user:a57353a1-1b9f-5f5b-a00c-178d2bd7bc5e",
-        "text": "exponential growth function (analytical solution modeling exponential change from an initial value over time)"
-       }
-      ]
-     },
-     {
-      "T2MF": "contains-initial-condition",
-      "MFRelatant": [
-       {
-        "id": "user:eacf4ed0-b0a2-5a39-b9af-0e6640a3de9a",
-        "text": "initial population size condition (condition for the initial population size)"
-       }
-      ]
-     },
-     {
-      "T2MF": "contains-constraint-condition",
-      "MFRelatant": [
-       {
-        "id": "user:ea85d6fc-9976-53f6-b111-21350558999c",
-        "text": "positive population size condition (condition for the population size to be positive)"
-       }
-      ]
-     }
-    ],
-    "task-to-quantity": [
-     {
-      "T2Q": "contains-input",
-      "QRelatant": [
-       {
-        "id": "user:4278d1da-f44d-5319-b255-57a45704c94e",
-        "text": "initial population size (initial value for the population size)"
-       },
-       {
-        "id": "mardi:Q6534304",
-        "text": "time (dimension in which events can be ordered from the past through the present into the future)"
-       }
-      ]
-     },
-     {
-      "T2Q": "contains-parameter",
-      "QRelatant": [
-       {
-        "id": "user:42eb2b8d-fe9e-58ed-a35d-bcafb76cee4e",
-        "text": "intrinsic growth rate (rate parameter of a growth model)"
-       }
-      ]
-     },
-     {
-      "T2Q": "contains-output",
-      "QRelatant": [
-       {
-        "id": "wikidata:Q1613416",
-        "text": "population size (number of inhabitants of a given place)"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
    "id": "user:fac3a3f6-26a8-503b-91e5-46e2deb6e90b",
    "section": "Task",
    "answers": {
@@ -3973,266 +3873,6 @@
        {
         "id": "user:519a4e71-36eb-5df8-b904-8fb65d0d1f3a",
         "text": "primary shape exponent (dimensionless shape exponent controlling power-law scaling in generic growth model)"
-       }
-      ]
-     },
-     {
-      "T2Q": "contains-output",
-      "QRelatant": [
-       {
-        "id": "wikidata:Q1613416",
-        "text": "population size (number of inhabitants of a given place)"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "id": "user:a94a06ee-6320-5db4-b3dd-4994102a3244",
-   "section": "Task",
-   "answers": {
-    "Name": "determine population size over time (Smith)",
-    "Description": "computational task of predicting population size over a given time period",
-    "Properties": [
-     "is-not-linear",
-     "is-time-continuous"
-    ]
-   },
-   "blocks": {
-    "task-to-formulation": [
-     {
-      "T2MF": "contains-governing-equation",
-      "MFRelatant": [
-       {
-        "id": "user:c5b9b0ce-f5ba-57ee-b4dd-4e4821a9c1fc",
-        "text": "Smith growth ODE (ordinary differential equation describing the Smith growth)"
-       }
-      ]
-     },
-     {
-      "T2MF": "contains-initial-condition",
-      "MFRelatant": [
-       {
-        "id": "user:eacf4ed0-b0a2-5a39-b9af-0e6640a3de9a",
-        "text": "initial population size condition (condition for the initial population size)"
-       }
-      ]
-     },
-     {
-      "T2MF": "contains-constraint-condition",
-      "MFRelatant": [
-       {
-        "id": "user:ea85d6fc-9976-53f6-b111-21350558999c",
-        "text": "positive population size condition (condition for the population size to be positive)"
-       },
-       {
-        "id": "user:39014e83-3104-57af-8d32-24301e12c149",
-        "text": "positive maintenance resource rate condition (condition for the maintenance resource rate to be positive)"
-       },
-       {
-        "id": "user:5bf07a54-63cb-59a2-a7fb-ab3356588208",
-        "text": "positive growth resource cost condition (condition for the growth resource cost to be positive)"
-       }
-      ]
-     }
-    ],
-    "task-to-quantity": [
-     {
-      "T2Q": "contains-input",
-      "QRelatant": [
-       {
-        "id": "user:4278d1da-f44d-5319-b255-57a45704c94e",
-        "text": "initial population size (initial value for the population size)"
-       },
-       {
-        "id": "mardi:Q6534304",
-        "text": "time (dimension in which events can be ordered from the past through the present into the future)"
-       }
-      ]
-     },
-     {
-      "T2Q": "contains-parameter",
-      "QRelatant": [
-       {
-        "id": "user:42eb2b8d-fe9e-58ed-a35d-bcafb76cee4e",
-        "text": "intrinsic growth rate (rate parameter of a growth model)"
-       },
-       {
-        "id": "wikidata:Q866283",
-        "text": "carrying capacity (maximum population size of the species that the environment can sustain indefinitely)"
-       },
-       {
-        "id": "user:4c48c7a0-381b-571f-bc3d-dfe7f76ed952",
-        "text": "growth-to-maintenance cost ratio (dimensionless parameter comparing resource cost of population growth to maintenance)"
-       }
-      ]
-     },
-     {
-      "T2Q": "contains-output",
-      "QRelatant": [
-       {
-        "id": "wikidata:Q1613416",
-        "text": "population size (number of inhabitants of a given place)"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "id": "user:b8082db0-b3aa-57f4-a486-097055f88a28",
-   "section": "Task",
-   "answers": {
-    "Name": "determine population size over time (Gompertz)",
-    "Description": "computational task of predicting population size over a given time period",
-    "Properties": [
-     "is-not-linear",
-     "is-time-continuous"
-    ]
-   },
-   "blocks": {
-    "task-to-formulation": [
-     {
-      "T2MF": "contains-analytical-solution",
-      "MFRelatant": [
-       {
-        "id": "user:3452bcc2-2e69-56ba-a57f-49cce5522606",
-        "text": "Gompertz growth equation (analytical solution of the Gompertz growth ordinary differential equation)"
-       }
-      ]
-     },
-     {
-      "T2MF": "contains-initial-condition",
-      "MFRelatant": [
-       {
-        "id": "user:eacf4ed0-b0a2-5a39-b9af-0e6640a3de9a",
-        "text": "initial population size condition (condition for the initial population size)"
-       }
-      ]
-     },
-     {
-      "T2MF": "contains-constraint-condition",
-      "MFRelatant": [
-       {
-        "id": "user:ea85d6fc-9976-53f6-b111-21350558999c",
-        "text": "positive population size condition (condition for the population size to be positive)"
-       }
-      ]
-     }
-    ],
-    "task-to-quantity": [
-     {
-      "T2Q": "contains-input",
-      "QRelatant": [
-       {
-        "id": "user:4278d1da-f44d-5319-b255-57a45704c94e",
-        "text": "initial population size (initial value for the population size)"
-       },
-       {
-        "id": "mardi:Q6534304",
-        "text": "time (dimension in which events can be ordered from the past through the present into the future)"
-       }
-      ]
-     },
-     {
-      "T2Q": "contains-parameter",
-      "QRelatant": [
-       {
-        "id": "user:42eb2b8d-fe9e-58ed-a35d-bcafb76cee4e",
-        "text": "intrinsic growth rate (rate parameter of a growth model)"
-       },
-       {
-        "id": "wikidata:Q866283",
-        "text": "carrying capacity (maximum population size of the species that the environment can sustain indefinitely)"
-       }
-      ]
-     },
-     {
-      "T2Q": "contains-output",
-      "QRelatant": [
-       {
-        "id": "wikidata:Q1613416",
-        "text": "population size (number of inhabitants of a given place)"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "id": "user:9a092137-7b3e-5cb5-89e7-fd0bb63d6ec8",
-   "section": "Task",
-   "answers": {
-    "Name": "determine population size over time (hyper-Gompertz)",
-    "Description": "computational task of predicting population size over a given time period",
-    "Properties": [
-     "is-not-linear",
-     "is-time-continuous"
-    ]
-   },
-   "blocks": {
-    "task-to-formulation": [
-     {
-      "T2MF": "contains-analytical-solution",
-      "MFRelatant": [
-       {
-        "id": "user:3608c22c-4718-5c3c-a395-ffbf97c39f8f",
-        "text": "hyper-Gompertz growth equation (analytical solution of the hyper-Gompertz growth ordinary differential equation)"
-       }
-      ]
-     },
-     {
-      "T2MF": "contains-initial-condition",
-      "MFRelatant": [
-       {
-        "id": "user:eacf4ed0-b0a2-5a39-b9af-0e6640a3de9a",
-        "text": "initial population size condition (condition for the initial population size)"
-       }
-      ]
-     },
-     {
-      "T2MF": "contains-constraint-condition",
-      "MFRelatant": [
-       {
-        "id": "user:ea85d6fc-9976-53f6-b111-21350558999c",
-        "text": "positive population size condition (condition for the population size to be positive)"
-       },
-       {
-        "id": "user:ae5e836e-b5dd-59f0-9ef3-be3b55a8f3c3",
-        "text": "positive shape exponents (parameter constraint requiring shape exponents to be strictly positive)"
-       }
-      ]
-     }
-    ],
-    "task-to-quantity": [
-     {
-      "T2Q": "contains-input",
-      "QRelatant": [
-       {
-        "id": "user:4278d1da-f44d-5319-b255-57a45704c94e",
-        "text": "initial population size (initial value for the population size)"
-       },
-       {
-        "id": "mardi:Q6534304",
-        "text": "time (dimension in which events can be ordered from the past through the present into the future)"
-       }
-      ]
-     },
-     {
-      "T2Q": "contains-parameter",
-      "QRelatant": [
-       {
-        "id": "user:42eb2b8d-fe9e-58ed-a35d-bcafb76cee4e",
-        "text": "intrinsic growth rate (rate parameter of a growth model)"
-       },
-       {
-        "id": "wikidata:Q866283",
-        "text": "carrying capacity (maximum population size of the species that the environment can sustain indefinitely)"
-       },
-       {
-        "id": "user:1c8d51b4-eaff-589c-8638-8e84f7f8cdb2",
-        "text": "damping shape exponent (dimensionless shape exponent governing saturation damping in generic growth model)"
        }
       ]
      },

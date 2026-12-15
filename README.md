@@ -81,7 +81,9 @@ repository. A paper's own documentation is never its worked example.
 Two truths differ from MaRDMO's test data on purpose (guide 0.4): the LLM
 documents only the paper it reads, so the cited publications of
 tsoularis_2001 and chowdhury_2020 are left out, and their models are linked
-from the paper itself.
+from the paper itself. A task stands for a solution the paper plots or
+tabulates, so tsoularis_2001 has no tasks for the Malthusian, Smith,
+Gompertz and hyper-Gompertz curves.
 
 `benchmark/neutral` lists, per paper, models the paper contains but its
 truth leaves out (tsoularis_2001: the review's seven further growth

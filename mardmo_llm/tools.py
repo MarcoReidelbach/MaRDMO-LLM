@@ -52,7 +52,8 @@ def service_tools(sections):
     return [
         _strict('item', 'What MaRDMO fills in for an item of the MaRDI Portal or Wikidata (mardi:Q…, '
                 'wikidata:Q…): its answers and the items it refers to, as a document. Use it to compare '
-                'a candidate with the paper before reusing it.',
+                'a candidate with the paper before reusing it, and to write a reused item whole when you add '
+                'to it.',
                 {'section': section, 'id': {'type': 'string'}}),
         _strict('search', 'The options MaRDMO offers for a section for a search text (the MaRDI Portal '
                 'and Wikidata), with ID, label, description. Search before creating an item; search '

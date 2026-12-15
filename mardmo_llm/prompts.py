@@ -11,7 +11,7 @@ automatically.
 import json
 from importlib import resources
 
-GUIDE_VERSION = '0.4'
+GUIDE_VERSION = '0.4.1'
 
 ROLE = (
     'You document mathematical models from research papers in MaRDMO, the research data management '
@@ -50,12 +50,12 @@ PASSES = {
     'relate': (
         'Pass "relate". Write the documentation in MaRDMO\'s exchange format into the draft with '
         'put_items, in parts (for example one model with its formulations, quantities and tasks per '
-        'call, then the rest): every item of the inventory, a matched item with its ID and section only '
-        '(MaRDMO fills in its answers), a new item with a ref of yours as its ID and all its answers; '
-        'the symbols of each formula; the relations with their assumptions; the tasks with their '
-        'formulas and quantities; the publication. For an ambiguous item, choose the best candidate or '
-        'create it new, and say why in a claim. Give the provenance of every answer and block row as '
-        'claims. End with finish_document.\n\n'
+        'call, then the rest): every item of the inventory, a matched portal item with its ID and '
+        'section only (MaRDMO fills in its answers; to add to it, whole, as the guide says), a new item with '
+        'a ref of yours as its ID and all its answers; the symbols of each formula; the relations with '
+        'their assumptions; the tasks with their formulas and quantities; the publication. For an '
+        'ambiguous item, choose the best candidate or create it new, and say why in a claim. Give the '
+        'provenance of every answer and block row as claims. End with finish_document.\n\n'
         'Inventory:\n{inventory}\n\nMatches:\n{matches}'
     ),
 }

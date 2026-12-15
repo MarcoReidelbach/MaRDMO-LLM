@@ -31,9 +31,10 @@ TIME = 'mardi:Q6534304'
 class Services:
     '''The functions of ``MaRDMO.services`` the pipeline uses, with fixed answers.'''
 
-    def __init__(self, problems=None):
+    def __init__(self, problems=None, duplicates=None):
         self.checked = []
         self.problems = problems or (lambda document: [])
+        self.duplicates = duplicates or (lambda document: [])
 
     def schema(self, catalog):
         return SCHEMA
@@ -55,7 +56,8 @@ class Services:
 
     def check(self, document):
         self.checked.append(document)
-        return {'problems': self.problems(document), 'hints': [], 'duplicates': [], 'unreachable': None}
+        return {'problems': self.problems(document), 'hints': [], 'duplicates': self.duplicates(document),
+                'unreachable': None}
 
 
 def text(value):

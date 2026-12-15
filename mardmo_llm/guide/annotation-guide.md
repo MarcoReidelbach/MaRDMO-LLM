@@ -1,4 +1,4 @@
-# Annotation Guide for MaRDMO Documentations (version 0.4)
+# Annotation Guide for MaRDMO Documentations (version 0.4.1)
 
 This guide says how a paper becomes a MaRDMO documentation of mathematical
 models. It is written for the LLM import and for people who annotate by
@@ -52,7 +52,16 @@ The items of a model are what is needed to state it:
   quantities); a different but related formula is a new item.
 - Look at a candidate with the `item` tool before reusing it.
 - A reused item is written with its ID and section only: MaRDMO fills in
-  its answers. Do not add formulas or answers to it.
+  its answers. It does so only for an item without any answer or block.
+- To add to a reused item (a task of a portal model, the formulations of
+  the paper), write it whole: take its answers and blocks from the `item`
+  tool and add yours. An item with a single answer of yours is not filled
+  in, and its name and description would be missing.
+- Prefer the portal item to its Wikidata item. When a Wikidata item you
+  chose is on the portal, MaRDMO's checks say so: then use the portal ID.
+- A Wikidata item brings only what Wikidata has: name, description,
+  aliases, sometimes a formula. Where MaRDMO needs more (the formulations
+  and the research problem of a model), write it whole, as above.
 - Every ID of the MaRDI Portal or Wikidata must come from a tool during
   this run. Never write an ID from memory.
 
@@ -157,7 +166,9 @@ search the portal for candidates of such relations.
 
 - Document the paper you read, and no other publication. Find it with the
   `search` tool, section Publication, text `doi:…` or `arxiv:…` (the
-  identifier the transcript gives). Use the item the search returns: a
+  identifier the transcript gives; else its title, or a DOI that follows
+  from another identifier of the paper, as the search confirms it). Use
+  the item the search returns: a
   portal or Wikidata item, or a new publication (ID `new:doi:…`), which
   MaRDMO fills in when it exports.
 - Link every model of the documentation from this paper:

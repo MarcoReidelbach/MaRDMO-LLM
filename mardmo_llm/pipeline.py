@@ -49,6 +49,24 @@ def transcribe(pdf, backend, ledger, model, effort, max_tokens, cache_dir=None):
     return text
 
 
+def _portal_twins(duplicates, toolbox):
+    '''The Wikidata items of the document that are on the MaRDI Portal (MaRDMO's duplicate check), as problems.
+
+    The portal item is the same item with its MathModDB answers (formulas,
+    research problem), which MaRDMO fills in; its ID counts as returned by a
+    tool.
+    '''
+    problems = []
+    for duplicate in duplicates:
+        item, portal = duplicate.get('item') or '', duplicate.get('portal') or ''
+        if (duplicate.get('rule') == 'wikidata' and duplicate.get('action') == 'reuse'
+                and item.startswith('wikidata:') and portal.startswith('mardi:')):
+            toolbox.seen.add(portal)
+            problems.append(f'{item} is on the MaRDI Portal as {portal}: use {portal} in its place (look at it '
+                            'with the item tool), and change the references to it.')
+    return problems
+
+
 def _document_problems(services, schema, toolbox, transcript):
     '''The judge of the relate pass: what keeps a submitted documentation from being accepted.'''
     def judge(result):
@@ -68,6 +86,7 @@ def _document_problems(services, schema, toolbox, transcript):
             where = f'item {problem["item"]} ({problem["section"]}, {problem["field"]})' if problem.get('item') \
                 else 'the documentation'
             problems.append(f'{where}: {problem["message"]}')
+        problems += _portal_twins(found.get('duplicates', []), toolbox)
         __, claim_problems = check_claims(claims, transcript)
         return problems + claim_problems
     return judge

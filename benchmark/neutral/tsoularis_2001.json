@@ -1,0 +1,14 @@
+{
+ "why": "The review lists more growth models than the ground truth documents; documented, they count for nothing (decided 2026-12-15, for now).",
+ "models": [
+  "hyperbolic growth model",
+  "second order exponential polynomial growth model",
+  "exponential polynomial growth model",
+  "Schnute growth model",
+  "Hossfeld growth model",
+  "Levakovic growth model",
+  "Korf growth model",
+  "Savageau growth model",
+  "Savageau single-process growth model"
+ ]
+}

@@ -21,6 +21,8 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument('--papers', required=True, metavar='DIR', help='the PDFs (<name>.pdf)')
         parser.add_argument('--truth', required=True, metavar='DIR', help='the ground truths (<name>.json)')
+        parser.add_argument('--neutral', metavar='DIR',
+                            help='neutral lists (<name>.json): paper content the truth leaves out')
         parser.add_argument('--out', required=True, metavar='DIR')
         parser.add_argument('--catalog', default='mardmo-model-catalog')
         parser.add_argument('--models', help='comma-separated (default: the default model)')
@@ -63,6 +65,7 @@ class Command(BaseCommand):
         if score is None:
             self.stdout.write('This MaRDMO cannot score (no services.score, before 0.9.0): the results are kept '
                               'unscored; mardmo_llm_score scores them later.')
-        rows = run_benchmark(cases, extract, score, options['out'], log=self.stdout.write)
+        rows = run_benchmark(cases, extract, score, options['out'], log=self.stdout.write,
+                             neutral_dir=options['neutral'])
         failed = sum(1 for row in rows if row['error'])
         self.stdout.write(f'done: {len(rows) - failed} runs, {failed} failed; {Path(options["out"]) / "benchmark.csv"}')

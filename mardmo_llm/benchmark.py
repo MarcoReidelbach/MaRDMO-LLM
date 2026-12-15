@@ -7,10 +7,14 @@ row of the table (``benchmark.csv``): the scores of
 ``MaRDMO.services.score``, tokens, cost and time.  A MaRDMO without
 ``score`` (before 0.9.0) still runs the benchmark: the results are kept
 unscored, and :func:`rescore` (``mardmo_llm_score``) scores them later.
+With a directory of neutral lists (:mod:`mardmo_llm.neutral`), the
+content of a paper that its truth leaves out is set aside before scoring.
 '''
 import csv
 import json
 from pathlib import Path
+
+from . import neutral
 
 COLUMNS = [
     'paper', 'model', 'effort', 'run',
@@ -63,7 +67,16 @@ def row(paper, model, effort, number, result=None, score=None, error=None):
     return values
 
 
-def run_benchmark(cases, extract, score, out_dir, log=print):
+def scored(result, paper, truth_path, score, neutral_dir=None):
+    '''The score of *result* against the truth at *truth_path*; the IDs set aside go to ``result['set_aside']``.'''
+    document, removed = neutral.set_aside(result['document'], neutral.load(neutral_dir, paper))
+    result.pop('set_aside', None)
+    if removed:
+        result['set_aside'] = removed
+    return score(document, json.loads(Path(truth_path).read_text(encoding='utf-8')))
+
+
+def run_benchmark(cases, extract, score, out_dir, log=print, neutral_dir=None):
     '''Run every case and write the results and the table to *out_dir*.
 
     Args:
@@ -71,6 +84,7 @@ def run_benchmark(cases, extract, score, out_dir, log=print):
         extract: A function ``(pdf, model, effort, paper, number) -> result`` (the pipeline).
         score:   A function ``(extraction, truth) -> score`` (``MaRDMO.services.score``),
                  or None: the results are kept unscored (:func:`rescore`).
+        neutral_dir: The neutral lists (``<paper>.json``), or None.
 
     Returns:
         The rows of the table.
@@ -82,14 +96,11 @@ def run_benchmark(cases, extract, score, out_dir, log=print):
         log(f'{paper} · {model} · {effort} · run {number}')
         try:
             result = extract(pdf, model, effort, paper, number)
-            scored = None
             if score is not None:
-                truth = json.loads(Path(truth_path).read_text(encoding='utf-8'))
-                scored = score(result['document'], truth)
-                result['score'] = scored
+                result['score'] = scored(result, paper, truth_path, score, neutral_dir)
             (out_dir / f'{paper}.{model}.{effort}.{number}.json').write_text(
                 json.dumps(result, indent=1, ensure_ascii=False), encoding='utf-8')
-            rows.append(row(paper, model, effort, number, result, scored))
+            rows.append(row(paper, model, effort, number, result, result.get('score')))
         except Exception as error:  # noqa: BLE001 - one failed run must not end the benchmark
             log(f'  failed: {error}')
             rows.append(row(paper, model, effort, number, error=f'{type(error).__name__}: {error}'))
@@ -104,7 +115,7 @@ def write_table(out_dir, rows):
         writer.writerows(rows)
 
 
-def rescore(out_dir, truth_dir, score, log=print):
+def rescore(out_dir, truth_dir, score, log=print, neutral_dir=None):
     '''Score the kept results in *out_dir* again and write the table anew.
 
     Every ``<paper>.<model>.<effort>.<run>.json`` is scored against
@@ -126,7 +137,7 @@ def rescore(out_dir, truth_dir, score, log=print):
             log(f'{path.name}: no ground truth, skipped')
             continue
         result = json.loads(path.read_text(encoding='utf-8'))
-        result['score'] = score(result['document'], json.loads(truth_path.read_text(encoding='utf-8')))
+        result['score'] = scored(result, paper, truth_path, score, neutral_dir)
         path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding='utf-8')
         rows.append(row(paper, model, effort, int(number), result, result['score']))
         log(f'{path.name}: items F1 {result["score"]["items"]["total"]["f1"]:.2f}')

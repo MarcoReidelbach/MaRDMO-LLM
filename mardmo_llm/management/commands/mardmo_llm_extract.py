@@ -26,12 +26,14 @@ class Command(BaseCommand):
         parser.add_argument('--example', metavar='JSON', help='a documentation to show as worked example')
         parser.add_argument('--out', metavar='JSON', help='where the result goes (default: <pdf>.result.json)')
         parser.add_argument('--truth', metavar='JSON', help='score the result against this documentation')
+        parser.add_argument('--neutral', metavar='DIR',
+                            help='neutral lists (<name>.json, name of the PDF): paper content the truth leaves out')
         parser.add_argument('--owner', metavar='USERNAME', help='write the result into a new project of this user')
 
     def handle(self, *args, **options):
         from MaRDMO import services
 
-        from mardmo_llm.benchmark import as_example
+        from mardmo_llm.benchmark import as_example, scored
 
         pdf = Path(options['pdf'])
         if not pdf.exists():
@@ -46,8 +48,7 @@ class Command(BaseCommand):
         except (PassError, BackendError, ValueError) as error:
             raise CommandError(str(error)) from error
         if options['truth']:
-            truth = json.loads(Path(options['truth']).read_text(encoding='utf-8'))
-            result['score'] = services.score(result['document'], truth)
+            result['score'] = scored(result, pdf.stem, options['truth'], services.score, options['neutral'])
             total = result['score']
             self.stdout.write(f'items F1 {total["items"]["total"]["f1"]}, facts F1 {total["facts"]["total"]["f1"]}, '
                               f'symbols F1 {total["symbols"]["f1"]}, texts {total["texts"]["similarity"]}')

@@ -5,7 +5,7 @@ import json
 import pytest
 
 from mardmo_llm import provenance
-from mardmo_llm.benchmark import COLUMNS, as_example, example_for, papers, rescore, row, run_benchmark
+from mardmo_llm.benchmark import COLUMNS, as_example, example_for, papers, rescore, row, run_benchmark, run_name
 from mardmo_llm.config import PRICES
 from mardmo_llm.estimate import estimate, pdf_pages
 from mardmo_llm.tools import Toolbox, all_tools
@@ -223,3 +223,26 @@ def test_without_a_scorer_the_results_are_kept_and_scored_later(tmp_path):
     assert json.loads(kept.read_text())['score'] == score
     with open(out / 'benchmark.csv', encoding='utf-8') as file:
         assert [line['items_f1'] for line in csv.DictReader(file)] == ['0.9', '']
+
+
+def test_a_gateway_model_name_fits_into_a_file_name(tmp_path):
+    assert run_name('p', 'claude-opus-5-5', 'high', 1) == 'p.claude-opus-5-5.high.1'
+    assert run_name('p', 'zib/konrad-1.3', 'high', 2) == 'p.zib_konrad-1_3.high.2'
+    truth = tmp_path / 'truth' / 'p.json'
+    truth.parent.mkdir()
+    truth.write_text(json.dumps(fakes.document()))
+    total = {'f1': 0.9, 'precision': 1.0, 'recall': 0.8}
+    score = {'items': {'total': total}, 'facts': {'total': total}, 'symbols': {'f1': 1.0},
+             'texts': {'similarity': 0.7}, 'reuse': {'reused': 1, 'created': 0, 'missing': 0}}
+
+    def extract(pdf, model, effort, paper, number):
+        return {'document': fakes.document(), 'claims': fakes.CLAIMS, 'unresolved': [], 'seconds': 1.0,
+                'model': model, 'usage': {'total': {'input_tokens': 1, 'cache_read_input_tokens': 2,
+                                                    'output_tokens': 3, 'cost': 0.0}}}
+
+    out = tmp_path / 'out'
+    rows = run_benchmark([('p', 'p.pdf', truth, 'zib/konrad-1.3', 'high', 1)], extract, None, out,
+                         log=lambda text: None)
+    assert rows[0]['error'] == '' and (out / 'p.zib_konrad-1_3.high.1.json').exists()
+    rows = rescore(out, truth.parent, lambda extraction, expected: score, log=lambda text: None)
+    assert rows[0]['model'] == 'zib/konrad-1.3' and rows[0]['items_f1'] == 0.9

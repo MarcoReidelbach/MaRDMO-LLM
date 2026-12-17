@@ -10,7 +10,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 
 from mardmo_llm import pipeline
-from mardmo_llm.benchmark import example_for, papers, run_benchmark
+from mardmo_llm.benchmark import example_for, papers, run_benchmark, run_name
 from mardmo_llm.cli import backend
 from mardmo_llm.config import settings
 
@@ -59,8 +59,8 @@ class Command(BaseCommand):
                 return
 
         def extract(pdf, model, effort, paper, number):
-            run_name = f'{paper}.{model}.{effort}.{number}'
-            return pipeline.run(pdf, options['catalog'], services, backend(options, run_name), model=model,
+            name = run_name(paper, model, effort, number)
+            return pipeline.run(pdf, options['catalog'], services, backend(options, name), model=model,
                                 effort=effort, example=example_for(paper, options['truth']),
                                 log=lambda text: self.stdout.write(f'  · {text}'))
 

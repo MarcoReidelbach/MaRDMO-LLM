@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 
 from . import neutral
+from .refs import own_refs
 
 COLUMNS = [
     'paper', 'model', 'effort', 'run',
@@ -162,7 +163,9 @@ def rescore(out_dir, truth_dir, score, log=print, neutral_dir=None):
 
 
 def as_example(document):
-    '''*document* as the model should write it: items of the MaRDI Portal and Wikidata with ID and section only.'''
+    '''*document* as the model should write it: items of the MaRDI Portal and Wikidata with ID and section only,
+    items of the user's own with short refs (``m1``, ``q1``, …) in place of their ``user:`` IDs.'''
+    document, __ = own_refs(document)
     items = []
     for item in document['items']:
         if str(item.get('id', '')).startswith(('mardi:', 'wikidata:')):

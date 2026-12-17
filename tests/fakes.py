@@ -106,8 +106,23 @@ def pass_of(request):
     return first[1]['text'].split('"')[1]
 
 
-def claude(foreign_first=False, refuse=None, silent=None):
-    '''A scripted Claude: transcribes, inventories, searches, relates (first with an invented ID if asked).'''
+USER_IDS = {'m1': 'user:m1', 'f1': 'user:11111111-0000-4000-8000-000000000001'}
+
+
+def with_user_ids(value):
+    '''*value* with made-up ``user:`` IDs in place of the refs m1 and f1, as a model may write them.'''
+    if isinstance(value, dict):
+        return {key: with_user_ids(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [with_user_ids(item) for item in value]
+    return USER_IDS.get(value, value) if isinstance(value, str) else value
+
+
+def claude(foreign_first=False, refuse=None, silent=None, user_ids=False):
+    '''A scripted Claude: transcribes, inventories, searches, relates (first with an invented ID if asked).
+
+    With *user_ids* it writes its own items with made-up ``user:`` IDs.
+    '''
     def script(request, number):
         name = pass_of(request)
         turn = len(request['messages'])
@@ -136,9 +151,11 @@ def claude(foreign_first=False, refuse=None, silent=None):
             if turn == 3:
                 # the whole documentation in two parts, then finished
                 identifier = 'mardi:Q999999' if foreign_first else TIME
-                items = document(identifier)['items']
+                items, claims = document(identifier)['items'], CLAIMS
+                if user_ids:
+                    items, claims = with_user_ids(items), with_user_ids(claims)
                 return response(tool_use(5, 'put_items', {'items': items[:1], 'claims': []}),
-                                tool_use(6, 'put_items', {'items': items[1:], 'claims': CLAIMS}),
+                                tool_use(6, 'put_items', {'items': items[1:], 'claims': claims}),
                                 tool_use(7, 'finish_document', {}))
             if foreign_first == 'always':
                 return response(tool_use(5 + turn, 'finish_document', {}))

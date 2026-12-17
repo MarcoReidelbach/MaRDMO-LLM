@@ -168,7 +168,7 @@ def test_the_example_is_another_paper_with_portal_items_as_ids(tmp_path):
     (tmp_path / 'large.json').write_text(json.dumps({**small, 'padding': 'x' * 1000}))
     assert example_for('small', tmp_path)['padding']
     example = example_for('large', tmp_path)
-    assert example['items'] == [{'id': 'mardi:Q1', 'section': 'Quantity'}, small['items'][1]]
+    assert example['items'] == [{'id': 'mardi:Q1', 'section': 'Quantity'}, {**small['items'][1], 'id': 'q1'}]
     assert as_example(small)['items'][0] == {'id': 'mardi:Q1', 'section': 'Quantity'}
 
 

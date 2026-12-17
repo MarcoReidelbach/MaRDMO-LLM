@@ -22,6 +22,7 @@ from .config import settings as load_settings
 from .draft import Draft
 from .loop import PassError, run_pass
 from .provenance import check_claims, foreign_ids
+from .refs import own_refs
 from .tools import Toolbox, all_tools
 from .usage import Ledger
 from .version import code
@@ -175,9 +176,10 @@ def run(pdf, catalog, services, backend, model=None, effort=None, example=None, 
         'finish_document', judge=_document_problems(services, schema, toolbox, transcript),
         rounds=config.repair_rounds, turns=config.tool_turns,
         local={'put_items': draft.put, 'remove_items': draft.remove}, collect=lambda _: draft.result())
-    claims, __ = check_claims(result.get('claims') or [], transcript)
+    document, claims = own_refs(result.get('document'), result.get('claims'))
+    claims, __ = check_claims(claims, transcript)
     return {
-        'document': result.get('document'),
+        'document': document,
         'claims': claims,
         'unresolved': unresolved,
         'inventory': inventory,

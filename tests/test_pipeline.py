@@ -40,6 +40,15 @@ def test_a_paper_becomes_a_documentation_with_provenance_and_usage(pdf):
     assert result['tool_calls'][2]['input'] == {'items': ['m1'], 'claims': 0}
 
 
+def test_made_up_user_ids_become_short_refs(pdf):
+    '''user: IDs the model makes up would be identities in MaRDMO: the result has refs in their place.'''
+    result = run(pdf, ScriptedBackend(fakes.claude(user_ids=True)))
+    assert result['unresolved'] == []
+    assert result['document'] == fakes.document()
+    assert [claim['item'] for claim in result['claims']] == ['f1', 'm1']
+    assert result['claims'][0]['verified'] is True
+
+
 def test_every_pass_starts_with_the_same_prefix(pdf):
     '''Tools, system prompt and transcript are the same in every pass: they stay cached.'''
     backend = ScriptedBackend(fakes.claude())

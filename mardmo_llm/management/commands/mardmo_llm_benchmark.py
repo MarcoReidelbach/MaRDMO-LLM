@@ -51,7 +51,10 @@ class Command(BaseCommand):
         self.stdout.write(f'{len(cases)} runs: {len(found)} papers × {len(models)} models × '
                           f'{len(efforts)} efforts × {options["runs"]}')
         if not options['replay'] and not options['yes']:
-            self.stdout.write('This calls the Claude API and costs money; mardmo_llm_estimate says how much.')
+            if config.base_url:
+                self.stdout.write(f'This calls {config.base_url} ({", ".join(models)}).')
+            else:
+                self.stdout.write('This calls the Claude API and costs money; mardmo_llm_estimate says how much.')
             if input('Go on? [y/N] ').strip().lower() != 'y':
                 return
 

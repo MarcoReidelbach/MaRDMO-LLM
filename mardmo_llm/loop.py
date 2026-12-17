@@ -9,11 +9,14 @@ its tools are run by the pass itself (*local*), and the submit tool only
 says that the draft is complete (*collect* gives the result).
 Forcing a tool is refused by the newest models, so a pass that ends
 without its submit tool is reminded (twice at most).
+Every call is checked against its tool's schema before it runs
+(:func:`~mardmo_llm.tools.validators`): a call that does not match is sent
+back as an error and nothing is done, whatever endpoint answered.
 '''
 import copy
 
 from .prompts import REMIND, REPAIR
-from .tools import DRAFT_TOOLS, SUBMIT_TOOLS
+from .tools import DRAFT_TOOLS, SUBMIT_TOOLS, validators
 
 
 class PassError(RuntimeError):
@@ -55,6 +58,7 @@ def run_pass(name, request, backend, toolbox, ledger, submit, judge=None, rounds
     '''
     request = copy.deepcopy(request)
     messages = request['messages']
+    checks = validators(request.get('tools') or [])
     reminders = 0
     for _turn in range(turns):
         response = backend.send(request)
@@ -77,6 +81,14 @@ def run_pass(name, request, backend, toolbox, ledger, submit, judge=None, rounds
             continue
         results, submitted = [], None
         for use in uses:
+            arguments = use.get('input') or {}
+            problem = checks[use['name']](arguments) if use['name'] in checks else None
+            if problem is not None:
+                results.append({'type': 'tool_result', 'tool_use_id': use['id'], 'is_error': True,
+                                'content': f'The input of {use["name"]} does not match its schema: {problem}. Nothing '
+                                           f'was done; call {use["name"]} again with a valid input.'})
+                toolbox.calls.append({'tool': use['name'], 'input': 'rejected: does not match the schema'})
+                continue
             if use['name'] == submit:
                 submitted = use
                 continue

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import jsonschema
 
-from . import prompts
+from . import pages, prompts
 from .backends import pdf_block
 from .config import settings as load_settings
 from .draft import Draft
@@ -31,18 +31,62 @@ def paper_hash(pdf):
     return hashlib.sha256(Path(pdf).read_bytes()).hexdigest()
 
 
-def transcribe(pdf, backend, ledger, model, effort, max_tokens, cache_dir=None):
-    '''The Markdown transcript of *pdf*, from *cache_dir* if it was made before (by the paper's hash).'''
-    cached = Path(cache_dir) / f'{paper_hash(pdf)}.md' if cache_dir else None
-    if cached and cached.exists():
-        return cached.read_text(encoding='utf-8')
+def _text(response):
+    return '\n'.join(block['text'] for block in response.get('content', []) if block.get('type') == 'text')
+
+
+def _transcribe_pdf(pdf, backend, ledger, model, effort, max_tokens):
     response = backend.send(prompts.transcribe_request(model, effort, max_tokens, pdf_block(pdf)))
     ledger.record('transcribe', response.get('usage'), response.get('seconds', 0.0))
     if response.get('stop_reason') == 'refusal':
         raise PassError('transcribe: the model declined.')
     if response.get('stop_reason') == 'max_tokens':
         raise PassError('transcribe: the transcript was cut off at max_tokens.')
-    text = '\n'.join(block['text'] for block in response.get('content', []) if block.get('type') == 'text')
+    return _text(response)
+
+
+def _transcribe_pages(pdf, backend, ledger, model, effort, max_tokens, read_pages, log):
+    """The transcript page by page, each from its image and text layer, with the page markers set here.
+
+    A page whose answer runs into ``max_tokens`` (a model that thinks too long
+    on a page full of formulas) is tried once more with the effort ``low``.
+    """
+    try:
+        found = read_pages(pdf)
+    except pages.PagesError as error:
+        raise PassError(f'transcribe: {error}') from error
+    parts = []
+    for page in found:
+        log(f'transcribe page {page.number} of {len(found)}')
+        for level in dict.fromkeys((effort, 'low')):
+            response = backend.send(prompts.page_request(model, level, max_tokens, page, len(found)))
+            ledger.record('transcribe', response.get('usage'), response.get('seconds', 0.0))
+            if response.get('stop_reason') == 'refusal':
+                raise PassError(f'transcribe: the model declined page {page.number}.')
+            if response.get('stop_reason') != 'max_tokens':
+                break
+        else:
+            raise PassError(f'transcribe: page {page.number} was cut off at max_tokens.')
+        parts.append(f'<!-- page {page.number} -->\n{_text(response).strip()}\n')
+    return '\n'.join(parts)
+
+
+def transcribe(pdf, backend, ledger, model, effort, max_tokens, cache_dir=None, mode='pdf', read_pages=None,
+               log=print):
+    """The Markdown transcript of *pdf*, from *cache_dir* if it was made before (by the paper's hash and *mode*).
+
+    *mode* ``pdf`` sends the PDF (a document block); ``pages`` sends every page
+    as an image with its text layer (:mod:`mardmo_llm.pages`), for models that
+    cannot read PDFs.
+    """
+    suffix = '.md' if mode == 'pdf' else f'.{mode}.md'
+    cached = Path(cache_dir) / f'{paper_hash(pdf)}{suffix}' if cache_dir else None
+    if cached and cached.exists():
+        return cached.read_text(encoding='utf-8')
+    if mode == 'pages':
+        text = _transcribe_pages(pdf, backend, ledger, model, effort, max_tokens, read_pages or pages.read, log)
+    else:
+        text = _transcribe_pdf(pdf, backend, ledger, model, effort, max_tokens)
     if cached:
         cached.parent.mkdir(parents=True, exist_ok=True)
         cached.write_text(text, encoding='utf-8')
@@ -92,7 +136,8 @@ def _document_problems(services, schema, toolbox, transcript):
     return judge
 
 
-def run(pdf, catalog, services, backend, model=None, effort=None, example=None, overrides=None, log=print):
+def run(pdf, catalog, services, backend, model=None, effort=None, example=None, overrides=None, log=print,
+        read_pages=None):
     '''Import the paper *pdf* as a documentation of *catalog* (``mardmo-model-catalog``).
 
     Returns:
@@ -105,13 +150,14 @@ def run(pdf, catalog, services, backend, model=None, effort=None, example=None, 
     config = load_settings(overrides)
     model, effort = config.model(model), config.effort_level(effort)
     start = time.monotonic()
-    ledger = Ledger(model)
+    ledger = Ledger(model, config.price(model))
     schema = services.schema(catalog)
     tools = all_tools(schema)
     toolbox = Toolbox(services, catalog)
 
     log('transcribe')
-    transcript = transcribe(pdf, backend, ledger, model, effort, config.max_tokens, config.cache_dir)
+    transcript = transcribe(pdf, backend, ledger, model, config.transcribe_effort or effort, config.max_tokens,
+                            config.cache_dir, mode=config.transcribe, read_pages=read_pages, log=log)
 
     def request(name, **context):
         return prompts.pass_request(name, model, effort, config.max_tokens, tools, transcript, example, **context)
@@ -141,6 +187,8 @@ def run(pdf, catalog, services, backend, model=None, effort=None, example=None, 
         'paper': paper_hash(pdf),
         'model': model,
         'effort': effort,
+        'endpoint': config.base_url or 'Claude API',
+        'transcribed_from': config.transcribe,
         'guide': prompts.GUIDE_VERSION,
         'code': code(schema),
         'seconds': time.monotonic() - start,

@@ -8,6 +8,7 @@ the passes before.  The breakpoints sit after the system prompt and after
 the transcript, and the growing conversation of a pass is cached
 automatically.
 '''
+import base64
 import json
 from importlib import resources
 
@@ -30,6 +31,18 @@ TRANSCRIBE = (
     'references list.\n'
     '- Do not summarise, correct or leave out anything; mark unreadable parts as [unreadable].\n'
     'Answer with the transcript only.'
+)
+
+TRANSCRIBE_PAGE = (
+    'Transcribe page {number} of {pages} of this paper to Markdown, completely and faithfully, as the basis for '
+    'documenting its models. The image is the page; below it is the text layer extracted from the PDF, which may '
+    'be garbled (especially formulas) but helps with words, names and numbers. Rules:\n'
+    '- Formulas in LaTeX, read from the image: inline $…$, displayed $$…$$; keep the equation numbers of the '
+    'paper as \\tag{{…}}.\n'
+    '- Keep headings, tables (as Markdown tables), figure and table captions, footnotes, and references.\n'
+    '- Do not summarise, correct or leave out anything; mark unreadable parts as [unreadable]. Do not continue '
+    'into the next page and do not add a page marker.\n'
+    'Answer with the transcript of this page only.\n\n<text_layer>\n{text}\n</text_layer>'
 )
 
 PASSES = {
@@ -101,6 +114,18 @@ def transcribe_request(model, effort, max_tokens, pdf):
         **base_request(model, effort, max_tokens),
         'system': [{'type': 'text', 'text': ROLE}],
         'messages': [{'role': 'user', 'content': [pdf, {'type': 'text', 'text': TRANSCRIBE}]}],
+    }
+
+
+def page_request(model, effort, max_tokens, page, pages):
+    '''The transcription of one page (:class:`~mardmo_llm.pages.Page`) of *pages*: its image and text layer.'''
+    image = {'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/png',
+                                         'data': base64.standard_b64encode(page.png).decode('ascii')}}
+    text = TRANSCRIBE_PAGE.format(number=page.number, pages=pages, text=page.text.strip() or '(none)')
+    return {
+        **base_request(model, effort, max_tokens),
+        'system': [{'type': 'text', 'text': ROLE}],
+        'messages': [{'role': 'user', 'content': [image, {'type': 'text', 'text': text}]}],
     }
 
 

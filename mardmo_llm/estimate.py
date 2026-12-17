@@ -50,8 +50,12 @@ class Estimate:
     prompt_tokens: int = 0
     '''The prompt of a typical request; it decides the price tier of models that charge more for long prompts.'''
 
-    def cost(self, model):
-        price = PRICES[model].tier(self.prompt_tokens)
+    def cost(self, model, price=None):
+        '''US dollars with *price* (default: the list price of *model*); ``None`` if *model* has no price.'''
+        price = price or PRICES.get(model)
+        if price is None:
+            return None
+        price = price.tier(self.prompt_tokens)
         return (self.input_tokens * price.input + self.cached_tokens * price.cache_read
                 + self.output_tokens * price.output) / 1e6
 

@@ -6,6 +6,7 @@ import pytest
 
 from mardmo_llm import provenance
 from mardmo_llm.benchmark import COLUMNS, as_example, example_for, papers, rescore, row, run_benchmark
+from mardmo_llm.config import PRICES
 from mardmo_llm.estimate import estimate, pdf_pages
 from mardmo_llm.tools import Toolbox, all_tools
 from mardmo_llm.usage import Ledger, Usage
@@ -104,22 +105,22 @@ def test_cost_by_the_list_price():
     response = {'input_tokens': 1_000_000, 'output_tokens': 100_000, 'cache_creation_input_tokens': 200_000,
                 'cache_read_input_tokens': 2_000_000}
     usage = Usage()
-    usage.add(response, model='claude-opus-5-5')
+    usage.add(response, price=PRICES['claude-opus-5-5'])
     # 4 + 2 + 0.2 × 4 × 1.25 + 2 × 0.2
     assert usage.cost() == pytest.approx(4 + 2 + 1.0 + 0.4)
-    usage.add(response, model='some-other-model')
+    usage.add(response, price=None)   # a model without a price
     assert usage.cost() is None
 
 
 def test_a_long_prompt_costs_more_on_haiku():
     usage = Usage()
     usage.add({'input_tokens': 10_000, 'cache_read_input_tokens': 90_000, 'output_tokens': 1_000},
-              model='claude-haiku-5-5')
+              price=PRICES['claude-haiku-5-5'])
     short = (10_000 * 0.10 + 90_000 * 0.01 + 1_000 * 0.50) / 1e6
     assert usage.cost() == pytest.approx(short)
     # one token more in the prompt: the whole request at the long price
     usage.add({'input_tokens': 10_001, 'cache_read_input_tokens': 90_000, 'output_tokens': 1_000},
-              model='claude-haiku-5-5')
+              price=PRICES['claude-haiku-5-5'])
     long = (10_001 * 0.50 + 90_000 * 0.05 + 1_000 * 2.50) / 1e6
     assert usage.cost() == pytest.approx(short + long)
 

@@ -12,7 +12,7 @@ benchmark. The review page in the interview (step 5) comes later.
 
 | Pass | Does | Ends with |
 |---|---|---|
-| transcribe | the PDF to Markdown with page markers and LaTeX (kept by the paper's hash) | the transcript |
+| transcribe | the PDF to Markdown with page markers and LaTeX (kept by the paper's hash); for a model that cannot read PDFs, page by page from an image and the text layer of each page | the transcript |
 | inventory | the models, formulas, quantities, tasks, … of the paper, with evidence | `submit_inventory` |
 | match | searches the MaRDI Portal and Wikidata (MaRDMO's `search` and `item`; the paper by its DOI or arXiv ID) | `submit_matches` |
 | relate | the documentation in the exchange format, with the provenance of every claim, written in parts into a draft (`put_items`, `remove_items`) | `finish_document` |
@@ -23,6 +23,9 @@ benchmark. The review page in the interview (step 5) comes later.
   a worked example) and transcript, so this prefix is cached.
 - The pipeline, not the model, verifies quotes against the transcript and
   rejects portal or Wikidata IDs that no tool returned.
+- Every tool call is checked against its tool's schema before it runs, so a
+  model behind an endpoint that does not enforce `strict` schemas gets its
+  wrong calls back as errors, and nothing is done with them.
 - The usage (tokens, cost at list price, time) is recorded per pass.
 - Every result says which code made it: the add-on's version and git
   commit (and whether the checkout had changes), the installed MaRDMO and
@@ -53,8 +56,8 @@ Scoring needs MaRDMO 0.9.0 (`services.score`). With an older MaRDMO the
 benchmark still runs and keeps its results unscored; `mardmo_llm_score`
 scores them later with a newer one.
 
-The API key is read from the environment (`ANTHROPIC_API_KEY`); it is
-never a setting. `--record DIR` keeps every request and response;
+The API key is read from the environment (`ANTHROPIC_API_KEY`, or the
+variable named by `api_key_env`); it is never a setting. `--record DIR` keeps every request and response;
 `--replay DIR` runs again from them without the API (as MaRDMO's tests
 replay the portal).
 
@@ -72,6 +75,34 @@ MARDMO_LLM = {
     'cache_dir': '/srv/rdmo/mardmo_llm',   # transcripts by the paper's hash
 }
 ```
+
+### Another endpoint
+
+Any endpoint of the Messages API can stand in for the Claude API, for
+example a LiteLLM gateway such as Inference @ Science Berlin at ZIB
+(reachable from the ZIB network; no fees):
+
+```python
+MARDMO_LLM = {
+    'base_url': 'https://llm.science-berlin.de',
+    'api_key_env': 'KONRAD_API_KEY',
+    'models': ['zib/konrad-1x'],
+    'default': 'zib/konrad-1x',
+    'transcribe': 'pages',          # the model cannot read PDFs
+    'prices': {'zib/konrad-1x': {'input': 0, 'output': 0, 'cache_read': 0}},
+}
+```
+
+- `transcribe: 'pages'` sends every page as an image with its text layer
+  and needs poppler (`pdftoppm`, `pdftotext`, `pdfinfo`; Debian:
+  `poppler-utils`). A page whose answer runs into `max_tokens` is tried
+  once more with the effort `low`; `transcribe_effort` sets the effort of
+  the transcription on its own.
+- `prices` adds models without a list price (without it, their cost is
+  reported as unknown).
+- The pipeline sends one request at a time, which keeps within a gateway's
+  limit of parallel requests; the SDK retries a refused request with
+  backoff.
 
 ## Benchmark data
 

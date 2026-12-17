@@ -5,6 +5,9 @@ from .config import PRICES
 
 USAGE_KEYS = ('input_tokens', 'output_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens')
 
+LIST_PRICE = object()
+'''The default of :class:`Ledger`'s price: the list price of its model (:data:`~mardmo_llm.config.PRICES`).'''
+
 
 @dataclass
 class Usage:
@@ -17,13 +20,12 @@ class Usage:
     dollars: float | None = 0.0
     '''The cost, priced response by response (a long prompt can cost more); ``None`` once a response had no price.'''
 
-    def add(self, usage, seconds=0.0, model=None):
-        '''Add the ``usage`` of one response (a dict as the API returns it) of *model*.'''
+    def add(self, usage, seconds=0.0, price=None):
+        '''Add the ``usage`` of one response (a dict as the API returns it), priced by *price* (``None``: unknown).'''
         for key in USAGE_KEYS:
             setattr(self, key, getattr(self, key) + int((usage or {}).get(key) or 0))
         self.requests += 1
         self.seconds += seconds
-        price = PRICES.get(model)
         self.dollars = None if price is None or self.dollars is None else self.dollars + price.request(usage)
 
     def cost(self):
@@ -33,13 +35,18 @@ class Usage:
 
 @dataclass
 class Ledger:
-    '''The usage of a run, by pass.'''
+    '''The usage of a run, by pass, priced by *price* (a site's price, see ``Settings.price``).'''
 
     model: str
+    price: object = LIST_PRICE
     passes: dict = field(default_factory=dict)
 
+    def __post_init__(self):
+        if self.price is LIST_PRICE:
+            self.price = PRICES.get(self.model)
+
     def record(self, name, usage, seconds=0.0):
-        self.passes.setdefault(name, Usage()).add(usage, seconds, self.model)
+        self.passes.setdefault(name, Usage()).add(usage, seconds, self.price)
 
     def total(self):
         total = Usage()

@@ -12,6 +12,7 @@ content of a paper that its truth leaves out is set aside before scoring.
 '''
 import csv
 import json
+import re
 from pathlib import Path
 
 from . import neutral
@@ -23,6 +24,16 @@ COLUMNS = [
     'claims', 'stated', 'stated_verified', 'unresolved',
     'input_tokens', 'cached_tokens', 'output_tokens', 'cost_usd', 'seconds', 'commit', 'error',
 ]
+
+
+def run_name(paper, model, effort, number):
+    '''The name of a run's result and recording: ``<paper>.<model>.<effort>.<run>``.
+
+    A gateway's model names hold slashes and dots (``zib/konrad-1.3``), which
+    would make folders or extra parts of the name: they become ``_``
+    (``zib_konrad-1_3``).  The names of the Claude models stay as they are.
+    '''
+    return f'{paper}.{re.sub(r"[^A-Za-z0-9-]+", "_", model)}.{effort}.{number}'
 
 
 def papers(papers_dir, truth_dir):
@@ -98,7 +109,7 @@ def run_benchmark(cases, extract, score, out_dir, log=print, neutral_dir=None):
             result = extract(pdf, model, effort, paper, number)
             if score is not None:
                 result['score'] = scored(result, paper, truth_path, score, neutral_dir)
-            (out_dir / f'{paper}.{model}.{effort}.{number}.json').write_text(
+            (out_dir / f'{run_name(paper, model, effort, number)}.json').write_text(
                 json.dumps(result, indent=1, ensure_ascii=False), encoding='utf-8')
             rows.append(row(paper, model, effort, number, result, result.get('score')))
         except Exception as error:  # noqa: BLE001 - one failed run must not end the benchmark
@@ -131,7 +142,7 @@ def rescore(out_dir, truth_dir, score, log=print, neutral_dir=None):
         parts = path.stem.split('.')
         if len(parts) != 4:
             continue
-        paper, model, effort, number = parts
+        paper, __, effort, number = parts
         truth_path = Path(truth_dir) / f'{paper}.json'
         if not truth_path.exists():
             log(f'{path.name}: no ground truth, skipped')
@@ -139,7 +150,8 @@ def rescore(out_dir, truth_dir, score, log=print, neutral_dir=None):
         result = json.loads(path.read_text(encoding='utf-8'))
         result['score'] = scored(result, paper, truth_path, score, neutral_dir)
         path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding='utf-8')
-        rows.append(row(paper, model, effort, int(number), result, result['score']))
+        # the model's own name is in the result (the file name has it made safe)
+        rows.append(row(paper, result.get('model') or parts[1], effort, int(number), result, result['score']))
         log(f'{path.name}: items F1 {result["score"]["items"]["total"]["f1"]:.2f}')
     table = out_dir / 'benchmark.csv'
     if table.exists():

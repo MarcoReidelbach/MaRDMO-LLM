@@ -11,6 +11,10 @@ from mardmo_llm.config import EFFORTS, settings
 from mardmo_llm.estimate import estimate
 
 
+def _dollars(cost):
+    return 'no price' if cost is None else f'${cost:.2f}'
+
+
 class Command(BaseCommand):
     help = 'Estimate tokens and cost of importing papers, without calling the API.'
 
@@ -35,11 +39,13 @@ class Command(BaseCommand):
                 items = len(json.loads(truth.read_text(encoding='utf-8'))['items'])
             for effort in efforts:
                 guess = estimate(pdf, schema, effort, items=items)
-                costs = ', '.join(f'{model} ${guess.cost(model):.2f}' for model in config.models)
-                self.stdout.write(f'{pdf.stem} ({guess.pages} pages, {guess.items} items) {effort}: {costs}')
-                for model in config.models:
-                    totals[(model, effort)] += guess.cost(model)
+                costs = {model: guess.cost(model, config.price(model)) for model in config.models}
+                listed = ', '.join(f'{model} {_dollars(cost)}' for model, cost in costs.items())
+                self.stdout.write(f'{pdf.stem} ({guess.pages} pages, {guess.items} items) {effort}: {listed}')
+                for model, cost in costs.items():
+                    previous = totals[(model, effort)]
+                    totals[(model, effort)] = None if None in (previous, cost) else previous + cost
         self.stdout.write('total:')
         for (model, effort), cost in totals.items():
-            self.stdout.write(f'  {model} {effort}: ${cost:.2f}')
+            self.stdout.write(f'  {model} {effort}: {_dollars(cost)}')
         self.stdout.write('A rough estimate (see mardmo_llm/estimate.py); the benchmark records the real usage.')

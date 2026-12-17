@@ -11,7 +11,10 @@ Every pass gets the same tools in the same order, so that the prefix of
 the requests (tools, guide, schema, transcript) stays cached from pass
 to pass; each pass is told which submit tool ends it.
 '''
+import copy
 import json
+
+import jsonschema
 
 PORTAL_PREFIXES = ('mardi:', 'wikidata:')
 
@@ -145,6 +148,32 @@ def all_tools(document_schema):
     '''Every tool, sorted by name: the same list in every pass.'''
     tools = service_tools(sections_of(document_schema)) + submit_tools(document_schema)
     return sorted(tools, key=lambda tool: tool['name'])
+
+
+def validators(tools):
+    '''For every tool of *tools*, a function of a call's input that says what is wrong with it (``None``: valid).
+
+    ``strict`` makes the Claude API keep to the schemas, but a gateway in
+    front of another model may pass it on without effect: the input is
+    checked here before a tool runs, so every endpoint gets the same
+    guarantee.  The items of ``put_items`` are left to the draft, which
+    checks each against the schema of its section with clearer messages.
+    '''
+    checks = {}
+    for tool in tools:
+        schema = copy.deepcopy(tool.get('input_schema') or {'type': 'object'})
+        if tool['name'] == 'put_items':
+            schema['properties']['items'] = {'type': 'array'}
+        validator = jsonschema.Draft202012Validator(schema)
+
+        def check(arguments, validator=validator):
+            error = jsonschema.exceptions.best_match(validator.iter_errors(arguments))
+            if error is None:
+                return None
+            where = '/'.join(map(str, error.absolute_path)) or 'the input'
+            return f'{error.message} (at {where})'
+        checks[tool['name']] = check
+    return checks
 
 
 SUBMIT_TOOLS = ('finish_document', 'submit_inventory', 'submit_matches')

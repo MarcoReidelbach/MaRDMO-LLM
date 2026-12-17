@@ -101,7 +101,7 @@ CLAIMS = [
 def pass_of(request):
     '''Which pass a request belongs to, from the instruction after the transcript.'''
     first = request['messages'][0]['content']
-    if first[0].get('type') == 'document':
+    if first[0].get('type') in ('document', 'image'):
         return 'transcribe'
     return first[1]['text'].split('"')[1]
 

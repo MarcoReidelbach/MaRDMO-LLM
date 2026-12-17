@@ -1,4 +1,4 @@
-'''Where a request goes: the Claude API, or a recording of it.
+'''Where a request goes: the Claude API (or another endpoint of the Messages API), or a recording of it.
 
 A backend takes one Messages API request (a dict of the parameters of
 ``client.messages.stream``) and returns the response as a plain dict
@@ -9,6 +9,7 @@ API key (:class:`ReplayBackend`), as MaRDMO's tests replay the portal.
 import base64
 import hashlib
 import json
+import os
 import time
 from pathlib import Path
 
@@ -31,18 +32,34 @@ def digest(request):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def make_client(base_url=None, api_key_env=None):
+    '''An Anthropic SDK client: of the Claude API, or of the endpoint *base_url* with the key in *api_key_env*.
+
+    A gateway such as LiteLLM takes the key as a bearer token, so it is sent
+    that way too.  The key is read from the environment, never from a setting.
+    '''
+    import anthropic
+
+    if base_url is None and api_key_env is None:
+        return anthropic.Anthropic()
+    variable = api_key_env or 'ANTHROPIC_API_KEY'
+    key = os.environ.get(variable)
+    if not key:
+        raise BackendError(f'the environment variable {variable} with the key of {base_url or "the Claude API"} '
+                           'is not set')
+    return anthropic.Anthropic(base_url=base_url, api_key=key, default_headers={'Authorization': f'Bearer {key}'})
+
+
 class AnthropicBackend:
-    '''The Claude API, by the Anthropic SDK; the key comes from the environment.
+    '''The Messages API, by the Anthropic SDK: the Claude API, or the endpoint *base_url* (a gateway).
 
     Every request is streamed (long outputs, no HTTP timeout) and the final
-    message is returned.
+    message is returned.  The SDK retries refused requests (rate limits,
+    a gateway's limit of parallel requests) with backoff.
     '''
 
-    def __init__(self, client=None):
-        if client is None:
-            import anthropic
-            client = anthropic.Anthropic()
-        self.client = client
+    def __init__(self, client=None, base_url=None, api_key_env=None):
+        self.client = client if client is not None else make_client(base_url, api_key_env)
 
     def send(self, request):
         start = time.monotonic()

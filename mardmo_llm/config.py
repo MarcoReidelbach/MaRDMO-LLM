@@ -1,4 +1,4 @@
-'''The add-on's settings: models, effort, prices, where transcripts are kept.
+'''The add-on's settings: endpoint, models, effort, prices, where transcripts are kept.
 
 A site sets ``MARDMO_LLM`` in its Django settings; every key is optional::
 
@@ -9,12 +9,29 @@ A site sets ``MARDMO_LLM`` in its Django settings; every key is optional::
         'cache_dir': '/srv/rdmo/mardmo_llm',
     }
 
-The API key is never a setting: the Anthropic SDK reads it from the
-server's environment (``ANTHROPIC_API_KEY``).
+Another endpoint that speaks the Messages API (a LiteLLM gateway, such as
+Inference @ Science Berlin at ZIB) is set with ``base_url`` and the name of
+the environment variable that holds its key; a model that cannot read
+PDFs transcribes the paper from its pages (``transcribe: 'pages'``)::
+
+    MARDMO_LLM = {
+        'base_url': 'https://llm.science-berlin.de',
+        'api_key_env': 'KONRAD_API_KEY',
+        'models': ['zib/konrad-1x'],
+        'default': 'zib/konrad-1x',
+        'transcribe': 'pages',
+        'prices': {'zib/konrad-1x': {'input': 0, 'output': 0, 'cache_read': 0}},
+    }
+
+The API key is never a setting: it is read from the server's environment
+(``ANTHROPIC_API_KEY``, or the variable named by ``api_key_env``).
 '''
 from dataclasses import dataclass, field
 
 EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
+TRANSCRIBE = ('pdf', 'pages')
+'''How the paper is transcribed: from the PDF (a document block), or page by page from an image and the text
+layer of each page (for models that cannot read PDFs).'''
 
 DEFAULTS = {
     'models': ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
@@ -24,6 +41,11 @@ DEFAULTS = {
     'max_tokens': 64000,
     'repair_rounds': 3,
     'tool_turns': 40,
+    'base_url': None,
+    'api_key_env': None,
+    'transcribe': 'pdf',
+    'transcribe_effort': None,
+    'prices': {},
 }
 
 
@@ -78,6 +100,30 @@ class Settings:
     max_tokens: int = DEFAULTS['max_tokens']
     repair_rounds: int = DEFAULTS['repair_rounds']
     tool_turns: int = DEFAULTS['tool_turns']
+    base_url: str | None = DEFAULTS['base_url']
+    '''The endpoint of the Messages API; ``None``: the Claude API.'''
+    api_key_env: str | None = DEFAULTS['api_key_env']
+    '''The environment variable with the key; ``None``: ``ANTHROPIC_API_KEY``.'''
+    transcribe: str = DEFAULTS['transcribe']
+    transcribe_effort: str | None = DEFAULTS['transcribe_effort']
+    '''The effort of the transcription; ``None``: the run's effort.'''
+    prices: dict = field(default_factory=dict)
+    '''Prices of further models (or other prices): ``{model: {'input': …, 'output': …, 'cache_read': …}}``.'''
+
+    def __post_init__(self):
+        if self.transcribe not in TRANSCRIBE:
+            raise ValueError(f'{self.transcribe!r} is no way to transcribe ({", ".join(TRANSCRIBE)})')
+        if self.transcribe_effort is not None:
+            self.effort_level(self.transcribe_effort)
+
+    def price(self, model):
+        '''The :class:`Price` of *model*: the site's, else the list price; ``None`` if unknown.'''
+        if model in self.prices:
+            values = dict(self.prices[model])
+            if isinstance(values.get('long'), dict):
+                values['long'] = Price(**values['long'])
+            return Price(**values)
+        return PRICES.get(model)
 
     def model(self, name=None):
         '''*name*, or the default model; a model the site does not allow is a ValueError.'''

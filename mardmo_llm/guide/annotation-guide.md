@@ -1,4 +1,4 @@
-# Annotation Guide for MaRDMO Documentations (version 0.4.1)
+# Annotation Guide for MaRDMO Documentations (version 0.4.2)
 
 This guide says how a paper becomes a MaRDMO documentation of mathematical
 models. It is written for the LLM import and for people who annotate by
@@ -93,8 +93,11 @@ The items of a model are what is needed to state it:
 - Properties (linear, deterministic, dynamic, …) are judged on the whole
   formula, not on a part of it. Set what is clear from the paper and the
   formula; a wrong property is an error, a missing one is not.
-- Counts (individuals, cities) are dimensionless real numbers, and so are
-  the conditions on them.
+- Counts (individuals, cities, the compartments of an ODE) are
+  dimensionless real numbers, and so are the conditions on them. A count is
+  never related to the quantity kind "integer"; its kind, if written, is
+  "real number". Only a parameter the paper itself declares an integer
+  (n ≥ 2 an integer, an index) is related to "integer".
 
 ## 4. Quantities
 
@@ -103,6 +106,16 @@ The items of a model are what is needed to state it:
   "thermal conductivity", a temperature-dependent coefficient is not the
   constant of the same name, infected cells are not "number of infectious
   individuals". Create the specific quantity.
+- The symbol of a formula stands for the specific quantity of the model,
+  never for its general kind: ε in the energy balance of the Earth is the
+  new quantity "emissivity of the Earth", which may specialize the kind
+  "emissivity"; it is not the kind itself. The same holds for albedo,
+  solar irradiance and every other general kind.
+- The same name is not the same meaning. Read the description of a
+  candidate: "reaction rate constant" is the rate constant of a chemical
+  reaction, not the birth, death or predation rate of a population model.
+  A candidate from another discipline than the paper's is not the same
+  quantity, and no kind of it either.
 - Every parameter of the formulas is a quantity, also one that the paper
   combines into another: for k = pq/m, the quantities p, q and m are
   documented, and k gets its defining formula.
@@ -119,6 +132,10 @@ The items of a model are what is needed to state it:
   the same formulation as in the model).
 - The quantities of a task: inputs, parameters, constants, outputs (an
   estimated parameter is an output of the fit).
+- Evaluating or plotting a result of the analysis (section 1: a bound,
+  an equilibrium, a threshold as a function of a parameter) is no task,
+  also where the paper shows it in a figure. A task computes a solution of
+  a model or fits a model to data.
 - The time property refers to the task's own time variable: a fit to data
   measured at given times is time-discrete; solving or evaluating a model
   over an interval (a time evolution) is time-continuous.
@@ -133,7 +150,9 @@ Relations between items of the same kind (model and model, formulation and
 formulation, quantity and quantity kind, task and task, problem and
 problem, field and field) are written only where the paper itself states
 them, for example where one of its models specializes another. Do not
-search the portal for candidates of such relations.
+search the portal for candidates of such relations. A wrong relation is an
+error, a missing one is not: when a kind fits only by its name, leave the
+relation out.
 
 - **specializes**: the special model is exactly a member of the general
   one: a parameter takes a value, a function a form, or a parameter goes

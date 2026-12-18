@@ -1313,8 +1313,8 @@
       "Q2QK": "specializes",
       "QQKRelatant": [
        {
-        "id": "mardi:Q6673724",
-        "text": "integer (number that can be written without a fractional or decimal component)"
+        "id": "mardi:Q6673717",
+        "text": "real number (quantity along a continuous line)"
        }
       ]
      }
@@ -1338,8 +1338,8 @@
       "Q2QK": "specializes",
       "QQKRelatant": [
        {
-        "id": "mardi:Q6673724",
-        "text": "integer (number that can be written without a fractional or decimal component)"
+        "id": "mardi:Q6673717",
+        "text": "real number (quantity along a continuous line)"
        }
       ]
      }
@@ -1363,8 +1363,8 @@
       "Q2QK": "specializes",
       "QQKRelatant": [
        {
-        "id": "mardi:Q6673724",
-        "text": "integer (number that can be written without a fractional or decimal component)"
+        "id": "mardi:Q6673717",
+        "text": "real number (quantity along a continuous line)"
        }
       ]
      }

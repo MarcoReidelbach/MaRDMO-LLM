@@ -1,4 +1,4 @@
-# Annotation Guide for MaRDMO Documentations (version 0.4.2)
+# Annotation Guide for MaRDMO Documentations (version 0.4.3)
 
 This guide says how a paper becomes a MaRDMO documentation of mathematical
 models. It is written for the LLM import and for people who annotate by
@@ -29,7 +29,10 @@ Analysing a model or proving something about it is no task either.
 
 Every model the paper writes down is documented, also an intermediate step
 between two others (a model with one parameter set to zero, between the
-general model and a limit of that special model).
+general model and a limit of that special model). Document what the paper
+itself uses, derives or analyses, not what it only names or lists from the
+literature: a model that appears only as a citation or in an overview of
+other work is no item.
 
 The items of a model are what is needed to state it:
 
@@ -130,6 +133,11 @@ The items of a model are what is needed to state it:
 - The formulas of a task: the equations it solves, their conditions, and
   the analytical solution it evaluates (`contains-analytical-solution`,
   the same formulation as in the model).
+- A task links exactly the formulas its computation uses, not every formula
+  of its model. A task that evaluates an analytical solution (a fit of the
+  solution to data, a plot of it) links the solution, not the equation it
+  solves; a task that solves the equation numerically links the equation
+  and its conditions.
 - The quantities of a task: inputs, parameters, constants, outputs (an
   estimated parameter is an output of the fit).
 - Evaluating or plotting a result of the analysis (section 1: a bound,
@@ -180,6 +188,10 @@ relation out.
   `contains-governing-equation`, `contains-initial-condition`,
   `contains-boundary-condition`, `contains-constraint-condition`,
   `contains-analytical-solution`, `contains-definition`, `assumes`, ….
+- A formula is linked to a model or task once, in one role. A system
+  written as one block and its single equations are never linked to the
+  same model or task together: link the block, or the single equations
+  where the model uses them on their own.
 
 ## 7. Publication
 

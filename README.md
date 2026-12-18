@@ -102,7 +102,10 @@ MARDMO_LLM = {
   reported as unknown).
 - The pipeline sends one request at a time, which keeps within a gateway's
   limit of parallel requests; the SDK retries a refused request with
-  backoff.
+  backoff. A stream that breaks off (lost connection, overloaded server)
+  is sent again after 10, 30 and 90 seconds.
+- An answer of a pass that runs into `max_tokens` (thinking too long) is
+  asked again one effort level lower, down to `low`; the run log says so.
 
 ## Benchmark data
 

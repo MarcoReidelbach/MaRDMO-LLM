@@ -165,17 +165,17 @@ def run(pdf, catalog, services, backend, model=None, effort=None, example=None, 
 
     log('inventory')
     inventory, __, __ = run_pass('inventory', request('inventory'), backend, toolbox, ledger,
-                                 'submit_inventory', turns=config.tool_turns)
+                                 'submit_inventory', turns=config.tool_turns, log=log)
     log(f'match ({len(inventory.get("items", []))} items)')
     matches, __, __ = run_pass('match', request('match', inventory=inventory), backend, toolbox, ledger,
-                               'submit_matches', turns=config.tool_turns)
+                               'submit_matches', turns=config.tool_turns, log=log)
     log('relate, check and repair')
     draft = Draft(schema)
     result, unresolved, __ = run_pass(
         'relate', request('relate', inventory=inventory, matches=matches), backend, toolbox, ledger,
         'finish_document', judge=_document_problems(services, schema, toolbox, transcript),
         rounds=config.repair_rounds, turns=config.tool_turns,
-        local={'put_items': draft.put, 'remove_items': draft.remove}, collect=lambda _: draft.result())
+        local={'put_items': draft.put, 'remove_items': draft.remove}, collect=lambda _: draft.result(), log=log)
     document, claims = own_refs(result.get('document'), result.get('claims'))
     claims, __ = check_claims(claims, transcript)
     return {

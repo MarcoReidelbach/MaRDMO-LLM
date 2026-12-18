@@ -213,3 +213,122 @@ def test_put_items_leaves_the_items_to_the_draft_but_checks_the_claims():
                                               'reason': None}]})
     assert "'guessed' is not one of" in problem and 'claims/0/basis' in problem
     assert validators(all_tools(fakes.SCHEMA))['finish_document']({}) is None
+
+
+# A pass whose answer is cut off at max_tokens
+
+GOOD = {'items': [{'ref': 'm1', 'section': 'Mathematical Model', 'name': 'x', 'description': 'y', 'evidence': []}]}
+
+
+def _inventory(backend, effort, log=None):
+    request = {'output_config': {'effort': effort}, 'tools': all_tools(fakes.SCHEMA),
+               'messages': [{'role': 'user', 'content': [fakes.text('Go.')]}]}
+    ledger = Ledger('m')
+    result, __, __ = run_pass('inventory', request, backend, Toolbox(fakes.Services(), fakes.CATALOG), ledger,
+                              'submit_inventory', log=log)
+    return result, ledger
+
+
+def test_a_pass_cut_off_is_asked_again_one_effort_lower():
+    cut = {'high', 'medium'}
+    backend = ScriptedBackend(lambda request, number: (
+        fakes.response(stop='max_tokens') if request['output_config']['effort'] in cut
+        else fakes.response(fakes.tool_use(number, 'submit_inventory', GOOD))))
+    told = []
+    result, ledger = _inventory(backend, 'high', told.append)
+    assert result == GOOD
+    assert [request['output_config']['effort'] for request in backend.requests] == ['high', 'medium', 'low']
+    assert told == ['inventory: the answer was cut off at max_tokens, asked again with effort medium',
+                    'inventory: the answer was cut off at max_tokens, asked again with effort low']
+    assert ledger.as_dict()['passes']['inventory']['requests'] == 3          # every attempt is booked
+    assert len(backend.requests[2]['messages']) == 1                         # the cut answers are not kept
+
+
+def test_only_the_request_cut_off_is_lowered():
+    answers = [fakes.response(stop='max_tokens'),
+               fakes.response(fakes.tool_use(2, 'search', {'section': 'Quantity', 'text': 'time'})),
+               fakes.response(fakes.tool_use(3, 'submit_inventory', GOOD))]
+    backend = ScriptedBackend(lambda request, number: answers[number - 1])
+    _inventory(backend, 'high')
+    assert [request['output_config']['effort'] for request in backend.requests] == ['high', 'medium', 'high']
+
+
+def test_a_pass_cut_off_at_low_effort_stops_the_run():
+    backend = ScriptedBackend(lambda request, number: fakes.response(stop='max_tokens'))
+    with pytest.raises(PassError, match='inventory: the answer was cut off at max_tokens'):
+        _inventory(backend, 'medium')
+    assert [request['output_config']['effort'] for request in backend.requests] == ['medium', 'low']
+
+
+# A stream that breaks off
+
+class Message:
+    def to_dict(self):
+        return fakes.response(fakes.text('Done.'), stop='end_turn')
+
+
+class Stream:
+    def __init__(self, outcome):
+        self.outcome = outcome
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def get_final_message(self):
+        if isinstance(self.outcome, Exception):
+            raise self.outcome
+        return self.outcome
+
+
+class Client:
+    '''A client whose streams end as *outcomes* says, one after the other.'''
+    def __init__(self, *outcomes):
+        self.outcomes, self.calls = list(outcomes), 0
+        self.messages = self
+
+    def stream(self, **request):
+        self.calls += 1
+        return Stream(self.outcomes.pop(0))
+
+
+def _errors():
+    import anthropic
+    try:
+        import httpx2 as httpx  # the HTTP library of the SDK from 2.22 on
+    except ImportError:
+        import httpx
+    request = httpx.Request('POST', 'https://llm.example.org/v1/messages')
+    broken = anthropic.APIConnectionError(message='peer closed connection', request=request)
+    overloaded = anthropic.APIStatusError(       # an error event in a running stream: status 200
+        'overloaded', response=httpx.Response(200, request=request),
+        body={'type': 'error', 'error': {'type': 'overloaded_error', 'message': 'Overloaded'}})
+    refused = anthropic.BadRequestError(
+        'bad', response=httpx.Response(400, request=request),
+        body={'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'bad'}})
+    return broken, overloaded, refused
+
+
+def test_a_broken_stream_is_sent_again(monkeypatch):
+    waited = []
+    monkeypatch.setattr(backends.time, 'sleep', waited.append)
+    broken, overloaded, __ = _errors()
+    client = Client(broken, overloaded, Message())
+    response = backends.AnthropicBackend(client=client, waits=(1, 2, 3)).send({'model': 'm'})
+    assert response['stop_reason'] == 'end_turn' and client.calls == 3 and waited == [1, 2]
+
+
+def test_a_stream_that_keeps_breaking_and_a_refusal_are_raised(monkeypatch):
+    import anthropic
+    monkeypatch.setattr(backends.time, 'sleep', lambda seconds: None)
+    broken, __, refused = _errors()
+    client = Client(broken, broken, broken)
+    with pytest.raises(anthropic.APIConnectionError):
+        backends.AnthropicBackend(client=client, waits=(1, 2)).send({'model': 'm'})
+    assert client.calls == 3
+    client = Client(refused)
+    with pytest.raises(anthropic.BadRequestError):
+        backends.AnthropicBackend(client=client, waits=(1, 2)).send({'model': 'm'})
+    assert client.calls == 1                                    # not passing: not sent again

@@ -12,9 +12,13 @@ without its submit tool is reminded (twice at most).
 Every call is checked against its tool's schema before it runs
 (:func:`~mardmo_llm.tools.validators`): a call that does not match is sent
 back as an error and nothing is done, whatever endpoint answered.
+An answer cut off at ``max_tokens`` (a model that thinks too long before it
+answers) is asked again one effort level lower, down to ``low``; only that
+request is lowered, the next one of the pass has the pass's effort again.
 '''
 import copy
 
+from .config import EFFORTS
 from .prompts import REMIND, REPAIR
 from .tools import DRAFT_TOOLS, SUBMIT_TOOLS, validators
 
@@ -39,8 +43,21 @@ def _summary(arguments):
     return summary
 
 
+def _send(name, request, backend, ledger, log):
+    '''One request of the pass *name*, asked again with less effort while its answer is cut off at max_tokens.'''
+    while True:
+        response = backend.send(request)
+        ledger.record(name, response.get('usage'), response.get('seconds', 0.0))
+        effort = (request.get('output_config') or {}).get('effort')
+        if response.get('stop_reason') != 'max_tokens' or effort not in EFFORTS[1:]:
+            return response
+        lower = EFFORTS[EFFORTS.index(effort) - 1]
+        log(f'{name}: the answer was cut off at max_tokens, asked again with effort {lower}')
+        request = {**request, 'output_config': {**request['output_config'], 'effort': lower}}
+
+
 def run_pass(name, request, backend, toolbox, ledger, submit, judge=None, rounds=0, turns=40, local=None,
-             collect=None):
+             collect=None, log=None):
     '''Run the pass *name* from its first *request* until *submit* is called and accepted.
 
     Args:
@@ -50,6 +67,7 @@ def run_pass(name, request, backend, toolbox, ledger, submit, judge=None, rounds
         turns:  The most requests of the pass.
         local:  Tools of this pass, run by the pass: ``{name: function of the input -> (text, is_error)}``.
         collect: A function of the submit tool's input that returns the result (default: the input).
+        log:    Where a request asked again with less effort is told (default: nowhere).
 
     Returns:
         ``(result, problems, messages)``: the last submitted input, the
@@ -61,8 +79,7 @@ def run_pass(name, request, backend, toolbox, ledger, submit, judge=None, rounds
     checks = validators(request.get('tools') or [])
     reminders = 0
     for _turn in range(turns):
-        response = backend.send(request)
-        ledger.record(name, response.get('usage'), response.get('seconds', 0.0))
+        response = _send(name, request, backend, ledger, log or (lambda text: None))
         stop = response.get('stop_reason')
         if stop == 'refusal':
             details = response.get('stop_details') or {}

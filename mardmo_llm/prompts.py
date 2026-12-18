@@ -12,7 +12,7 @@ import base64
 import json
 from importlib import resources
 
-GUIDE_VERSION = '0.4.2'
+GUIDE_VERSION = '0.4.3'
 
 ROLE = (
     'You document mathematical models from research papers in MaRDMO, the research data management '

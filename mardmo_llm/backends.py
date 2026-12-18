@@ -50,24 +50,52 @@ def make_client(base_url=None, api_key_env=None):
     return anthropic.Anthropic(base_url=base_url, api_key=key, default_headers={'Authorization': f'Bearer {key}'})
 
 
+PASSING = ('overloaded_error', 'api_error')
+
+
+def _passing(error):
+    '''Whether *error* of the SDK passes by itself: a lost connection, an overloaded or failing server.'''
+    import anthropic
+
+    if isinstance(error, anthropic.APIConnectionError):         # also a timeout
+        return True
+    if isinstance(error, anthropic.APIStatusError):
+        detail = error.body.get('error') if isinstance(error.body, dict) else None
+        kind = detail.get('type') if isinstance(detail, dict) else None
+        return error.status_code >= 500 or kind in PASSING
+    return False
+
+
 class AnthropicBackend:
     '''The Messages API, by the Anthropic SDK: the Claude API, or the endpoint *base_url* (a gateway).
 
     Every request is streamed (long outputs, no HTTP timeout) and the final
     message is returned.  The SDK retries refused requests (rate limits,
-    a gateway's limit of parallel requests) with backoff.
+    a gateway's limit of parallel requests) with backoff, but not a stream
+    that breaks off once it runs: a lost connection or a passing error of
+    the server (overloaded, 5xx, also as an error event in the stream) is
+    sent again here after each wait of *waits* (seconds).  The usage of a
+    broken attempt is not known and not booked.
     '''
 
-    def __init__(self, client=None, base_url=None, api_key_env=None):
+    def __init__(self, client=None, base_url=None, api_key_env=None, waits=(10, 30, 90)):
         self.client = client if client is not None else make_client(base_url, api_key_env)
+        self.waits = tuple(waits)
 
     def send(self, request):
-        start = time.monotonic()
-        with self.client.messages.stream(**request) as stream:
-            message = stream.get_final_message()
-        response = message.to_dict()
-        response['seconds'] = time.monotonic() - start
-        return response
+        for wait in (*self.waits, None):
+            start = time.monotonic()
+            try:
+                with self.client.messages.stream(**request) as stream:
+                    message = stream.get_final_message()
+            except Exception as error:
+                if wait is None or not _passing(error):
+                    raise
+                time.sleep(wait)
+                continue
+            response = message.to_dict()
+            response['seconds'] = time.monotonic() - start
+            return response
 
     def count_tokens(self, request):
         '''The input tokens of *request* (``messages.count_tokens``; free, but needs the key).'''

@@ -1,0 +1,58 @@
+'''Warnings of ``manage.py check`` for a site that runs the import of papers.'''
+import os
+import shutil
+
+from django.conf import settings
+from django.core.checks import Warning, register
+from django.urls import NoReverseMatch, reverse
+
+from .config import settings as load_settings
+
+IMPORT_CLASS = 'mardmo_llm.imports.PaperImport'
+
+
+@register()
+def check_site(app_configs, **kwargs):
+    try:
+        config = load_settings()
+    except (TypeError, ValueError) as error:
+        return [Warning(f'MARDMO_LLM: {error}', id='mardmo_llm.W001')]
+    found = []
+    variable = config.api_key_env or 'ANTHROPIC_API_KEY'
+    if not config.replay and not os.environ.get(variable):
+        found.append(Warning(f'The environment variable {variable} with the key of '
+                             f'{config.base_url or "the Claude API"} is not set: runs fail.',
+                             hint='Set it in the environment of the web server and of qcluster.',
+                             id='mardmo_llm.W002'))
+    if config.runner == 'django-q':
+        cluster = getattr(settings, 'Q_CLUSTER', None)
+        if 'django_q' not in settings.INSTALLED_APPS or cluster is None:
+            found.append(Warning("MARDMO_LLM['runner'] is 'django-q', but django_q is not in INSTALLED_APPS or "
+                                 'Q_CLUSTER is not set.',
+                                 hint="pip install mardmo-llm[queue], or set MARDMO_LLM['runner'] = 'thread'.",
+                                 id='mardmo_llm.W003'))
+        elif not cluster.get('sync') and int(cluster.get('retry', 60)) <= config.timeout:
+            found.append(Warning(f"Q_CLUSTER['retry'] ({cluster.get('retry', 60)} s) is not larger than "
+                                 f"MARDMO_LLM['timeout'] ({config.timeout} s): django-q hands a run out again "
+                                 'while it runs (it is not run twice, but waits for nothing).',
+                                 hint=f"Set Q_CLUSTER['retry'] to more than {config.timeout}.",
+                                 id='mardmo_llm.W004'))
+    if config.transcribe == 'pages' and not shutil.which('pdftoppm'):
+        found.append(Warning("MARDMO_LLM['transcribe'] is 'pages', but pdftoppm is not installed.",
+                             hint='Install poppler (Debian: poppler-utils).', id='mardmo_llm.W005'))
+    try:
+        reverse('mardmo_llm:run', kwargs={'project_id': 1, 'run_id': '0' * 32})
+    except NoReverseMatch:
+        found.append(Warning("The add-on's URLs are not included: the emails have no link to the result.",
+                             hint="path('mardmo-llm/', include('mardmo_llm.urls')) in config/urls.py.",
+                             id='mardmo_llm.W006'))
+    imports = [key for key, __, path in getattr(settings, 'PROJECT_IMPORTS', []) if path == IMPORT_CLASS]
+    if not imports:
+        found.append(Warning('"Paper (PDF)" is not in PROJECT_IMPORTS: users cannot start an import.',
+                             hint=f"PROJECT_IMPORTS += [('mardmo-llm-paper', _('Paper (PDF)'), '{IMPORT_CLASS}')]",
+                             id='mardmo_llm.W007'))
+    elif not set(imports) & set(getattr(settings, 'PROJECT_IMPORTS_LIST', [])):
+        found.append(Warning('"Paper (PDF)" is in PROJECT_IMPORTS but not in PROJECT_IMPORTS_LIST: it is not '
+                             'listed under "Import values".',
+                             hint=f"PROJECT_IMPORTS_LIST += ['{imports[0]}']", id='mardmo_llm.W008'))
+    return found

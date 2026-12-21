@@ -26,7 +26,8 @@ version = {attr = "mardmo_llm.__version__"}
 include = ["mardmo_llm*"]
 
 [tool.setuptools.package-data]
-mardmo_llm = ["guide/*.md", "examples/*.json", "templates/mardmo_llm/*/*.txt"]
+mardmo_llm = ["guide/*.md", "examples/*.json", "templates/mardmo_llm/*.html", "templates/mardmo_llm/*/*.txt",
+              "locale/*/LC_MESSAGES/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

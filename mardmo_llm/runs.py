@@ -177,13 +177,15 @@ class Run:
             self.storage.delete(self.path(name))
 
 
-def create(project_id, project_title, user_id, pdf, catalog, model, effort, language, storage=None):
+def create(project_id, project_title, user_id, pdf, catalog, model, effort, language, file_name=None,
+           storage=None):
     '''A new queued run of the paper *pdf* (bytes or a file) for the project; it does not start it.'''
     run = Run(project_id, secrets.token_hex(16), storage)
     data = pdf if isinstance(pdf, bytes) else pdf.read()
     run._write('paper.pdf', data)
     run._state = {
         'project': run.project_id, 'project_title': project_title, 'user': user_id, 'catalog': catalog,
+        'file_name': file_name or 'paper.pdf',
         'model': model, 'effort': effort, 'language': language, 'status': QUEUED, 'created': _now(),
         'started': None, 'finished': None, 'attempts': 0, 'error': None, 'replayed': 0, 'summary': None,
     }
@@ -212,6 +214,18 @@ def every(storage=None):
         folders, __ = storage.listdir(f'{ROOT}/{project}')
         found += [run for run in (get(project, folder, storage) for folder in folders) if run is not None]
     return found
+
+
+def of_project(project_id, user_id, storage=None):
+    '''The user's runs for the project, the newest first.'''
+    storage = storage or default_storage
+    folder = f'{ROOT}/{int(project_id)}'
+    if not storage.exists(folder):
+        return []
+    folders, __ = storage.listdir(folder)
+    found = [run for run in (get(project_id, name, storage) for name in folders) if run is not None]
+    return sorted((run for run in found if run.user_id == user_id), key=lambda run: run.state['created'],
+                  reverse=True)
 
 
 def active_run(user_id, storage=None):

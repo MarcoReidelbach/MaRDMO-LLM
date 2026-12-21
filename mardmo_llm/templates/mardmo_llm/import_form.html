@@ -1,0 +1,23 @@
+{% extends 'core/page.html' %}
+{% load i18n %}
+
+{% block page %}
+<h1>{% translate 'Import from a paper (PDF)' %}</h1>
+
+<p>
+    {% blocktranslate with title=project.title %}The paper is read by a language model, which documents its models, formulations, quantities, tasks and its publication as a MaRDMO document. You check the result before it is written into the project "{{ title }}", whose interview is still empty.{% endblocktranslate %}
+</p>
+<p class="text-muted">
+    {% blocktranslate %}A PDF of at most {{ max_size }} MB. The next page shows what the import is estimated to take before it starts.{% endblocktranslate %}
+</p>
+
+<form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="step" value="upload" />
+
+    {% include 'core/bootstrap_form_fields.html' %}
+
+    <input type="submit" value="{% translate 'Next' %}" class="btn btn-primary" />
+    <input type="submit" name="cancel" value="{% translate 'Cancel' %}" class="btn" />
+</form>
+{% endblock %}

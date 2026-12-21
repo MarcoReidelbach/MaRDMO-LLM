@@ -107,11 +107,45 @@ MARDMO_LLM = {
 - An answer of a pass that runs into `max_tokens` (thinking too long) is
   asked again one effort level lower, down to `low`; the run log says so.
 
-## Runs in RDMO
+## Import in RDMO
 
-A run started in RDMO (the front end follows) is a job: it takes 10–20
+In an empty project of the model catalog, "Import values" lists
+**"Paper (PDF)"**: the user uploads the paper, chooses the model (if the
+site allows several), sees the estimate and the note that the paper goes
+to the provider, and starts the run. The run is a job: it takes 10–20
 minutes, nobody waits for it, and the user gets an email with a link
-when it is done or failed.
+when it is done or failed. The run's page (from the email, or again from
+"Import values" → "Paper (PDF)") shows its state, offers cancel,
+continue and discard, and, when it is done, **"Check and import"**: the
+result goes to MaRDMO's import summary (`MaRDMO.documents.offer`), with
+its checks, its job and its page of unfilled items. The summary shows the
+items and how they connect (list and graph), and the run's claims as
+notes at their items: statements whose quote was not found in the paper's
+text, and inferred ones. If the project got answers in the meantime, the
+result can go into another empty project of the model catalog; until the
+result was handed to the import, "Paper (PDF)" of its project still leads
+to the run's page. The add-on writes nothing into a project itself. The
+language model is talked to in English whatever the page's language
+(that one is the language of the email).
+
+Settings of the instance (besides `MARDMO_LLM` and `Q_CLUSTER` below):
+
+```python
+INSTALLED_APPS += ['mardmo_llm', 'django_q']
+PROJECT_IMPORTS += [
+    ('mardmo-llm-paper', _('Paper (PDF)'), 'mardmo_llm.imports.PaperImport'),
+]
+PROJECT_IMPORTS_LIST += ['mardmo-llm-paper']
+# config/urls.py: path('mardmo-llm/', include('mardmo_llm.urls')),
+```
+
+MaRDMO's JSON import must be enabled too (`mardmo-document` in
+`PROJECT_IMPORTS` and `PROJECT_IMPORTS_LIST`), since the result is
+imported through it. `qcluster` runs as a service (`manage.py qcluster`)
+with the same environment as the web server (the API key).
+`manage.py check` warns about what a site misses: the key, django-q,
+`retry` against `timeout`, `pdftoppm` for `transcribe: 'pages'`, the URLs,
+the import in `PROJECT_IMPORTS_LIST`.
 
 - **Where it runs:** in django-q's `qcluster` (`pip install
   mardmo-llm[queue]`), as rdmo-plugins-llm-views runs its calls. An
@@ -136,12 +170,17 @@ when it is done or failed.
 - **Worked example:** the model sees the documentation of white_2006 as
   example (`'example': 'builtin'`, the one the guide was measured with);
   `example` can also be a path to another documentation, or `None`.
+- **Replay:** `'replay': '<recording>.json'` (of `--record`) answers every
+  run from that recording, without key or costs: for demonstrations and
+  the end-to-end test of an instance (it fits only the recorded paper).
 
 ```python
 MARDMO_LLM = {
     # … endpoint and models as above
     'runner': 'django-q',   # or 'thread'
     'timeout': 3600,
+    'max_size': 20 * 2 ** 20,   # the largest PDF, in bytes
+    'charged': True,        # False: the prices of a free endpoint, shown as "estimated, not charged"
 }
 Q_CLUSTER = {               # shared with llm-views if it runs too
     'name': 'rdmo',
@@ -180,3 +219,12 @@ pytest
 The tests need neither RDMO nor a key: MaRDMO's services and Claude are
 replaced by stand-ins (`tests/fakes.py`); Django runs with
 `tests/settings.py` and django-q in sync mode.
+
+The tests of the front end (`tests/rdmo`) need RDMO, MaRDMO 0.9.0 and the
+catalog folder of MaRDMO-Questionnaire, which they import as MaRDMO's
+own tests do:
+
+```bash
+pip install rdmo -e ../MaRDMO-Plugin
+QUESTIONNAIRE=../MaRDMO-Questionnaire/catalog pytest --ds=tests.settings_rdmo --no-migrations
+```

@@ -1,0 +1,38 @@
+{% extends 'core/page.html' %}
+{% load i18n %}
+
+{% block page %}
+<h1>{% translate 'Import from a paper (PDF)' %}</h1>
+
+<p>
+    {% blocktranslate count pages=estimate.pages with name=file_name %}"{{ name }}" has {{ pages }} page.{% plural %}"{{ name }}" has {{ pages }} pages.{% endblocktranslate %}
+    {% blocktranslate with model=model %}It is read by {{ model }}; this usually takes 10 to 20 minutes.{% endblocktranslate %}
+</p>
+
+<table class="table table-bordered">
+    <tbody>
+        <tr>
+            <th>{% translate 'Tokens (estimated)' %}</th>
+            <td>{{ estimate.tokens }}</td>
+        </tr>
+        <tr>
+            <th>{% translate 'Cost (estimated)' %}</th>
+            <td>
+                {% if estimate.cost is None %}{% translate 'unknown' %}{% else %}${{ estimate.cost|floatformat:2 }}{% endif %}
+                {% if not estimate.charged %}<span class="text-muted">({% translate 'estimated, not charged' %})</span>{% endif %}
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<div class="alert alert-info">
+    {% blocktranslate with provider=provider %}The text and the pages of the paper are sent to {{ provider }}. Start the import only for a paper you may share with this provider.{% endblocktranslate %}
+</div>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="step" value="start" />
+    <input type="submit" value="{% translate 'Start' %}" class="btn btn-primary" />
+    <input type="submit" name="cancel" value="{% translate 'Cancel' %}" class="btn" />
+</form>
+{% endblock %}

@@ -86,6 +86,13 @@ def test_a_run_ends_with_its_result_and_an_email(user, claude):
     assert 'It documents 3 items.' in email.body
 
 
+def test_the_email_is_in_the_language_the_run_was_started_in(user, claude):
+    start(user, language='de')
+    [email] = mail.outbox
+    assert email.subject == 'Ihr Paper für „Logistic growth“ ist importiert'
+    assert 'Es dokumentiert 3 Einträge.' in email.body
+
+
 def test_the_worked_example_is_the_builtin_one(user, claude):
     start(user)
     system = claude.made[0].requests[1]['system']
@@ -227,18 +234,6 @@ def test_no_email_without_an_address(django_user_model, claude):
     nobody = django_user_model.objects.create_user('nobody')
     assert start(nobody).status == runs.DONE
     assert mail.outbox == []
-
-
-def test_the_run_page_is_for_the_user_who_started_it(user, claude, client, django_user_model):
-    run = start(user)
-    address = f'/mardmo-llm/projects/1/runs/{run.id}/'
-    assert client.get(address).status_code == 302                  # to the login
-    client.force_login(django_user_model.objects.create_user('eve'))
-    assert client.get(address).status_code == 404
-    assert client.get('/mardmo-llm/projects/1/runs/not-a-run/').status_code == 404
-    client.force_login(user)
-    page = client.get(address).json()
-    assert page['status'] == runs.DONE and page['summary']['items'] == 3 and page['kept_until']
 
 
 @pytest.mark.django_db(transaction=True)

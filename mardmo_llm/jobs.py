@@ -21,10 +21,11 @@ import threading
 from importlib import resources
 from pathlib import Path
 
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.translation import gettext as _
 
 from . import notify, pipeline, runs
-from .backends import AnthropicBackend, Cancelled, ResumingBackend
+from .backends import AnthropicBackend, Cancelled, ReplayBackend, ResumingBackend
 from .benchmark import as_example
 from .config import settings as load_settings
 
@@ -43,6 +44,8 @@ def services():
 
 def make_backend(config):
     '''Where the requests of a run go: the endpoint of the settings, with the key from the environment.'''
+    if config.replay:
+        return ReplayBackend(config.replay)
     return AnthropicBackend(base_url=config.base_url, api_key_env=config.api_key_env)
 
 
@@ -73,7 +76,7 @@ def queue_position(run):
 
 # start, continue, cancel (the web process)
 
-def start(project_id, project_title, user, pdf, catalog, model=None, effort=None, language='en'):
+def start(project_id, project_title, user, pdf, catalog, model=None, effort=None, language='en', file_name=None):
     '''Create a run of the paper *pdf* for the project and queue it; returns the run.
 
     A user has one run at a time (queued or running): another start is a
@@ -83,8 +86,8 @@ def start(project_id, project_title, user, pdf, catalog, model=None, effort=None
     config = load_settings()
     model, effort = config.model(model), config.effort_level(effort)
     if runs.active_run(user.pk) is not None:
-        raise StartError('You have a paper in progress already. Start the next one when it is done.')
-    run = runs.create(project_id, project_title, user.pk, pdf, catalog, model, effort, language)
+        raise StartError(_('You have a paper in progress already. Start the next one when it is done.'))
+    run = runs.create(project_id, project_title, user.pk, pdf, catalog, model, effort, language, file_name)
     _enqueue(run, config)
     return run
 
@@ -92,13 +95,20 @@ def start(project_id, project_title, user, pdf, catalog, model=None, effort=None
 def continue_run(run):
     '''Queue an interrupted or failed run again: it goes on from its recording.'''
     if run.status not in (runs.INTERRUPTED, runs.FAILED):
-        raise StartError('Only an interrupted or failed run can be continued.')
+        raise StartError(_('Only an interrupted or failed run can be continued.'))
     other = runs.active_run(run.user_id)
     if other is not None and other.id != run.id:
-        raise StartError('You have a paper in progress already. Continue this one when it is done.')
+        raise StartError(_('You have a paper in progress already. Continue this one when it is done.'))
     run.update(status=runs.QUEUED, error=None)
     _enqueue(run, load_settings())
     return run
+
+
+def discard(run):
+    '''Delete a run that is not queued or running (its result, recording and paper).'''
+    if run.active or run.status == runs.CANCELLING:
+        raise StartError(_('A paper in progress cannot be discarded: cancel it first.'))
+    run.remove()
 
 
 def cancel(run):
@@ -172,7 +182,9 @@ def execute(project_id, run_id):
     backend = None
     try:
         backend = ResumingBackend(make_backend(config), run)       # no key: the run fails with that reason
-        with _Heartbeat(run), _local_copy(run) as pdf:
+        # The language model is talked to in English, as the documentation is written in English,
+        # whatever the language of the page the run was started on (that one is for its email)
+        with _Heartbeat(run), _local_copy(run) as pdf, translation.override('en'):
             result = pipeline.run(pdf, run.state['catalog'], services(), backend, model=run.state['model'],
                                   effort=run.state['effort'], example=example(config),
                                   log=lambda text: logger.info('mardmo_llm %s: %s', run.id, text))

@@ -7,3 +7,6 @@ __pycache__/
 *.result.json
 .pytest_cache/
 .ruff_cache/
+
+# compressor cache of the RDMO tests (tests/settings_rdmo.py)
+tests/static_root/

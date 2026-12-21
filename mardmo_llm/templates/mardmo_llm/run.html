@@ -1,0 +1,92 @@
+{% extends 'core/page.html' %}
+{% load i18n %}
+
+{% block page %}
+<h1>{% translate 'Import from a paper (PDF)' %}</h1>
+
+<p>
+    {% if project %}
+    {% blocktranslate with name=state.file_name title=project.title model=state.model %}"{{ name }}" for the project "{{ title }}", read by {{ model }}.{% endblocktranslate %}
+    {% else %}
+    {% blocktranslate with name=state.file_name model=state.model %}"{{ name }}", read by {{ model }}; its project has been deleted.{% endblocktranslate %}
+    {% endif %}
+</p>
+
+{% if message %}<div class="alert alert-danger">{{ message }}</div>{% endif %}
+
+<form method="post" novalidate>
+    {% csrf_token %}
+
+{% if status == 'queued' %}
+    <p>
+        {% if position %}
+        {% blocktranslate count position=position %}Waiting: number {{ position }} in the queue.{% plural %}Waiting: number {{ position }} in the queue.{% endblocktranslate %}
+        {% else %}
+        {% translate 'Waiting for a worker.' %}
+        {% endif %}
+        {% translate 'We will send you an email when it is done.' %}
+    </p>
+    <button type="submit" name="action" value="cancel" class="btn">{% translate 'Cancel the import' %}</button>
+
+{% elif status == 'running' %}
+    <p>{% translate 'The paper is being read. We will send you an email when it is done (usually 10 to 20 minutes).' %}</p>
+    <button type="submit" name="action" value="cancel" class="btn">{% translate 'Cancel the import' %}</button>
+
+{% elif status == 'cancelling' %}
+    <p>{% translate 'The import stops with its next step.' %}</p>
+
+{% elif status == 'cancelled' %}
+    <p>{% translate 'The import was cancelled.' %}</p>
+    <button type="submit" name="action" value="discard" class="btn">{% translate 'Remove' %}</button>
+
+{% elif status == 'interrupted' or status == 'failed' %}
+    <div class="alert alert-warning">
+        {% if status == 'failed' %}
+        {% translate 'The import failed:' %} {{ state.error }}
+        {% else %}
+        {% translate 'The import was interrupted (the server was restarted, or its worker stopped).' %}
+        {% endif %}
+    </div>
+    <p>{% translate 'Continue goes on from where it stopped: what was read already is not paid for again.' %}</p>
+    <button type="submit" name="action" value="continue" class="btn btn-primary">{% translate 'Continue' %}</button>
+    <button type="submit" name="action" value="discard" class="btn">{% translate 'Discard' %}</button>
+
+{% elif status == 'done' %}
+    <p>
+        {% blocktranslate count counter=total %}The paper documents {{ counter }} item.{% plural %}The paper documents {{ counter }} items.{% endblocktranslate %}
+        {% blocktranslate count counter=claims with verified=verified %}{{ verified }} of {{ counter }} statement was found in the paper's text.{% plural %}{{ verified }} of {{ counter }} statements were found in the paper's text.{% endblocktranslate %}
+        {% if kept_until %}{% blocktranslate with date=kept_until|date:"DATE_FORMAT" %}The result is kept until {{ date }}.{% endblocktranslate %}{% endif %}
+    </p>
+
+    {% if unresolved %}
+    <div class="alert alert-warning">
+        <p>{% translate 'Left open by the import; check these after importing:' %}</p>
+        <ul>{% for problem in unresolved %}<li>{{ problem }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+
+    {% if own_target %}
+    <input type="hidden" name="project" value="{{ run.project_id }}" />
+    <p class="text-muted">{% translate "Check and import shows MaRDMO's summary of the document; nothing is written into the project before you import it there." %}</p>
+    <button type="submit" name="action" value="import" class="btn btn-primary">{% translate 'Check and import' %}</button>
+    {% elif targets %}
+    <p>{% translate 'The project has answers now. Import the result into another empty project of the model catalog:' %}</p>
+    <div class="form-group">
+        <select name="project" class="form-control" aria-label="{% translate 'Project' %}">
+            {% for target in targets %}<option value="{{ target.pk }}">{{ target.title }}</option>{% endfor %}
+        </select>
+    </div>
+    <button type="submit" name="action" value="import" class="btn btn-primary">{% translate 'Check and import' %}</button>
+    {% else %}
+    <p>{% translate 'The project has answers now, and you have no other empty project of the model catalog. Create one to import the result into it.' %}</p>
+    <p><a href="{% url 'project_create' %}" target="_blank" rel="noopener">{% translate 'Create a project' %}</a>
+        <span class="text-muted">{% translate '(with the model catalog; then reload this page)' %}</span></p>
+    {% endif %}
+    <button type="submit" name="action" value="discard" class="btn">{% translate 'Discard' %}</button>
+{% endif %}
+</form>
+
+{% if project %}
+<p><a href="{% url 'project' project.id %}">{% translate 'Back to the project' %}</a></p>
+{% endif %}
+{% endblock %}

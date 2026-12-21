@@ -32,6 +32,12 @@ to a thread of the web process (``'thread'``); ``timeout`` is the time a
 run may take in django-q.  ``example`` is the worked example shown to the
 model: ``'builtin'`` (the one the guide was measured with), a path to a
 documentation (JSON), or ``None``.
+
+The front end in RDMO takes PDFs up to ``max_size`` bytes.  ``charged``
+``False`` marks the prices as estimates of a free endpoint (KONRAD's
+listed prices): costs show as "estimated, not charged".  ``replay``, a
+recording of :class:`~mardmo_llm.backends.RecordingBackend`, answers every
+run from it, without a key (tests and demonstrations).
 '''
 from dataclasses import dataclass, field
 
@@ -57,6 +63,9 @@ DEFAULTS = {
     'runner': 'django-q',
     'timeout': 3600,
     'example': 'builtin',
+    'max_size': 20 * 2 ** 20,
+    'charged': True,
+    'replay': None,
 }
 
 
@@ -126,6 +135,12 @@ class Settings:
     '''Seconds a run may take in django-q (its ``Q_CLUSTER['retry']`` must be larger).'''
     example: str | None = DEFAULTS['example']
     '''The worked example: ``'builtin'``, a path to a documentation (JSON), or ``None``.'''
+    max_size: int = DEFAULTS['max_size']
+    '''The largest PDF the front end takes, in bytes.'''
+    charged: bool = DEFAULTS['charged']
+    '''Whether the costs are charged; ``False``: estimates at the site's prices of a free endpoint.'''
+    replay: str | None = DEFAULTS['replay']
+    '''A recording that answers every run (no key, no costs), for tests and demonstrations.'''
 
     def __post_init__(self):
         if self.transcribe not in TRANSCRIBE:

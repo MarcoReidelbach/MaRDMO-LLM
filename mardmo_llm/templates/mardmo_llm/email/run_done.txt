@@ -1,0 +1,8 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with title=state.project_title %}The import of your paper into the project "{{ title }}" is done.{% endblocktranslate %}
+{% if state.summary %}
+{% blocktranslate count items=state.summary.items %}It documents {{ items }} item.{% plural %}It documents {{ items }} items.{% endblocktranslate %}{% if state.summary.unresolved %} {% blocktranslate count problems=state.summary.unresolved %}{{ problems }} problem is left for you to look at.{% plural %}{{ problems }} problems are left for you to look at.{% endblocktranslate %}{% endif %}
+{% endif %}
+{% if link %}{% translate "Check the result and import it into the project:" %}
+{{ link }}
+{% endif %}
+{% blocktranslate with date=kept_until|date:"DATE_FORMAT" %}The result is kept until {{ date }}.{% endblocktranslate %}{% endautoescape %}

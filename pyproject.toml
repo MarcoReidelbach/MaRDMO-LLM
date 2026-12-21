@@ -16,7 +16,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+queue = ["django-q2"]
+dev = ["pytest", "pytest-django", "ruff", "django>=4.2", "django-q2"]
 
 [tool.setuptools.dynamic]
 version = {attr = "mardmo_llm.__version__"}
@@ -25,10 +26,12 @@ version = {attr = "mardmo_llm.__version__"}
 include = ["mardmo_llm*"]
 
 [tool.setuptools.package-data]
-mardmo_llm = ["guide/*.md"]
+mardmo_llm = ["guide/*.md", "examples/*.json", "templates/mardmo_llm/*/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 120

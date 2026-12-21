@@ -154,7 +154,10 @@ def test_the_page_of_a_done_run_hands_the_result_to_marmdos_import(client, ada, 
     assert 'Check and import' in text and '<table' not in text       # what it holds: MaRDMO's summary
     assert 'the definition of r is not linked' in text
     response = client.post(page(run), {'action': 'import', 'project': project.id})
-    text = response.content.decode()
+    # MaRDMO's import page shows the summary (and again after a change of the page's language)
+    summary = reverse('project_update_import', kwargs={'pk': project.id, 'format': 'mardmo-document'})
+    assert response.status_code == 302 and response.url == summary
+    text = client.get(summary).content.decode()
     assert 'can be imported into the project "Logistic growth"' in text
     assert 'logistic.pdf (read by claude-opus-5-5)' in text
     assert 'Left open by the import of the paper: m1: the definition of r is not linked' in text
@@ -233,7 +236,7 @@ def test_a_result_goes_into_another_empty_project_when_its_own_got_answers(clien
     text = client.get(page(run)).content.decode()
     assert 'The project has answers now' in text
     assert f'<option value="{other.pk}">Second try</option>' in text and 'An algorithm' not in text
-    response = client.post(page(run), {'action': 'import', 'project': other.id})
+    response = client.post(page(run), {'action': 'import', 'project': other.id}, follow=True)
     assert 'can be imported into the project "Second try"' in response.content.decode()
     # the project itself offers a new import again
     assert 'has answers already' in client.get(address(project)).content.decode()

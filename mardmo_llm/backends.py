@@ -134,6 +134,50 @@ class ReplayBackend:
         return self.responses[key].pop(0)
 
 
+class Cancelled(RuntimeError):
+    '''The run was cancelled: raised in place of the next request.'''
+
+
+class ResumingBackend:
+    '''Continues a run: answers from its recording while the requests are the same, then sends through *inner*.
+
+    *store* keeps the recording between attempts (``load()`` gives its
+    entries, ``save(entries)`` writes them) and says whether the run was
+    cancelled (``cancelled()``), which is asked before every request.  The
+    requests of a run come in a fixed order, so the recording is followed
+    in that order; at the first request that differs (a portal search gave
+    other results, the guide changed) the rest of the recording is dropped
+    and every further request is sent and recorded.  A replayed answer is
+    not paid again; its usage still counts in the run's ledger, as the
+    run's cost.
+    '''
+
+    def __init__(self, inner, store):
+        self.inner = inner
+        self.store = store
+        self.entries = list(store.load())
+        self.position = 0
+        self.live = False
+        self.replayed = 0
+
+    def send(self, request):
+        if self.store.cancelled():
+            raise Cancelled('the run was cancelled')
+        key = digest(request)
+        if not self.live and self.position < len(self.entries) and self.entries[self.position]['request'] == key:
+            response = self.entries[self.position]['response']
+            self.position += 1
+            self.replayed += 1
+            return response
+        if not self.live:
+            del self.entries[self.position:]
+            self.live = True
+        response = self.inner.send(request)
+        self.entries.append({'request': key, 'response': response})
+        self.store.save(self.entries)
+        return response
+
+
 class ScriptedBackend:
     '''Answers with *script*, a function of the request (and the number of the request), for tests.'''
 

@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with title=state.project_title %}The import of your paper into the project "{{ title }}" failed.{% endblocktranslate %}
+
+{% translate "Reason:" %} {{ state.error }}
+{% if link %}
+{% translate "You can continue the import from where it stopped, without paying again for what is done, or discard it:" %}
+{{ link }}
+{% endif %}{% endautoescape %}

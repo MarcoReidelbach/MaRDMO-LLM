@@ -107,6 +107,51 @@ MARDMO_LLM = {
 - An answer of a pass that runs into `max_tokens` (thinking too long) is
   asked again one effort level lower, down to `low`; the run log says so.
 
+## Runs in RDMO
+
+A run started in RDMO (the front end follows) is a job: it takes 10–20
+minutes, nobody waits for it, and the user gets an email with a link
+when it is done or failed.
+
+- **Where it runs:** in django-q's `qcluster` (`pip install
+  mardmo-llm[queue]`), as rdmo-plugins-llm-views runs its calls. An
+  instance that runs llm-views already needs nothing new. A run may take
+  up to `timeout` seconds (default 3600); django-q hands a task out again
+  after `Q_CLUSTER['retry']` seconds, so a run that is still alive is
+  not started twice, and a run whose worker died (a restart) goes on
+  from its recording. Where `qcluster` cannot run, `'runner': 'thread'`
+  runs it in a thread of the web process; such a run has to be
+  continued by hand after a restart.
+- **One run per user** at a time (queued or running). The number of
+  parallel runs of the site is django-q's `workers`; further runs wait in
+  its queue, and the user sees their place in it.
+- **Files:** each run is a folder in Django's default storage
+  (`MEDIA_ROOT`), `mardmo_llm/projects/<project id>/<run id>/`: the PDF,
+  the state, the recording of the answers so far (to continue without
+  paying again) and the result. The recording and the PDF are deleted when
+  the run is done or cancelled; the result is kept for 7 days. No tables.
+- **Email:** with RDMO's email settings; the link needs the add-on's URLs:
+  `path('mardmo-llm/', include('mardmo_llm.urls'))` in `config/urls.py`.
+  The run's page is only for the user who started it.
+- **Worked example:** the model sees the documentation of white_2006 as
+  example (`'example': 'builtin'`, the one the guide was measured with);
+  `example` can also be a path to another documentation, or `None`.
+
+```python
+MARDMO_LLM = {
+    # … endpoint and models as above
+    'runner': 'django-q',   # or 'thread'
+    'timeout': 3600,
+}
+Q_CLUSTER = {               # shared with llm-views if it runs too
+    'name': 'rdmo',
+    'workers': 4,
+    'timeout': 300,         # llm-views' own calls; a run sets its own timeout
+    'retry': 4000,          # larger than the longest task (MARDMO_LLM['timeout'])
+    'orm': 'default',
+}
+```
+
 ## Benchmark data
 
 `benchmark/truth` holds the five documentations of MaRDMO's tests
@@ -133,4 +178,5 @@ pytest
 ```
 
 The tests need neither RDMO nor a key: MaRDMO's services and Claude are
-replaced by stand-ins (`tests/fakes.py`).
+replaced by stand-ins (`tests/fakes.py`); Django runs with
+`tests/settings.py` and django-q in sync mode.

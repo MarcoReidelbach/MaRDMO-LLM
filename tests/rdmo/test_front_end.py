@@ -5,6 +5,7 @@ needs no key; the handoff gets a real documentation of the model catalog
 (white_2006 of the benchmark) as the run's result.
 '''
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,7 @@ from django.core import mail
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils import translation
+from MaRDMO.documents import import_key
 from rdmo.domain.models import Attribute
 from rdmo.projects.models import Value
 
@@ -86,6 +88,9 @@ def test_the_form_asks_for_the_paper_and_the_model(client, ada, make_project):
     text = response.content.decode()
     assert 'Import from a paper (PDF)' in text and 'name="uploaded_file"' in text
     assert 'claude-sonnet-5-5' in text                     # two models: the user chooses
+    # the button of the file field is the page's, not the browser's (which speaks the browser's language)
+    assert 'class="mardmo-llm-file"' in text and 'Choose a PDF' in text and 'No file chosen' in text
+    assert 'A language model can make mistakes' in text
 
 
 @pytest.mark.parametrize('case', ['catalog', 'answers'])
@@ -153,14 +158,18 @@ def test_the_page_of_a_done_run_hands_the_result_to_marmdos_import(client, ada, 
     text = client.get(page(run)).content.decode()
     assert 'Check and import' in text and '<table' not in text       # what it holds: MaRDMO's summary
     assert 'the definition of r is not linked' in text
+    # the counts one per line: items, statements and how they were found
+    assert 'The paper documents:' in text
+    assert re.search(r'<li>\d+ items?</li>', text) and re.search(r'<li>\d+ statements?\s*<ul>', text)
+    assert re.search(r"<li>\d+ found in the paper's text</li>", text.replace('&#x27;', "'"))
     response = client.post(page(run), {'action': 'import', 'project': project.id})
     # MaRDMO's import page shows the summary (and again after a change of the page's language)
     summary = reverse('project_update_import', kwargs={'pk': project.id, 'format': 'mardmo-document'})
     assert response.status_code == 302 and response.url == summary
     text = client.get(summary).content.decode()
-    assert 'can be imported into the project "Logistic growth"' in text
-    assert 'logistic.pdf (read by claude-opus-5-5)' in text
-    assert 'Left open by the import of the paper: m1: the definition of r is not linked' in text
+    # first the notice that a language model wrote it, then what the import left open
+    notice = text.index('Written by a language model, which can make mistakes')
+    assert notice < text.index('Left open by the import of the paper: m1: the definition of r is not linked')
     assert reverse('project_update_import', kwargs={'pk': project.id, 'format': 'mardmo-document'}) in text
     assert client.session['mardmo_import']['project'] == project.id
     # the claims are shown at their items: the quote not found, the inferred properties; external ones not
@@ -237,7 +246,9 @@ def test_a_result_goes_into_another_empty_project_when_its_own_got_answers(clien
     assert 'The project has answers now' in text
     assert f'<option value="{other.pk}">Second try</option>' in text and 'An algorithm' not in text
     response = client.post(page(run), {'action': 'import', 'project': other.id}, follow=True)
-    assert 'can be imported into the project "Second try"' in response.content.decode()
+    # the summary imports into the other project
+    action = reverse('project_update_import', kwargs={'pk': other.id, 'format': import_key()})
+    assert f'action="{action}"' in response.content.decode()
     # the project itself offers a new import again
     assert 'has answers already' in client.get(address(project)).content.decode()
 

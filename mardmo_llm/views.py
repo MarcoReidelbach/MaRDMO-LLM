@@ -15,6 +15,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from . import jobs, runs
 from .config import settings as load_settings
@@ -66,6 +67,9 @@ def _context(request, run, message=None):
         'kept_until': run.kept_until,
         'total': len(result['document'].get('items', [])) if result else 0,
         'claims': len(claims), 'verified': sum(1 for claim in claims if claim.get('verified')),
+        'not_found': sum(1 for claim in claims if claim.get('basis') == 'stated' and not claim.get('verified')),
+        'inferred': sum(1 for claim in claims if claim.get('basis') == 'inferred'),
+        'external': sum(1 for claim in claims if claim.get('basis') == 'external'),
         'unresolved': result['unresolved'] if result else [],
         'targets': targets, 'own_target': any(target.pk == run.project_id for target in targets),
         'charged': load_settings().charged, 'message': message,
@@ -100,6 +104,11 @@ def run(request, project_id, run_id):
     return redirect(request.path)
 
 
+CHECK = gettext_lazy('Written by a language model, which can make mistakes: check the items carefully before you '
+                     'import them. Everything can still be changed in the interview.')
+'''The first hint of MaRDMO's import summary for a result (MaRDMO itself does not know who wrote a document).'''
+
+
 def _hand_over(request, run):
     '''MaRDMO's import summary of the run's result, for the chosen project.'''
     from MaRDMO.documents import offer
@@ -114,7 +123,7 @@ def _hand_over(request, run):
         return _page(request, run, _('Choose a project of the model catalog to import into.'))
     name = _('%(file)s (read by %(model)s)') % {'file': run.state.get('file_name') or 'paper.pdf',
                                                 'model': run.state['model']}
-    hints = [_('Left open by the import of the paper: %(problem)s') % {'problem': problem}
-             for problem in result['unresolved']]
+    hints = [CHECK] + [_('Left open by the import of the paper: %(problem)s') % {'problem': problem}
+                       for problem in result['unresolved']]
     run.update(handed_over=target.pk)           # from now on, answers in the project mean: imported
     return offer(request, target, result['document'], name, hints, notes=notes(result['claims']))

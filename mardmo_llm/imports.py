@@ -84,11 +84,16 @@ def shown_run(project, user):
     return None
 
 
+class PaperInput(forms.FileInput):
+    '''The file field with a translated button and the chosen file's name (the browser's button is in its language).'''
+    template_name = 'mardmo_llm/widgets/paper_input.html'
+
+
 class PaperForm(forms.Form):
     '''The paper and the model of the run.'''
 
     uploaded_file = forms.FileField(label=_('Paper (PDF)'),
-                                    widget=forms.ClearableFileInput(attrs={'accept': '.pdf,application/pdf'}))
+                                    widget=PaperInput(attrs={'accept': '.pdf,application/pdf'}))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -52,11 +52,19 @@
     <button type="submit" name="action" value="discard" class="btn">{% translate 'Discard' %}</button>
 
 {% elif status == 'done' %}
-    <p>
-        {% blocktranslate count counter=total %}The paper documents {{ counter }} item.{% plural %}The paper documents {{ counter }} items.{% endblocktranslate %}
-        {% blocktranslate count counter=claims with verified=verified %}{{ verified }} of {{ counter }} statement was found in the paper's text.{% plural %}{{ verified }} of {{ counter }} statements were found in the paper's text.{% endblocktranslate %}
-        {% if kept_until %}{% blocktranslate with date=kept_until|date:"DATE_FORMAT" %}The result is kept until {{ date }}.{% endblocktranslate %}{% endif %}
-    </p>
+    <p>{% translate 'The paper documents:' %}</p>
+    <ul>
+        <li>{% blocktranslate count counter=total %}{{ counter }} item{% plural %}{{ counter }} items{% endblocktranslate %}</li>
+        <li>{% blocktranslate count counter=claims %}{{ counter }} statement{% plural %}{{ counter }} statements{% endblocktranslate %}
+            <ul>
+                <li>{% blocktranslate count counter=verified %}{{ counter }} found in the paper's text{% plural %}{{ counter }} found in the paper's text{% endblocktranslate %}</li>
+                {% if not_found %}<li>{% blocktranslate count counter=not_found %}{{ counter }} said to be in the paper, but not found in its text{% plural %}{{ counter }} said to be in the paper, but not found in its text{% endblocktranslate %}</li>{% endif %}
+                {% if inferred %}<li>{% blocktranslate count counter=inferred %}{{ counter }} inferred{% plural %}{{ counter }} inferred{% endblocktranslate %}</li>{% endif %}
+                {% if external %}<li>{% blocktranslate count counter=external %}{{ counter }} taken from the MaRDI Portal or Wikidata{% plural %}{{ counter }} taken from the MaRDI Portal or Wikidata{% endblocktranslate %}</li>{% endif %}
+            </ul>
+        </li>
+    </ul>
+    {% if kept_until %}<p>{% blocktranslate with date=kept_until|date:"DATE_FORMAT" %}The result is kept until {{ date }}.{% endblocktranslate %}</p>{% endif %}
 
     {% if unresolved %}
     <div class="alert alert-warning">

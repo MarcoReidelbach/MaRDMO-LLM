@@ -97,6 +97,8 @@
     {% endif %}
     <button type="submit" name="action" value="discard" class="btn">{% translate 'Discard' %}</button>
 {% endif %}
-{% if project %}<a href="{% url 'project' project.id %}" class="btn">{% translate 'Back to the project' %}</a>{% endif %}
+{# a button of the GET form below, so that it has the grey of the other buttons (RDMO's .btn has no background) #}
+{% if project %}<button type="submit" form="mardmo-llm-back" class="btn">{% translate 'Back to the project' %}</button>{% endif %}
 </form>
+{% if project %}<form id="mardmo-llm-back" method="get" action="{% url 'project' project.id %}"></form>{% endif %}
 {% endblock %}

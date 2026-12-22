@@ -254,3 +254,12 @@ def test_a_gateway_model_name_fits_into_a_file_name(tmp_path):
     assert rows[0]['error'] == '' and (out / 'p.zib_konrad-1_3.high.1.json').exists()
     rows = rescore(out, truth.parent, lambda extraction, expected: score, log=lambda text: None)
     assert rows[0]['model'] == 'zib/konrad-1.3' and rows[0]['items_f1'] == 0.9
+
+
+def test_the_extract_command_shows_the_builtin_example_unless_told_otherwise(tmp_path):
+    from mardmo_llm.management.commands.mardmo_llm_extract import worked_example
+    assert worked_example('builtin') == builtin_example()
+    assert worked_example('none') is None
+    other = tmp_path / 'other.json'
+    other.write_text('{"items": [{"id": "wikidata:Q1", "section": "Research Problem", "answers": {"Name": "x"}}]}')
+    assert worked_example(str(other))['items'] == [{'id': 'wikidata:Q1', 'section': 'Research Problem'}]

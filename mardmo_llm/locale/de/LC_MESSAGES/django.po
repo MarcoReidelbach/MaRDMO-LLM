@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: MaRDMO-LLM\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 04:50-0600\n"
+"POT-Creation-Date: 2026-12-22 04:56-0600\n"
 "PO-Revision-Date: 2026-12-21 12:00+0100\n"
 "Last-Translator: MaRDMO-LLM\n"
 "Language-Team: German\n"
@@ -204,7 +204,10 @@ msgid ""
 "The paper is read by a language model, which documents its models, "
 "formulations, quantities, tasks and its publication. A language model can "
 "make mistakes."
-msgstr "Das Paper wird von einem Sprachmodell gelesen, das seine Modelle, Formulierungen, Größen, Aufgaben und seine Publikation erfasst. Ein Sprachmodell kann Fehler machen."
+msgstr ""
+"Das Paper wird von einem Sprachmodell gelesen, das seine Modelle, "
+"Formulierungen, Größen, Aufgaben und seine Publikation erfasst. Ein "
+"Sprachmodell kann Fehler machen."
 
 #: templates/mardmo_llm/import_form.html:9
 msgid "Check the result before exporting it to the MaRDI Portal!"
@@ -253,7 +256,7 @@ msgstr ""
 "„Werte importieren“ → „Paper (PDF)“ des Projekts führt zu ihm zurück."
 
 #: templates/mardmo_llm/import_started.html:19
-#: templates/mardmo_llm/run.html:101
+#: templates/mardmo_llm/run.html:100
 msgid "Back to the project"
 msgstr "Zurück zum Projekt"
 
@@ -333,7 +336,7 @@ msgstr ""
 msgid "Continue"
 msgstr "Fortsetzen"
 
-#: templates/mardmo_llm/run.html:52 templates/mardmo_llm/run.html:99
+#: templates/mardmo_llm/run.html:52 templates/mardmo_llm/run.html:98
 msgid "Discard"
 msgstr "Verwerfen"
 
@@ -410,16 +413,11 @@ msgstr[1] "%(counter)s aus dem MaRDI Portal oder Wikidata übernommen"
 msgid "Left open by the import; check these after importing:"
 msgstr "Vom Import offen gelassen; prüfen Sie diese Punkte nach dem Import:"
 
-#: templates/mardmo_llm/run.html:84
-msgid ""
-"Nothing is written into the project before you import it on the summary."
-msgstr "In das Projekt wird nichts geschrieben, bevor Sie es in der Übersicht importieren."
-
-#: templates/mardmo_llm/run.html:85 templates/mardmo_llm/run.html:93
+#: templates/mardmo_llm/run.html:84 templates/mardmo_llm/run.html:92
 msgid "Show summary"
 msgstr "Übersicht anzeigen"
 
-#: templates/mardmo_llm/run.html:87
+#: templates/mardmo_llm/run.html:86
 msgid ""
 "The project has answers now. Import the result into another empty project of "
 "the model catalog:"
@@ -427,11 +425,11 @@ msgstr ""
 "Das Projekt hat inzwischen Antworten. Importieren Sie das Ergebnis in ein "
 "anderes leeres Projekt des Modellkatalogs:"
 
-#: templates/mardmo_llm/run.html:89
+#: templates/mardmo_llm/run.html:88
 msgid "Project"
 msgstr "Projekt"
 
-#: templates/mardmo_llm/run.html:95
+#: templates/mardmo_llm/run.html:94
 msgid ""
 "The project has answers now, and you have no other empty project of the "
 "model catalog. Create one to import the result into it."
@@ -440,11 +438,11 @@ msgstr ""
 "Projekt des Modellkatalogs. Legen Sie eines an, um das Ergebnis dorthin zu "
 "importieren."
 
-#: templates/mardmo_llm/run.html:96
+#: templates/mardmo_llm/run.html:95
 msgid "Create a project"
 msgstr "Ein Projekt anlegen"
 
-#: templates/mardmo_llm/run.html:97
+#: templates/mardmo_llm/run.html:96
 msgid "(with the model catalog; then reload this page)"
 msgstr "(mit dem Modellkatalog; laden Sie dann diese Seite neu)"
 

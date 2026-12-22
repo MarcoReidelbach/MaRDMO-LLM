@@ -81,7 +81,6 @@
 
     {% if own_target %}
     <input type="hidden" name="project" value="{{ run.project_id }}" />
-    <p class="text-muted">{% translate 'Nothing is written into the project before you import it on the summary.' %}</p>
     <button type="submit" name="action" value="import" class="btn btn-primary">{% translate 'Show summary' %}</button>
     {% elif targets %}
     <p>{% translate 'The project has answers now. Import the result into another empty project of the model catalog:' %}</p>

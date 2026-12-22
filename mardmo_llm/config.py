@@ -26,10 +26,8 @@ PDFs transcribes the paper from its pages (``transcribe: 'pages'``)::
 The API key is never a setting: it is read from the server's environment
 (``ANTHROPIC_API_KEY``, or the variable named by ``api_key_env``).
 
-Runs started in RDMO (:mod:`mardmo_llm.jobs`) go to django-q (``runner``
-``'django-q'``, the default) or, where an instance cannot run ``qcluster``,
-to a thread of the web process (``'thread'``); ``timeout`` is the time a
-run may take in django-q.  ``example`` is the worked example shown to the
+Runs started in RDMO (:mod:`mardmo_llm.jobs`) go to django-q's ``qcluster``;
+``timeout`` is the time a run may take there.  ``example`` is the worked example shown to the
 model: ``'builtin'`` (the one the guide was measured with), a path to a
 documentation (JSON), or ``None``.
 
@@ -43,7 +41,6 @@ from dataclasses import dataclass, field
 
 EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
 TRANSCRIBE = ('pdf', 'pages')
-RUNNERS = ('django-q', 'thread')
 '''How the paper is transcribed: from the PDF (a document block), or page by page from an image and the text
 layer of each page (for models that cannot read PDFs).'''
 
@@ -60,7 +57,6 @@ DEFAULTS = {
     'transcribe': 'pdf',
     'transcribe_effort': None,
     'prices': {},
-    'runner': 'django-q',
     'timeout': 3600,
     'example': 'builtin',
     'max_size': 20 * 2 ** 20,
@@ -129,8 +125,6 @@ class Settings:
     '''The effort of the transcription; ``None``: the run's effort.'''
     prices: dict = field(default_factory=dict)
     '''Prices of further models (or other prices): ``{model: {'input': …, 'output': …, 'cache_read': …}}``.'''
-    runner: str = DEFAULTS['runner']
-    '''Where runs started in RDMO go: ``'django-q'`` or ``'thread'`` (a thread of the web process).'''
     timeout: int = DEFAULTS['timeout']
     '''Seconds a run may take in django-q (its ``Q_CLUSTER['retry']`` must be larger).'''
     example: str | None = DEFAULTS['example']
@@ -145,8 +139,6 @@ class Settings:
     def __post_init__(self):
         if self.transcribe not in TRANSCRIBE:
             raise ValueError(f'{self.transcribe!r} is no way to transcribe ({", ".join(TRANSCRIBE)})')
-        if self.runner not in RUNNERS:
-            raise ValueError(f'{self.runner!r} is no runner ({", ".join(RUNNERS)})')
         if self.transcribe_effort is not None:
             self.effort_level(self.transcribe_effort)
 

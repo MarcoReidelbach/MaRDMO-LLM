@@ -1,8 +1,7 @@
 '''Runs of the import started in RDMO: queued, run, continued, cancelled; an email at the end.
 
-:func:`start` puts a run (:mod:`mardmo_llm.runs`) into django-q's queue
-(``runner: 'django-q'``, as rdmo-plugins-llm-views runs its calls) or into
-a thread of the web process (``runner: 'thread'``).  :func:`execute` is the
+:func:`start` puts a run (:mod:`mardmo_llm.runs`) into django-q's queue,
+as rdmo-plugins-llm-views runs its calls.  :func:`execute` is the
 task: it runs the pipeline with a :class:`~mardmo_llm.backends.ResumingBackend`,
 so a run that was interrupted (a restart, a failed attempt) continues
 from its recording and only sends what is still missing.
@@ -69,8 +68,6 @@ def workers():
 
 def queue_position(run):
     '''0 if *run* is worked on (or a worker is free), else its number in the queue.'''
-    if load_settings().runner == 'thread':
-        return 0
     return runs.queue_position(run, workers())
 
 
@@ -120,22 +117,9 @@ def cancel(run):
 
 
 def _enqueue(run, config):
-    if config.runner == 'thread':
-        thread = threading.Thread(target=_in_thread, args=(run.project_id, run.id), daemon=True,
-                                  name=f'mardmo_llm {run.id}')
-        thread.start()
-        return thread
     from django_q.tasks import async_task
     return async_task('mardmo_llm.jobs.execute', run.project_id, run.id, task_name=f'mardmo_llm {run.id}',
                       group='mardmo_llm', timeout=config.timeout)
-
-
-def _in_thread(project_id, run_id):
-    from django.db import connection
-    try:
-        execute(project_id, run_id)
-    finally:
-        connection.close()
 
 
 # the run (the worker)

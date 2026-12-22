@@ -328,3 +328,7 @@ def test_the_checks_name_what_a_site_misses(settings, monkeypatch):
     monkeypatch.setattr(checks.shutil, 'which', lambda name: None)
     assert {warning.id for warning in checks.check_site(None)} == {'mardmo_llm.W004', 'mardmo_llm.W005',
                                                                   'mardmo_llm.W008'}
+    # without django-q no run starts: an error, not a warning
+    del settings.Q_CLUSTER
+    [error] = [found for found in checks.check_site(None) if found.id == 'mardmo_llm.E001']
+    assert error.is_serious() and 'qcluster' in error.hint

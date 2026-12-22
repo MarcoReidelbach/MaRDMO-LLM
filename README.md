@@ -143,19 +143,17 @@ MaRDMO's JSON import must be enabled too (`mardmo-document` in
 `PROJECT_IMPORTS` and `PROJECT_IMPORTS_LIST`), since the result is
 imported through it. `qcluster` runs as a service (`manage.py qcluster`)
 with the same environment as the web server (the API key).
-`manage.py check` warns about what a site misses: the key, django-q,
+`manage.py check` reports what a site misses: django-q (an error), the key,
 `retry` against `timeout`, `pdftoppm` for `transcribe: 'pages'`, the URLs,
 the import in `PROJECT_IMPORTS_LIST`.
 
-- **Where it runs:** in django-q's `qcluster` (`pip install
-  mardmo-llm[queue]`), as rdmo-plugins-llm-views runs its calls. An
+- **Where it runs:** in django-q's `qcluster` (installed with the add-on),
+  as rdmo-plugins-llm-views runs its calls; `qcluster` is required. An
   instance that runs llm-views already needs nothing new. A run may take
   up to `timeout` seconds (default 3600); django-q hands a task out again
   after `Q_CLUSTER['retry']` seconds, so a run that is still alive is
   not started twice, and a run whose worker died (a restart) goes on
-  from its recording. Where `qcluster` cannot run, `'runner': 'thread'`
-  runs it in a thread of the web process; such a run has to be
-  continued by hand after a restart.
+  from its recording.
 - **One run per user** at a time (queued or running). The number of
   parallel runs of the site is django-q's `workers`; further runs wait in
   its queue, and the user sees their place in it.
@@ -177,7 +175,6 @@ the import in `PROJECT_IMPORTS_LIST`.
 ```python
 MARDMO_LLM = {
     # … endpoint and models as above
-    'runner': 'django-q',   # or 'thread'
     'timeout': 3600,
     'max_size': 20 * 2 ** 20,   # the largest PDF, in bytes
     'charged': True,        # False: the prices of a free endpoint, shown as "estimated, not charged"

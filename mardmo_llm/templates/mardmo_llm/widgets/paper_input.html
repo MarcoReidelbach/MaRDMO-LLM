@@ -2,7 +2,7 @@
 {# The file field with a button of the page's language: the browser's own button speaks the browser's language #}
 <div class="mardmo-llm-file">
     <input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
-    <label for="{{ widget.attrs.id }}" class="btn btn-default">{% translate 'Choose a PDF' %}</label>
+    <label for="{{ widget.attrs.id }}" class="btn">{% translate 'Choose a PDF' %}</label>
     <span class="mardmo-llm-file__name text-muted">{% translate 'No file chosen' %}</span>
 </div>
 <style>

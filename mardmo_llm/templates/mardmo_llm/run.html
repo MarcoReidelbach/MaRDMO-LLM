@@ -97,6 +97,6 @@
     {% endif %}
     <button type="submit" name="action" value="discard" class="btn">{% translate 'Discard' %}</button>
 {% endif %}
-{% if project %}<a href="{% url 'project' project.id %}" class="btn btn-default">{% translate 'Back to the project' %}</a>{% endif %}
+{% if project %}<a href="{% url 'project' project.id %}" class="btn">{% translate 'Back to the project' %}</a>{% endif %}
 </form>
 {% endblock %}

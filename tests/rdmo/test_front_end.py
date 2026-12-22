@@ -160,7 +160,7 @@ def test_the_page_of_a_done_run_hands_the_result_to_marmdos_import(client, ada, 
     with_white(run)
     text = client.get(page(run)).content.decode()
     assert 'Show summary' in text and '<table' not in text           # what it holds: MaRDMO's summary
-    assert re.search(r'Show summary</button>\s*<button[^>]*>Discard</button>\s*<a [^>]*class="btn btn-default">'
+    assert re.search(r'Show summary</button>\s*<button[^>]*>Discard</button>\s*<a [^>]*class="btn">'
                      r'Back to the project</a>', text)                 # the buttons on one line
     assert 'the definition of r is not linked' in text
     # the counts one per line: items, statements and how they were found

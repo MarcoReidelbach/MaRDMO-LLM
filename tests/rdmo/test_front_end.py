@@ -91,6 +91,8 @@ def test_the_form_asks_for_the_paper_and_the_model(client, ada, make_project):
     # the button of the file field is the page's, not the browser's (which speaks the browser's language)
     assert 'class="mardmo-llm-file"' in text and 'Choose a PDF' in text and 'No file chosen' in text
     assert re.search(r'<button type="button" class="btn mardmo-llm-file__choose"[^>]*>Choose a PDF</button>', text)
+    # its label is for screen readers only (the button says it); no template comment leaks into the page
+    assert '.field-uploaded_file > .control-label { position: absolute;' in text and '{#' not in text
     # the notice that a language model reads the paper, in the yellow box, its last sentence in bold
     assert re.search(r'<div class="alert alert-warning">\s*The paper is read by a language model.*?'
                      r'A language model can make mistakes\.\s*'
@@ -145,6 +147,9 @@ def test_start_runs_the_paper_and_leads_to_its_page(client, ada, make_project):
     text = started(client, project).content.decode()
     assert 'We will send you an email' in text
     [run] = runs.every()
+    # one button, to the run's page; back to the project is RDMO's navigation bar
+    assert f'<a href="{page(run)}" class="btn btn-primary">Show the import</a>' in text
+    assert 'Back to the project' not in text and 'Back to project' in text
     assert run.status == runs.DONE and run.state['file_name'] == 'logistic.pdf'
     assert run.state['model'] == 'claude-opus-5-5'
     assert len(mail.outbox) == 1 and page(run) in mail.outbox[0].body
@@ -161,10 +166,9 @@ def test_the_page_of_a_done_run_hands_the_result_to_marmdos_import(client, ada, 
     with_white(run)
     text = client.get(page(run)).content.decode()
     assert 'Show summary' in text and '<table' not in text           # what it holds: MaRDMO's summary
-    # the buttons on one line, all real buttons (RDMO's .btn alone has no background: a link would be white)
-    assert re.search(r'Show summary</button>\s*<button[^>]*>Discard</button>\s*(\{#.*?#\}\s*)?'
-                     r'<button type="submit" form="mardmo-llm-back" class="btn">Back to the project</button>', text)
-    assert f'<form id="mardmo-llm-back" method="get" action="/projects/{project.id}/"></form>' in text
+    # no button back to the project: RDMO's navigation bar has "Back to project"
+    assert re.search(r'Show summary</button>\s*<button[^>]*>Discard</button>\s*</form>', text)
+    assert 'Back to the project' not in text and 'Back to project' in text
     assert 'the definition of r is not linked' in text
     # the counts one per line: items, statements and how they were found
     assert 'The paper documents:' in text

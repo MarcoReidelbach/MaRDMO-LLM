@@ -1,9 +1,9 @@
-'''The run's page: its state, cancel, continue, discard, and "Check and import" into MaRDMO's import.
+'''The run's page: its state, cancel, continue, discard, and "Show summary" (MaRDMO's import).
 
 A run belongs to the user who started it: nobody else sees it (a site
 manager neither, since the paper may not be theirs to read).  The page is
 reached from the email and from "Import values" → "Paper (PDF)" of the
-project.  "Check and import" hands the result to MaRDMO's import summary
+project.  "Show summary" hands the result to MaRDMO's import summary
 (``MaRDMO.documents.offer``) with the claims of the result as notes at their
 items, into the run's project or, if that one got answers in the meantime,
 into another empty project of the same catalog.
@@ -15,7 +15,6 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy
 
 from . import jobs, runs
 from .config import settings as load_settings
@@ -61,11 +60,14 @@ def _context(request, run, message=None):
         result = run.result()
         targets = _projects(request.user)
     claims = result['claims'] if result else []
+    items = result['document'].get('items', []) if result else []
+    portal = sum(1 for item in items if item['id'].startswith('mardi:'))
+    wikidata = sum(1 for item in items if item['id'].startswith('wikidata:'))
     return {
         'run': run, 'state': run.state, 'status': run.status, 'project': _project(run),
         'position': jobs.queue_position(run) if run.status == runs.QUEUED else None,
         'kept_until': run.kept_until,
-        'total': len(result['document'].get('items', [])) if result else 0,
+        'total': len(items), 'new': len(items) - portal - wikidata, 'from_portal': portal, 'from_wikidata': wikidata,
         'claims': len(claims), 'verified': sum(1 for claim in claims if claim.get('verified')),
         'not_found': sum(1 for claim in claims if claim.get('basis') == 'stated' and not claim.get('verified')),
         'inferred': sum(1 for claim in claims if claim.get('basis') == 'inferred'),
@@ -104,11 +106,6 @@ def run(request, project_id, run_id):
     return redirect(request.path)
 
 
-CHECK = gettext_lazy('Written by a language model, which can make mistakes: check the items carefully before you '
-                     'import them. Everything can still be changed in the interview.')
-'''The first hint of MaRDMO's import summary for a result (MaRDMO itself does not know who wrote a document).'''
-
-
 def _hand_over(request, run):
     '''MaRDMO's import summary of the run's result, for the chosen project.'''
     from MaRDMO.documents import offer
@@ -123,7 +120,7 @@ def _hand_over(request, run):
         return _page(request, run, _('Choose a project of the model catalog to import into.'))
     name = _('%(file)s (read by %(model)s)') % {'file': run.state.get('file_name') or 'paper.pdf',
                                                 'model': run.state['model']}
-    hints = [CHECK] + [_('Left open by the import of the paper: %(problem)s') % {'problem': problem}
-                       for problem in result['unresolved']]
+    hints = [_('Left open by the import of the paper: %(problem)s') % {'problem': problem}
+             for problem in result['unresolved']]
     run.update(handed_over=target.pk)           # from now on, answers in the project mean: imported
     return offer(request, target, result['document'], name, hints, notes=notes(result['claims']))

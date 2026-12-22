@@ -90,7 +90,10 @@ def test_the_form_asks_for_the_paper_and_the_model(client, ada, make_project):
     assert 'claude-sonnet-5-5' in text                     # two models: the user chooses
     # the button of the file field is the page's, not the browser's (which speaks the browser's language)
     assert 'class="mardmo-llm-file"' in text and 'Choose a PDF' in text and 'No file chosen' in text
-    assert 'A language model can make mistakes' in text
+    # the notice that a language model reads the paper, in the yellow box, its last sentence in bold
+    assert re.search(r'<div class="alert alert-warning">\s*The paper is read by a language model.*?'
+                     r'A language model can make mistakes\.\s*'
+                     r'<strong>Check the result before exporting it to the MaRDI Portal!</strong>', text, re.S)
 
 
 @pytest.mark.parametrize('case', ['catalog', 'answers'])
@@ -156,20 +159,24 @@ def test_the_page_of_a_done_run_hands_the_result_to_marmdos_import(client, ada, 
     [run] = runs.every()
     with_white(run)
     text = client.get(page(run)).content.decode()
-    assert 'Check and import' in text and '<table' not in text       # what it holds: MaRDMO's summary
+    assert 'Show summary' in text and '<table' not in text           # what it holds: MaRDMO's summary
+    assert re.search(r'Show summary</button>\s*<button[^>]*>Discard</button>\s*<a [^>]*class="btn btn-default">'
+                     r'Back to the project</a>', text)                 # the buttons on one line
     assert 'the definition of r is not linked' in text
     # the counts one per line: items, statements and how they were found
     assert 'The paper documents:' in text
-    assert re.search(r'<li>\d+ items?</li>', text) and re.search(r'<li>\d+ statements?\s*<ul>', text)
+    assert re.search(r'<li>21 items\s*<ul>\s*<li>15 new</li>\s*<li>5 from the MaRDI Portal</li>\s*'
+                     r'<li>1 from Wikidata</li>', text)
+    assert re.search(r'<li>\d+ statements?\s*<ul>', text)
     assert re.search(r"<li>\d+ found in the paper's text</li>", text.replace('&#x27;', "'"))
     response = client.post(page(run), {'action': 'import', 'project': project.id})
     # MaRDMO's import page shows the summary (and again after a change of the page's language)
     summary = reverse('project_update_import', kwargs={'pk': project.id, 'format': 'mardmo-document'})
     assert response.status_code == 302 and response.url == summary
     text = client.get(summary).content.decode()
-    # first the notice that a language model wrote it, then what the import left open
-    notice = text.index('Written by a language model, which can make mistakes')
-    assert notice < text.index('Left open by the import of the paper: m1: the definition of r is not linked')
+    # what the import left open (the notice about the language model is on the upload page only)
+    assert 'Left open by the import of the paper: m1: the definition of r is not linked' in text
+    assert 'language model' not in text
     assert reverse('project_update_import', kwargs={'pk': project.id, 'format': 'mardmo-document'}) in text
     assert client.session['mardmo_import']['project'] == project.id
     # the claims are shown at their items: the quote not found, the inferred properties; external ones not

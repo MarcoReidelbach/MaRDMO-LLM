@@ -54,7 +54,13 @@
 {% elif status == 'done' %}
     <p>{% translate 'The paper documents:' %}</p>
     <ul>
-        <li>{% blocktranslate count counter=total %}{{ counter }} item{% plural %}{{ counter }} items{% endblocktranslate %}</li>
+        <li>{% blocktranslate count counter=total %}{{ counter }} item{% plural %}{{ counter }} items{% endblocktranslate %}
+            <ul>
+                <li>{% blocktranslate count counter=new %}{{ counter }} new{% plural %}{{ counter }} new{% endblocktranslate %}</li>
+                {% if from_portal %}<li>{% blocktranslate count counter=from_portal %}{{ counter }} from the MaRDI Portal{% plural %}{{ counter }} from the MaRDI Portal{% endblocktranslate %}</li>{% endif %}
+                {% if from_wikidata %}<li>{% blocktranslate count counter=from_wikidata %}{{ counter }} from Wikidata{% plural %}{{ counter }} from Wikidata{% endblocktranslate %}</li>{% endif %}
+            </ul>
+        </li>
         <li>{% blocktranslate count counter=claims %}{{ counter }} statement{% plural %}{{ counter }} statements{% endblocktranslate %}
             <ul>
                 <li>{% blocktranslate count counter=verified %}{{ counter }} found in the paper's text{% plural %}{{ counter }} found in the paper's text{% endblocktranslate %}</li>
@@ -75,8 +81,7 @@
 
     {% if own_target %}
     <input type="hidden" name="project" value="{{ run.project_id }}" />
-    <p class="text-muted">{% translate "Check and import shows MaRDMO's summary of the document; nothing is written into the project before you import it there." %}</p>
-    <button type="submit" name="action" value="import" class="btn btn-primary">{% translate 'Check and import' %}</button>
+    <button type="submit" name="action" value="import" class="btn btn-primary">{% translate 'Show summary' %}</button>
     {% elif targets %}
     <p>{% translate 'The project has answers now. Import the result into another empty project of the model catalog:' %}</p>
     <div class="form-group">
@@ -84,7 +89,7 @@
             {% for target in targets %}<option value="{{ target.pk }}">{{ target.title }}</option>{% endfor %}
         </select>
     </div>
-    <button type="submit" name="action" value="import" class="btn btn-primary">{% translate 'Check and import' %}</button>
+    <button type="submit" name="action" value="import" class="btn btn-primary">{% translate 'Show summary' %}</button>
     {% else %}
     <p>{% translate 'The project has answers now, and you have no other empty project of the model catalog. Create one to import the result into it.' %}</p>
     <p><a href="{% url 'project_create' %}" target="_blank" rel="noopener">{% translate 'Create a project' %}</a>
@@ -92,9 +97,6 @@
     {% endif %}
     <button type="submit" name="action" value="discard" class="btn">{% translate 'Discard' %}</button>
 {% endif %}
+{% if project %}<a href="{% url 'project' project.id %}" class="btn btn-default">{% translate 'Back to the project' %}</a>{% endif %}
 </form>
-
-{% if project %}
-<p><a href="{% url 'project' project.id %}">{% translate 'Back to the project' %}</a></p>
-{% endif %}
 {% endblock %}

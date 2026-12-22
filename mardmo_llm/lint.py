@@ -148,6 +148,16 @@ def _definitions(items):
                    'is the defining formula of that quantity (guide, section 3), not a formulation.')
 
 
+def _plain_contains(items):
+    for item in items:
+        for block, key in (('model-to-formulation', 'MM2MF'), ('task-to-formulation', 'T2MF')):
+            for number, row in enumerate(_rows(item, block), 1):
+                if row.get(key) == 'contains':
+                    yield (f'Question: {_where(item, block, number)}: the formula is linked with plain contains. Give '
+                           'the role it has (governing equation, a condition, analytical solution, ...); keep plain '
+                           'contains only where no role fits (guide, section 6).')
+
+
 def _solution_and_equation(items):
     solved = {}
     for item in items:
@@ -197,4 +207,5 @@ def _inherited_conditions(items):
 def questions(document):
     '''What may be a mistake, as questions for one repair round.'''
     items = [item for item in document.get('items') or [] if _own(item)]
-    return [*_definitions(items), *_solution_and_equation(items), *_inherited_conditions(items)]
+    return [*_definitions(items), *_plain_contains(items), *_solution_and_equation(items),
+            *_inherited_conditions(items)]

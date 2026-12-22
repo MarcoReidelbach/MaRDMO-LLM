@@ -90,6 +90,12 @@ def test_definitions_with_and_without_equiv_are_questions():
         'Question: item f1 (Mathematical Formulation): its formula is']
 
 
+def test_plain_contains_is_a_question():
+    document = doc(model('m1', links=[('f1', 'contains'), ('f2', 'contains-governing-equation')]))
+    assert [question.split(':')[1] for question in lint.questions(document)] == [
+        ' item m1 (Mathematical Model, model-to-formulation #1)']
+
+
 def test_a_task_with_an_equation_and_its_own_solution_is_a_question():
     document = doc(model('m1', [('f1', 'contains-governing-equation'), ('f2', 'contains-analytical-solution')]),
                    {'id': 't1', 'section': 'Task', 'answers': {'Name': 't1'}, 'blocks': {'task-to-formulation': [

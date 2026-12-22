@@ -291,7 +291,8 @@ error, a missing one is not. An item is never related to itself.
   `contains-constraint-condition`, `contains-coupling-condition`,
   `contains-final-condition`, `contains-analytical-solution`,
   `contains-computational-domain`, and for a model `assumes` (an assumption
-  it rests on, section 1; never a chosen function form). Do not use
+  it rests on, section 1; never a chosen function form). Plain `contains`
+  only for a formula that has none of these roles. Do not use
   `contains-definition`: a definition belongs to its quantity (section 3).
 - A formula is linked to a model or task once, in one role. The main
   equations are linked with `contains-governing-equation`. Where the paper

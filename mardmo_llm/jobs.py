@@ -6,11 +6,19 @@ task: it runs the pipeline with a :class:`~mardmo_llm.backends.ResumingBackend`,
 so a run that was interrupted (a restart, a failed attempt) continues
 from its recording and only sends what is still missing.
 
+At most :func:`slots` runs go to django-q at the same time (one worker
+less than it has, so that rdmo-plugins-llm-views, which shares the
+workers, is not blocked for the 10 to 20 minutes of a paper); the others
+wait in the add-on's own queue, and :func:`dispatch` hands the oldest on
+when a run ends.
+
 A run whose project is deleted (on any site of a multisite instance, where
 the add-on may not run: so it is asked, not told) stops before its next
-request; the user gets a short email, and the run's folder is deleted.
-:func:`clean_up`, a django-q schedule of the site, does the same for runs
-that are not running, and deletes results after their 7 days.
+request, and its folder is deleted.  The folder of a run whose result was
+imported is deleted at once (MaRDMO's signal ``document_imported``).
+:func:`clean_up`, a nightly django-q schedule that the site's admin
+creates with ``manage.py mardmo_llm_schedule``, deletes the runs of
+deleted projects that are not running, and results after their 7 days.
 
 django-q hands a task out again when it was not finished within
 ``Q_CLUSTER['retry']`` seconds.  :func:`execute` therefore does nothing for
@@ -23,6 +31,7 @@ import logging
 import os
 import tempfile
 import threading
+from datetime import timedelta
 from importlib import resources
 from pathlib import Path
 
@@ -76,9 +85,36 @@ def workers():
     return int(configured or os.cpu_count() or 1)
 
 
+def slots():
+    '''How many runs go to django-q at the same time: ``MARDMO_LLM['parallel']``, else one worker less (at least 1).'''
+    configured = load_settings().parallel
+    return max(1, int(configured) if configured else workers() - 1)
+
+
 def queue_position(run):
-    '''0 if *run* is worked on (or a worker is free), else its number in the queue.'''
-    return runs.queue_position(run, workers())
+    '''0 if *run* is worked on (or a place is free), else its number in the queue.'''
+    return runs.queue_position(run, slots())
+
+
+def dispatch():
+    '''Hand the oldest waiting runs to django-q while fewer than :func:`slots` are running or handed on.
+
+    Called when a run is started, continued or ends, and by :func:`clean_up`.
+    The storage is read again for every run handed on: in django-q's sync
+    mode (tests) the run is done before the next one is chosen.
+    '''
+    config, limit = load_settings(), slots()
+    while True:
+        every = runs.every()
+        busy = sum(1 for run in every if run.status in (runs.RUNNING, runs.CANCELLING)
+                   or (run.status == runs.QUEUED and run.state.get('dispatched')))
+        waiting = sorted((run for run in every if run.status == runs.QUEUED and not run.state.get('dispatched')),
+                         key=lambda run: run.state['created'])
+        if busy >= limit or not waiting:
+            return
+        run = waiting[0]
+        run.update(dispatched=True)
+        _enqueue(run, config)
 
 
 # start, continue, cancel (the web process)
@@ -95,7 +131,9 @@ def start(project_id, project_title, user, pdf, catalog, model=None, effort=None
     if runs.active_run(user.pk) is not None:
         raise StartError(_('You have a paper in progress already. Start the next one when it is done.'))
     run = runs.create(project_id, project_title, user.pk, pdf, catalog, model, effort, language, file_name)
-    _enqueue(run, config)
+    dispatch()
+    if run.exists('state.json'):                # gone if its project was deleted while it ran (django-q in sync)
+        run.reload()
     return run
 
 
@@ -106,8 +144,10 @@ def continue_run(run):
     other = runs.active_run(run.user_id)
     if other is not None and other.id != run.id:
         raise StartError(_('You have a paper in progress already. Continue this one when it is done.'))
-    run.update(status=runs.QUEUED, error=None)
-    _enqueue(run, load_settings())
+    run.update(status=runs.QUEUED, error=None, dispatched=False)
+    dispatch()
+    if run.exists('state.json'):                # gone if its project was deleted while it ran (django-q in sync)
+        run.reload()
     return run
 
 
@@ -122,6 +162,9 @@ def cancel(run):
     '''Ask a queued or running run to stop; it ends as cancelled with its next request (or when it starts).'''
     if run.state['status'] in runs.ENDED:
         return False
+    if run.state['status'] == runs.QUEUED and not run.state.get('dispatched'):
+        _cancelled(run)                         # waiting in the add-on's queue: no worker will ask
+        return True
     run.request_cancel()
     return True
 
@@ -190,7 +233,17 @@ class _Watched:
 
 
 def execute(project_id, run_id):
-    '''Run (or continue) the run; the task of django-q. Returns the status it ends with.'''
+    '''Run (or continue) the run; the task of django-q. Returns the status it ends with.
+
+    Whatever the end, the next waiting run is handed on (:func:`dispatch`).
+    '''
+    try:
+        return _execute(project_id, run_id)
+    finally:
+        dispatch()
+
+
+def _execute(project_id, run_id):
     run = runs.get(project_id, run_id)
     if run is None:
         return None
@@ -236,20 +289,17 @@ def execute(project_id, run_id):
 
 
 def _project_deleted(run):
-    '''The run's project is gone: a short email (unless nothing is lost), then the run's folder is deleted.'''
-    handed_over = run.state.get('handed_over')
-    imported_elsewhere = handed_over and handed_over != run.project_id and project_exists(handed_over)
-    if run.state['status'] != runs.CANCELLED and not imported_elsewhere:
-        notify.project_deleted(run)
+    '''The run's project is gone: so is the run's folder (paper, recording, result).'''
     run.remove()
     return DELETED
 
 
 def clean_up():
-    '''The schedule's task: runs of deleted projects (not running now) and results older than their 7 days.
+    '''The nightly task: runs of deleted projects (not running now) and results older than their 7 days.
 
     A running run of a deleted project is left to its worker, which stops it
-    before its next request; a queued one stops when it starts.  Returns
+    before its next request; a queued one stops when it starts.  Then the
+    waiting runs are handed on, should a worker have died.  Returns
     ``{'deleted': n, 'expired': n}``.
     '''
     every = runs.every()
@@ -263,29 +313,58 @@ def clean_up():
         elif run.state['status'] in runs.ENDED and run.finished and run.finished + runs.KEEP < now:
             run.remove()
             expired += 1
+    dispatch()
     return {'deleted': deleted, 'expired': expired}
+
+
+def imported(sender, project, source, **kwargs):
+    '''MaRDMO's signal ``document_imported``: the run whose result it was is not needed any more.'''
+    if not source or not source.startswith(SOURCE):
+        return
+    project_id, __, run_id = source[len(SOURCE):].partition('/')
+    run = runs.get(project_id, run_id)
+    if run is not None:
+        run.remove()
+
+
+SOURCE = 'mardmo_llm:'
+'''The tag of a run's result given to MaRDMO's ``offer``: ``mardmo_llm:<project id>/<run id>``.'''
+
+
+def source(run):
+    return f'{SOURCE}{run.project_id}/{run.id}'
 
 
 SCHEDULE = 'mardmo_llm clean up'
 '''The name of the schedule of :func:`clean_up` in django-q.'''
 
 
-def schedule_clean_up(**kwargs):
-    '''Create (or update) the schedule of :func:`clean_up`, every 5 minutes, for this site's cluster only.
+AT = 3
+'''The hour (server time) of the nightly :func:`clean_up`; an admin may move it in Django's admin.'''
 
-    Connected to ``post_migrate``.  On a multisite instance the sites share
-    django-q's tables: the schedule names this site's ``Q_CLUSTER['name']``,
-    so only this site's qcluster (which has the add-on) runs it.
+
+def schedule_clean_up():
+    '''Create (or update) the nightly schedule of :func:`clean_up`, for this site's cluster only.
+
+    Run by the admin with ``manage.py mardmo_llm_schedule`` (nothing creates
+    it by itself).  On a multisite instance the sites share django-q's
+    tables: the schedule names this site's ``Q_CLUSTER['name']``, so only
+    this site's qcluster (which has the add-on) runs it.  A next run time
+    an admin set is kept.
     '''
-    from django.conf import settings
     from django_q.conf import Conf
     from django_q.models import Schedule
-    if 'django_q' not in settings.INSTALLED_APPS:
-        return None
-    schedule, __ = Schedule.objects.update_or_create(name=SCHEDULE, defaults={
-        'func': 'mardmo_llm.jobs.clean_up', 'schedule_type': Schedule.MINUTES, 'minutes': 5, 'repeats': -1,
+    now = timezone.localtime()
+    tonight = now.replace(hour=AT, minute=0, second=0, microsecond=0)
+    if tonight <= now:
+        tonight += timedelta(days=1)
+    schedule, created = Schedule.objects.update_or_create(name=SCHEDULE, defaults={
+        'func': 'mardmo_llm.jobs.clean_up', 'schedule_type': Schedule.DAILY, 'repeats': -1,
         'cluster': Conf.CLUSTER_NAME})
-    return schedule
+    if created:
+        schedule.next_run = tonight
+        schedule.save(update_fields=['next_run'])
+    return schedule, created
 
 
 def _cancelled(run):

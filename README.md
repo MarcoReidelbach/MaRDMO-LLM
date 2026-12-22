@@ -116,7 +116,7 @@ to the provider, and starts the run. The run is a job: it takes 10–20
 minutes, nobody waits for it, and the user gets an email with a link
 when it is done or failed. The run's page (from the email, or again from
 "Import values" → "Paper (PDF)") shows its state, offers cancel,
-continue and discard, and, when it is done, **"Check and import"**: the
+continue and discard, and, when it is done, **"Show summary"**: the
 result goes to MaRDMO's import summary (`MaRDMO.documents.offer`), with
 its checks, its job and its page of unfilled items. The summary shows the
 items and how they connect (list and graph), and the run's claims as
@@ -142,10 +142,17 @@ PROJECT_IMPORTS_LIST += ['mardmo-llm-paper']
 MaRDMO's JSON import must be enabled too (`mardmo-document` in
 `PROJECT_IMPORTS` and `PROJECT_IMPORTS_LIST`), since the result is
 imported through it. `qcluster` runs as a service (`manage.py qcluster`)
-with the same environment as the web server (the API key).
+with the same environment as the web server (the API key). Once, when
+installing, the admin creates the nightly clean-up:
+
+```bash
+python manage.py mardmo_llm_schedule
+```
+
 `manage.py check` reports what a site misses: django-q (an error), the key,
 `retry` against `timeout`, `pdftoppm` for `transcribe: 'pages'`, the URLs,
-the import in `PROJECT_IMPORTS_LIST`.
+the import in `PROJECT_IMPORTS_LIST`; `manage.py check --database default`
+also the missing schedule.
 
 - **Where it runs:** in django-q's `qcluster` (installed with the add-on),
   as rdmo-plugins-llm-views runs its calls; `qcluster` is required. An
@@ -154,27 +161,34 @@ the import in `PROJECT_IMPORTS_LIST`.
   after `Q_CLUSTER['retry']` seconds, so a run that is still alive is
   not started twice, and a run whose worker died (a restart) goes on
   from its recording.
-- **One run per user** at a time (queued or running). The number of
-  parallel runs of the site is django-q's `workers`; further runs wait in
-  its queue, and the user sees their place in it.
+- **One run per user** at a time (queued or running). At most `parallel`
+  runs of the site run at the same time (default: one less than django-q's
+  `workers`, at least 1), so that a worker stays free for llm-views, which
+  shares them; further runs wait in the add-on's own queue, and the user
+  sees their place in it.
 - **Files:** each run is a folder in Django's default storage
   (`MEDIA_ROOT`), `mardmo_llm/projects/<project id>/<run id>/`: the PDF,
   the state, the recording of the answers so far (to continue without
   paying again) and the result. The recording and the PDF are deleted when
-  the run is done or cancelled; the result is kept for 7 days. No tables.
-- **Clean-up:** a django-q schedule, `mardmo_llm clean up` (created by
-  `manage.py migrate`), runs every 5 minutes. It deletes results and
-  ended runs 7 days after they finished, and the runs of deleted projects.
-  A running run of a deleted project stops before its next request. The
-  user gets a short email ("stopped because its project was deleted", or
-  for a done run "its result was deleted"), unless the run was cancelled
-  or its result went into another project. It works the same when the
-  project is deleted on another site of a multisite instance, where the
-  add-on may not run: the add-on asks whether the project still exists.
+  the run is done or cancelled; the whole folder when MaRDMO imported the
+  result (its signal `document_imported`). No tables.
+- **Clean-up:** the django-q schedule `mardmo_llm clean up` (of
+  `manage.py mardmo_llm_schedule`, nothing creates it by itself) runs
+  every night at 3:00 server time (an admin can move it under "Scheduled
+  tasks" in Django's admin). It deletes results and ended runs 7 days
+  after they finished, and the runs of deleted projects that are not
+  running. A running or queued run of a deleted project stops before its
+  next request, at once. No email: an old link to the run says that its
+  project was deleted. It works the same when the project is deleted on
+  another site of a multisite instance, where the add-on may not run: the
+  add-on asks whether the project still exists.
 - **Multisite:** the sites share django-q's tables. Give this site's
   `Q_CLUSTER` a `name` of its own: the runs and the clean-up schedule go
   to that name, so the qcluster of another site (without the add-on) does
   not take them.
+- **Uninstalling:** delete the schedule `mardmo_llm clean up` ("Scheduled
+  tasks" in Django's admin), else the qcluster reports a missing function
+  every night, and the folder `mardmo_llm/` in `MEDIA_ROOT`.
 - **Email:** with RDMO's email settings; the link needs the add-on's URLs:
   `path('mardmo-llm/', include('mardmo_llm.urls'))` in `config/urls.py`.
   The run's page is only for the user who started it.
@@ -189,6 +203,7 @@ the import in `PROJECT_IMPORTS_LIST`.
 MARDMO_LLM = {
     # … endpoint and models as above
     'timeout': 3600,
+    'parallel': None,       # runs at the same time; None: Q_CLUSTER['workers'] - 1, at least 1
     'max_size': 20 * 2 ** 20,   # the largest PDF, in bytes
     'charged': True,        # False: the prices of a free endpoint, shown as "estimated, not charged"
 }
@@ -200,6 +215,29 @@ Q_CLUSTER = {               # shared with llm-views if it runs too
     'orm': 'default',
 }
 ```
+
+### Data and retention
+
+For the instance's privacy statement, what happens to a paper:
+
+- **Sent:** the paper's text and pages go to the endpoint of the settings
+  (the Claude API of Anthropic, or another endpoint such as an
+  institute's), with the questions of the pipeline. The upload page says
+  so, naming the provider, before the run starts; only a paper the user
+  may share with it should be imported.
+- **Sent as well:** searches of the MaRDI Portal and Wikidata for the
+  items the paper names (labels and identifiers, not the paper's text).
+- **Stored on the server:** the PDF and the answers so far while the run
+  runs (to continue it without paying again); then only the result (the
+  documentation and its claims). The result is deleted when it is
+  imported, or 7 days after the run ended, or with the run's project.
+- **Seen by:** only the user who started the run (not by site managers
+  or other members of the project) until the result is imported; then it
+  is part of the project like any other answers.
+- **Logs and emails:** the run's log names only its steps, the email
+  only the counts and the link; the user sees a failure's kind and first
+  line. The server log of a failure has its traceback, whose error may
+  quote a piece of the model's answer.
 
 ## Benchmark data
 

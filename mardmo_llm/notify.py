@@ -1,7 +1,5 @@
 '''The email at the end of a run: done or failed, with a link to the run's page; nothing from the paper.
 
-And a short one when the run's project was deleted (the run is deleted with it, so no link).
-
 Sent with RDMO's email settings (``EMAIL_*``, ``DEFAULT_FROM_EMAIL``), as its
 invitations, in the language the run was started in.  A user without an
 email address finds the run on the project's page.
@@ -37,11 +35,6 @@ def run_ended(run):
     if status not in (runs.DONE, runs.FAILED):
         return False
     return _send(run, status, {'link': link(run), 'kept_until': run.kept_until})
-
-
-def project_deleted(run):
-    '''Send the short email that *run* was stopped (or its result deleted) because its project was deleted.'''
-    return _send(run, 'deleted', {'done': run.state['status'] == runs.DONE})
 
 
 def _send(run, name, extra):

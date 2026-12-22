@@ -70,7 +70,7 @@ def run_page(run):
 def shown_run(project, user):
     '''The user's run to show for *project* in place of a new form: one in progress, or a result not yet imported.
 
-    A result handed to MaRDMO's import ("Check and import") whose project got
+    A result handed to MaRDMO's import ("Show summary") whose project got
     answers since was most likely imported; it stays on its page (from the
     email), but the project offers a new import.  A result never handed over
     is shown even if the project got answers (typed in meanwhile): its page

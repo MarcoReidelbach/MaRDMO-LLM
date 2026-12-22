@@ -1,0 +1,1 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with title=state.project_title %}Your paper for "{{ title }}" was not imported{% endblocktranslate %}{% endautoescape %}

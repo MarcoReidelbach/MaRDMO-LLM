@@ -138,9 +138,13 @@ class Run:
         return self.status in (QUEUED, RUNNING)
 
     @property
+    def finished(self):
+        return _time(self.state.get('finished'))
+
+    @property
     def kept_until(self):
-        finished = _time(self.state.get('finished'))
-        return finished + KEEP if finished and self.state['status'] == DONE else None
+        '''When the result of a done run is deleted (by :func:`mardmo_llm.jobs.clean_up`).'''
+        return self.finished + KEEP if self.finished and self.state['status'] == DONE else None
 
     # cancel
 

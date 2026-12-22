@@ -162,6 +162,19 @@ the import in `PROJECT_IMPORTS_LIST`.
   the state, the recording of the answers so far (to continue without
   paying again) and the result. The recording and the PDF are deleted when
   the run is done or cancelled; the result is kept for 7 days. No tables.
+- **Clean-up:** a django-q schedule, `mardmo_llm clean up` (created by
+  `manage.py migrate`), runs every 5 minutes. It deletes results and
+  ended runs 7 days after they finished, and the runs of deleted projects.
+  A running run of a deleted project stops before its next request. The
+  user gets a short email ("stopped because its project was deleted", or
+  for a done run "its result was deleted"), unless the run was cancelled
+  or its result went into another project. It works the same when the
+  project is deleted on another site of a multisite instance, where the
+  add-on may not run: the add-on asks whether the project still exists.
+- **Multisite:** the sites share django-q's tables. Give this site's
+  `Q_CLUSTER` a `name` of its own: the runs and the clean-up schedule go
+  to that name, so the qcluster of another site (without the add-on) does
+  not take them.
 - **Email:** with RDMO's email settings; the link needs the add-on's URLs:
   `path('mardmo-llm/', include('mardmo_llm.urls'))` in `config/urls.py`.
   The run's page is only for the user who started it.
@@ -180,7 +193,7 @@ MARDMO_LLM = {
     'charged': True,        # False: the prices of a free endpoint, shown as "estimated, not charged"
 }
 Q_CLUSTER = {               # shared with llm-views if it runs too
-    'name': 'rdmo',
+    'name': 'rdmo',         # multisite: a name of this site's own
     'workers': 4,
     'timeout': 300,         # llm-views' own calls; a run sets its own timeout
     'retry': 4000,          # larger than the longest task (MARDMO_LLM['timeout'])

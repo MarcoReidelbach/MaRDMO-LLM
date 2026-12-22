@@ -6,6 +6,12 @@ task: it runs the pipeline with a :class:`~mardmo_llm.backends.ResumingBackend`,
 so a run that was interrupted (a restart, a failed attempt) continues
 from its recording and only sends what is still missing.
 
+A run whose project is deleted (on any site of a multisite instance, where
+the add-on may not run: so it is asked, not told) stops before its next
+request; the user gets a short email, and the run's folder is deleted.
+:func:`clean_up`, a django-q schedule of the site, does the same for runs
+that are not running, and deletes results after their 7 days.
+
 django-q hands a task out again when it was not finished within
 ``Q_CLUSTER['retry']`` seconds.  :func:`execute` therefore does nothing for
 a run that is running elsewhere (a sign of life within
@@ -29,6 +35,10 @@ from .benchmark import as_example
 from .config import settings as load_settings
 
 logger = logging.getLogger(__name__)
+
+
+DELETED = 'deleted'
+'''What :func:`execute` returns for a run whose project was deleted (the run is gone).'''
 
 
 class StartError(ValueError):
@@ -147,11 +157,45 @@ class _Heartbeat:
         self.thread.join()
 
 
+def existing_projects(project_ids):
+    '''Those of *project_ids* whose project exists (all of them where RDMO's projects are not installed).'''
+    from django.apps import apps
+    ids = {int(project_id) for project_id in project_ids}
+    if not apps.is_installed('rdmo.projects'):
+        return ids                              # the add-on's own tests, without RDMO
+    from rdmo.projects.models import Project
+    return set(Project.objects.filter(pk__in=ids).values_list('pk', flat=True))
+
+
+def project_exists(project_id):
+    return bool(existing_projects([project_id]))
+
+
+class _Watched:
+    '''The run as store of ResumingBackend: a run is also stopped when its project was deleted.'''
+
+    def __init__(self, run):
+        self.run, self.deleted = run, False
+
+    def load(self):
+        return self.run.load()
+
+    def save(self, entries):
+        self.run.save(entries)
+
+    def cancelled(self):
+        if not project_exists(self.run.project_id):
+            self.deleted = True
+        return self.deleted or self.run.cancelled()
+
+
 def execute(project_id, run_id):
     '''Run (or continue) the run; the task of django-q. Returns the status it ends with.'''
     run = runs.get(project_id, run_id)
     if run is None:
         return None
+    if not project_exists(run.project_id):
+        return _project_deleted(run)
     if run.state['status'] in runs.ENDED and run.state['status'] != runs.FAILED:
         return run.state['status']
     if run.state['status'] == runs.RUNNING and not run.stale:
@@ -163,9 +207,9 @@ def execute(project_id, run_id):
     config = load_settings()
     run.update(status=runs.RUNNING, started=run.state['started'] or timezone.now().isoformat(),
                attempts=run.state['attempts'] + 1, error=None)
-    backend = None
+    backend, store = None, _Watched(run)
     try:
-        backend = ResumingBackend(make_backend(config), run)       # no key: the run fails with that reason
+        backend = ResumingBackend(make_backend(config), store)     # no key: the run fails with that reason
         # The language model is talked to in English, as the documentation is written in English,
         # whatever the language of the page the run was started on (that one is for its email)
         with _Heartbeat(run), _local_copy(run) as pdf, translation.override('en'):
@@ -173,7 +217,7 @@ def execute(project_id, run_id):
                                   effort=run.state['effort'], example=example(config),
                                   log=lambda text: logger.info('mardmo_llm %s: %s', run.id, text))
     except Cancelled:
-        return _cancelled(run)
+        return _project_deleted(run) if store.deleted else _cancelled(run)
     except Exception as error:                  # noqa: BLE001 (every failure ends the run as failed)
         logger.exception('mardmo_llm: run %r failed', run)
         run.update(status=runs.FAILED, error=_reason(error), replayed=backend.replayed if backend else 0,
@@ -189,6 +233,59 @@ def execute(project_id, run_id):
         'unresolved': len(result['unresolved']), 'cost': usage['cost'], 'seconds': result['seconds']})
     notify.run_ended(run)
     return runs.DONE
+
+
+def _project_deleted(run):
+    '''The run's project is gone: a short email (unless nothing is lost), then the run's folder is deleted.'''
+    handed_over = run.state.get('handed_over')
+    imported_elsewhere = handed_over and handed_over != run.project_id and project_exists(handed_over)
+    if run.state['status'] != runs.CANCELLED and not imported_elsewhere:
+        notify.project_deleted(run)
+    run.remove()
+    return DELETED
+
+
+def clean_up():
+    '''The schedule's task: runs of deleted projects (not running now) and results older than their 7 days.
+
+    A running run of a deleted project is left to its worker, which stops it
+    before its next request; a queued one stops when it starts.  Returns
+    ``{'deleted': n, 'expired': n}``.
+    '''
+    every = runs.every()
+    existing = existing_projects({run.project_id for run in every})
+    now, deleted, expired = timezone.now(), 0, 0
+    for run in every:
+        if run.project_id not in existing:
+            if run.status not in (runs.QUEUED, runs.RUNNING, runs.CANCELLING):
+                _project_deleted(run)
+                deleted += 1
+        elif run.state['status'] in runs.ENDED and run.finished and run.finished + runs.KEEP < now:
+            run.remove()
+            expired += 1
+    return {'deleted': deleted, 'expired': expired}
+
+
+SCHEDULE = 'mardmo_llm clean up'
+'''The name of the schedule of :func:`clean_up` in django-q.'''
+
+
+def schedule_clean_up(**kwargs):
+    '''Create (or update) the schedule of :func:`clean_up`, every 5 minutes, for this site's cluster only.
+
+    Connected to ``post_migrate``.  On a multisite instance the sites share
+    django-q's tables: the schedule names this site's ``Q_CLUSTER['name']``,
+    so only this site's qcluster (which has the add-on) runs it.
+    '''
+    from django.conf import settings
+    from django_q.conf import Conf
+    from django_q.models import Schedule
+    if 'django_q' not in settings.INSTALLED_APPS:
+        return None
+    schedule, __ = Schedule.objects.update_or_create(name=SCHEDULE, defaults={
+        'func': 'mardmo_llm.jobs.clean_up', 'schedule_type': Schedule.MINUTES, 'minutes': 5, 'repeats': -1,
+        'cluster': Conf.CLUSTER_NAME})
+    return schedule
 
 
 def _cancelled(run):

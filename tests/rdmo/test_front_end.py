@@ -90,6 +90,7 @@ def test_the_form_asks_for_the_paper_and_the_model(client, ada, make_project):
     assert 'claude-sonnet-5-5' in text                     # two models: the user chooses
     # the button of the file field is the page's, not the browser's (which speaks the browser's language)
     assert 'class="mardmo-llm-file"' in text and 'Choose a PDF' in text and 'No file chosen' in text
+    assert re.search(r'<button type="button" class="btn mardmo-llm-file__choose"[^>]*>Choose a PDF</button>', text)
     # the notice that a language model reads the paper, in the yellow box, its last sentence in bold
     assert re.search(r'<div class="alert alert-warning">\s*The paper is read by a language model.*?'
                      r'A language model can make mistakes\.\s*'
@@ -160,8 +161,10 @@ def test_the_page_of_a_done_run_hands_the_result_to_marmdos_import(client, ada, 
     with_white(run)
     text = client.get(page(run)).content.decode()
     assert 'Show summary' in text and '<table' not in text           # what it holds: MaRDMO's summary
-    assert re.search(r'Show summary</button>\s*<button[^>]*>Discard</button>\s*<a [^>]*class="btn">'
-                     r'Back to the project</a>', text)                 # the buttons on one line
+    # the buttons on one line, all real buttons (RDMO's .btn alone has no background: a link would be white)
+    assert re.search(r'Show summary</button>\s*<button[^>]*>Discard</button>\s*(\{#.*?#\}\s*)?'
+                     r'<button type="submit" form="mardmo-llm-back" class="btn">Back to the project</button>', text)
+    assert f'<form id="mardmo-llm-back" method="get" action="/projects/{project.id}/"></form>' in text
     assert 'the definition of r is not linked' in text
     # the counts one per line: items, statements and how they were found
     assert 'The paper documents:' in text

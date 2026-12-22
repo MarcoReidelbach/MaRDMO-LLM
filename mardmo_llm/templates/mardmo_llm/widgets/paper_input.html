@@ -1,20 +1,20 @@
 {% load i18n %}
-{# The file field with a button of the page's language: the browser's own button speaks the browser's language #}
+{# The file field with a button of the page's language: the browser's own button speaks the browser's language.
+   A real button, not a label: RDMO's .btn has no background of its own, buttons get the browser's grey. #}
 <div class="mardmo-llm-file">
-    <input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
-    <label for="{{ widget.attrs.id }}" class="btn">{% translate 'Choose a PDF' %}</label>
+    <input type="{{ widget.type }}" name="{{ widget.name }}" tabindex="-1"{% include "django/forms/widgets/attrs.html" %}>
+    <button type="button" class="btn mardmo-llm-file__choose" aria-controls="{{ widget.attrs.id }}">{% translate 'Choose a PDF' %}</button>
     <span class="mardmo-llm-file__name text-muted">{% translate 'No file chosen' %}</span>
 </div>
 <style>
 .mardmo-llm-file { display: flex; align-items: center; gap: 10px; position: relative; }
 .mardmo-llm-file input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
-.mardmo-llm-file input[type=file]:focus + label { outline: 2px solid #66afe9; outline-offset: 1px; }
-.mardmo-llm-file label { margin: 0; font-weight: normal; }
 </style>
 <script>
 document.querySelectorAll('.mardmo-llm-file input[type=file]').forEach(function (input) {
     var name = input.parentNode.querySelector('.mardmo-llm-file__name');
     var empty = name.textContent;
+    input.parentNode.querySelector('.mardmo-llm-file__choose').addEventListener('click', function () { input.click(); });
     input.addEventListener('change', function () {
         name.textContent = input.files.length ? input.files[0].name : empty;
     });

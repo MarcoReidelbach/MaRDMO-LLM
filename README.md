@@ -13,10 +13,10 @@ benchmark. The review page in the interview (step 5) comes later.
 | Pass | Does | Ends with |
 |---|---|---|
 | transcribe | the PDF to Markdown with page markers and LaTeX (kept by the paper's hash); for a model that cannot read PDFs, page by page from an image and the text layer of each page | the transcript |
-| inventory | the models, formulas, quantities, tasks, … of the paper, with evidence | `submit_inventory` |
+| inventory | the models, formulas, quantities, tasks, … of the paper, with evidence and a one-sentence decision per item (own model, other form, specialized model; which figure or table a task comes from), and what is no item (analysis, cited models) | `submit_inventory` |
 | match | searches the MaRDI Portal and Wikidata (MaRDMO's `search` and `item`; the paper by its DOI or arXiv ID) | `submit_matches` |
 | relate | the documentation in the exchange format, with the provenance of every claim, written in parts into a draft (`put_items`, `remove_items`) | `finish_document` |
-| check and repair | MaRDMO's checks, the JSON Schema, IDs no tool returned, claims without evidence go back (3 rounds); only the items that change are put again | `finish_document` |
+| check and repair | MaRDMO's checks, the JSON Schema, IDs no tool returned, claims without evidence and the guide's own checks (`lint.py`: contains-definition, assumes on a task, self-relations, duplicate formulas, symbols without quantity, "integer" without a quoted claim) go back (3 rounds); the guide's questions (definitions, plain contains, a task with an equation and its own solution, conditions a specialized model lacks) are asked once; only the items that change are put again | `finish_document` |
 
 - Every request after the transcription starts with the same tools,
   system prompt (role, [annotation guide](mardmo_llm/guide/annotation-guide.md),
@@ -192,9 +192,11 @@ also the missing schedule.
 - **Email:** with RDMO's email settings; the link needs the add-on's URLs:
   `path('mardmo-llm/', include('mardmo_llm.urls'))` in `config/urls.py`.
   The run's page is only for the user who started it.
-- **Worked example:** the model sees the documentation of white_2006 as
-  example (`'example': 'builtin'`, the one the guide was measured with);
-  `example` can also be a path to another documentation, or `None`.
+- **Worked example:** the model sees a constructed paper written as the guide
+  says ("Harvesting a logistic fish stock", `examples/harvested_fish_stock.json`;
+  `'example': 'builtin'`, the one the guide is measured with); `example` can
+  also be a path to another documentation, or `None`. The benchmark uses the
+  builtin example for every paper.
 - **Replay:** `'replay': '<recording>.json'` (of `--record`) answers every
   run from that recording, without key or costs: for demonstrations and
   the end-to-end test of an instance (it fits only the recorded paper).
@@ -243,7 +245,7 @@ For the instance's privacy statement, what happens to a paper:
 
 `benchmark/truth` holds the five documentations of MaRDMO's tests
 (`tests/data/projects`) in the exchange format. The PDFs are not in the
-repository. A paper's own documentation is never its worked example.
+repository. Since guide 0.5.0 no truth is a worked example (they follow guide 0.4).
 Two truths differ from MaRDMO's test data on purpose (guide 0.4): the LLM
 documents only the paper it reads, so the cited publications of
 tsoularis_2001 and chowdhury_2020 are left out, and their models are linked

@@ -32,7 +32,6 @@ import os
 import tempfile
 import threading
 from datetime import timedelta
-from importlib import resources
 from pathlib import Path
 
 from django.utils import timezone, translation
@@ -40,7 +39,7 @@ from django.utils.translation import gettext as _
 
 from . import notify, pipeline, runs
 from .backends import AnthropicBackend, Cancelled, ReplayBackend, ResumingBackend
-from .benchmark import as_example
+from .benchmark import as_example, builtin_example
 from .config import settings as load_settings
 
 logger = logging.getLogger(__name__)
@@ -72,10 +71,8 @@ def example(config):
     if config.example is None:
         return None
     if config.example == 'builtin':
-        text = resources.files('mardmo_llm').joinpath('examples/white_2006.json').read_text(encoding='utf-8')
-    else:
-        text = Path(config.example).read_text(encoding='utf-8')
-    return as_example(json.loads(text))
+        return builtin_example()
+    return as_example(json.loads(Path(config.example).read_text(encoding='utf-8')))
 
 
 def workers():

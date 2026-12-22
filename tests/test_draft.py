@@ -93,7 +93,9 @@ def test_an_empty_draft_is_sent_back():
         rounds=1, local={'put_items': draft.put, 'remove_items': draft.remove}, collect=lambda _: draft.result())
     assert backend.requests[1]['messages'][-1]['content'][0]['content'] == (
         "MaRDMO's checks found problems in the documentation. Correct the items concerned with put_items (each "
-        'item again whole; only the items that change) or remove_items, then call finish_document again:\n'
+        'item again whole; only the items that change) or remove_items, then call finish_document again. A line '
+        'that begins with "Question:" asks you to look again: change the item if the question shows a mistake, '
+        'otherwise leave it as it is; a question is asked only once.\n'
         '- The draft has no items: write the documentation with put_items first.')
     assert problems == [] and result['document']['items'] == [model()]
 

@@ -188,8 +188,9 @@ def test_the_pages_of_a_real_pdf(tmp_path):
 def test_a_call_that_breaks_its_schema_is_sent_back_and_nothing_runs():
     services = fakes.Services()
     toolbox = Toolbox(services, fakes.CATALOG)
-    bad = {'items': [{'ref': 'm1', 'section': 'Algorithm', 'name': 'x', 'description': 'y', 'evidence': []}]}
-    good = {'items': [{**bad['items'][0], 'section': 'Mathematical Model'}]}
+    bad = {'items': [{'ref': 'm1', 'section': 'Algorithm', 'name': 'x', 'description': 'y', 'decision': 'z',
+                      'evidence': []}], 'not_items': []}
+    good = {'items': [{**bad['items'][0], 'section': 'Mathematical Model'}], 'not_items': []}
     answers = [[fakes.tool_use(1, 'search', {'section': 'Quantity'}), fakes.tool_use(2, 'submit_inventory', bad)],
                [fakes.tool_use(3, 'submit_inventory', good)]]
     backend = ScriptedBackend(lambda request, number: fakes.response(*answers[number - 1]))
@@ -217,7 +218,8 @@ def test_put_items_leaves_the_items_to_the_draft_but_checks_the_claims():
 
 # A pass whose answer is cut off at max_tokens
 
-GOOD = {'items': [{'ref': 'm1', 'section': 'Mathematical Model', 'name': 'x', 'description': 'y', 'evidence': []}]}
+GOOD = {'items': [{'ref': 'm1', 'section': 'Mathematical Model', 'name': 'x', 'description': 'y', 'decision': 'z',
+                   'evidence': []}], 'not_items': []}
 
 
 def _inventory(backend, effort, log=None):

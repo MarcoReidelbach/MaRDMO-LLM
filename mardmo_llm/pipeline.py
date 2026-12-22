@@ -16,7 +16,7 @@ from pathlib import Path
 
 import jsonschema
 
-from . import pages, prompts
+from . import lint, pages, prompts
 from .backends import pdf_block
 from .config import settings as load_settings
 from .draft import Draft
@@ -113,7 +113,13 @@ def _portal_twins(duplicates, toolbox):
 
 
 def _document_problems(services, schema, toolbox, transcript):
-    '''The judge of the relate pass: what keeps a submitted documentation from being accepted.'''
+    '''The judge of the relate pass: what keeps a submitted documentation from being accepted.
+
+    MaRDMO's problems and the errors of :mod:`mardmo_llm.lint` come back until
+    they are corrected; each question of :mod:`mardmo_llm.lint` comes back once.
+    '''
+    asked = set()
+
     def judge(result):
         document, claims = result.get('document') or {}, result.get('claims') or []
         if not document.get('items'):
@@ -132,8 +138,11 @@ def _document_problems(services, schema, toolbox, transcript):
                 else 'the documentation'
             problems.append(f'{where}: {problem["message"]}')
         problems += _portal_twins(found.get('duplicates', []), toolbox)
+        problems += lint.errors(document, claims)
         __, claim_problems = check_claims(claims, transcript)
-        return problems + claim_problems
+        new = [question for question in lint.questions(document) if question not in asked]
+        asked.update(new)
+        return problems + claim_problems + new
     return judge
 
 

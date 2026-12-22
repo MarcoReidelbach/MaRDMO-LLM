@@ -196,7 +196,8 @@ also the missing schedule.
   says ("Harvesting a logistic fish stock", `examples/harvested_fish_stock.json`;
   `'example': 'builtin'`, the one the guide is measured with); `example` can
   also be a path to another documentation, or `None`. The benchmark uses the
-  builtin example for every paper.
+  builtin example for every paper, and so does `mardmo_llm_extract` unless
+  `--example` names a file (or `none`).
 - **Replay:** `'replay': '<recording>.json'` (of `--record`) answers every
   run from that recording, without key or costs: for demonstrations and
   the end-to-end test of an instance (it fits only the recorded paper).

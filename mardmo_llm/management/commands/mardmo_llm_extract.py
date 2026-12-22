@@ -16,6 +16,17 @@ from mardmo_llm.cli import add_backend_arguments, backend
 from mardmo_llm.loop import PassError
 
 
+def worked_example(value):
+    '''The worked example of ``--example``: builtin (the guide's own), none, or a documentation file.'''
+    from mardmo_llm.benchmark import as_example, builtin_example
+
+    if value == 'builtin':
+        return builtin_example()
+    if value in ('none', '', None):
+        return None
+    return as_example(json.loads(Path(value).read_text(encoding='utf-8')))
+
+
 class Command(BaseCommand):
     help = 'Import a paper (PDF) as a MaRDMO documentation with Claude.'
 
@@ -23,7 +34,9 @@ class Command(BaseCommand):
         parser.add_argument('pdf')
         parser.add_argument('--catalog', default='mardmo-model-catalog')
         add_backend_arguments(parser)
-        parser.add_argument('--example', metavar='JSON', help='a documentation to show as worked example')
+        parser.add_argument('--example', metavar='JSON', default='builtin',
+                            help='a documentation to show as worked example (default: builtin, the example of the '
+                                 'guide; none: no example)')
         parser.add_argument('--out', metavar='JSON', help='where the result goes (default: <pdf>.result.json)')
         parser.add_argument('--truth', metavar='JSON', help='score the result against this documentation')
         parser.add_argument('--neutral', metavar='DIR',
@@ -33,14 +46,12 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         from MaRDMO import services
 
-        from mardmo_llm.benchmark import as_example, scored
+        from mardmo_llm.benchmark import scored
 
         pdf = Path(options['pdf'])
         if not pdf.exists():
             raise CommandError(f'{pdf} does not exist')
-        example = None
-        if options['example']:
-            example = as_example(json.loads(Path(options['example']).read_text(encoding='utf-8')))
+        example = worked_example(options['example'])
         try:
             result = pipeline.run(pdf, options['catalog'], services, backend(options, pdf.stem),
                                   model=options['model'], effort=options['effort'], example=example,

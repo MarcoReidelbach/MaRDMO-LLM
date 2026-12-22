@@ -1,9 +1,9 @@
-'''Warnings of ``manage.py check`` for a site that runs the import of papers.'''
+'''Errors and warnings of ``manage.py check`` for a site that runs the import of papers.'''
 import os
 import shutil
 
 from django.conf import settings
-from django.core.checks import Warning, register
+from django.core.checks import Error, Warning, register
 from django.urls import NoReverseMatch, reverse
 
 from .config import settings as load_settings
@@ -24,19 +24,18 @@ def check_site(app_configs, **kwargs):
                              f'{config.base_url or "the Claude API"} is not set: runs fail.',
                              hint='Set it in the environment of the web server and of qcluster.',
                              id='mardmo_llm.W002'))
-    if config.runner == 'django-q':
-        cluster = getattr(settings, 'Q_CLUSTER', None)
-        if 'django_q' not in settings.INSTALLED_APPS or cluster is None:
-            found.append(Warning("MARDMO_LLM['runner'] is 'django-q', but django_q is not in INSTALLED_APPS or "
-                                 'Q_CLUSTER is not set.',
-                                 hint="pip install mardmo-llm[queue], or set MARDMO_LLM['runner'] = 'thread'.",
-                                 id='mardmo_llm.W003'))
-        elif not cluster.get('sync') and int(cluster.get('retry', 60)) <= config.timeout:
-            found.append(Warning(f"Q_CLUSTER['retry'] ({cluster.get('retry', 60)} s) is not larger than "
-                                 f"MARDMO_LLM['timeout'] ({config.timeout} s): django-q hands a run out again "
-                                 'while it runs (it is not run twice, but waits for nothing).',
-                                 hint=f"Set Q_CLUSTER['retry'] to more than {config.timeout}.",
-                                 id='mardmo_llm.W004'))
+    cluster = getattr(settings, 'Q_CLUSTER', None)
+    if 'django_q' not in settings.INSTALLED_APPS or cluster is None:
+        found.append(Error('django_q is not in INSTALLED_APPS or Q_CLUSTER is not set: papers are read in '
+                           "django-q's qcluster, and no run starts without it.",
+                           hint="Add 'django_q' to INSTALLED_APPS, set Q_CLUSTER and run manage.py qcluster.",
+                           id='mardmo_llm.E001'))
+    elif not cluster.get('sync') and int(cluster.get('retry', 60)) <= config.timeout:
+        found.append(Warning(f"Q_CLUSTER['retry'] ({cluster.get('retry', 60)} s) is not larger than "
+                             f"MARDMO_LLM['timeout'] ({config.timeout} s): django-q hands a run out again "
+                             'while it runs (it is not run twice, but waits for nothing).',
+                             hint=f"Set Q_CLUSTER['retry'] to more than {config.timeout}.",
+                             id='mardmo_llm.W004'))
     if config.transcribe == 'pages' and not shutil.which('pdftoppm'):
         found.append(Warning("MARDMO_LLM['transcribe'] is 'pages', but pdftoppm is not installed.",
                              hint='Install poppler (Debian: poppler-utils).', id='mardmo_llm.W005'))

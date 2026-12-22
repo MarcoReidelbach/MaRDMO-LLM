@@ -4,7 +4,6 @@ django-q runs in sync mode, Claude is scripted and MaRDMO's services are
 stand-ins: no RDMO, no key, no qcluster.
 '''
 import json
-import threading
 from datetime import timedelta
 from types import SimpleNamespace
 
@@ -194,8 +193,6 @@ def test_the_queue_position_counts_the_runs_ahead(user, django_user_model, setti
     assert jobs.queue_position(first) == 1 and jobs.queue_position(second) == 2      # one worker
     settings.Q_CLUSTER = {**settings.Q_CLUSTER, 'workers': 2}
     assert jobs.queue_position(first) == 0 and jobs.queue_position(second) == 1
-    settings.MARDMO_LLM = {'runner': 'thread'}
-    assert jobs.queue_position(second) == 0
     assert jobs.queue_position(running) == 0
 
 
@@ -235,13 +232,3 @@ def test_no_email_without_an_address(django_user_model, claude):
     assert start(nobody).status == runs.DONE
     assert mail.outbox == []
 
-
-@pytest.mark.django_db(transaction=True)
-def test_the_thread_runner_runs_in_the_web_process(user, claude, settings):
-    settings.MARDMO_LLM = {'runner': 'thread'}
-    run = jobs.start(1, 'Logistic growth', user, PDF, fakes.CATALOG)
-    for thread in threading.enumerate():
-        if thread.name == f'mardmo_llm {run.id}':
-            thread.join(timeout=30)
-    run.reload()
-    assert run.status == runs.DONE and len(mail.outbox) == 1

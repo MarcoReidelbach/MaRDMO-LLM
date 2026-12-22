@@ -175,9 +175,12 @@ model made of coupled submodels that the paper also uses on their own
 
   A condition on dimensional quantities is dimensional, also where it
   compares them with zero.
-- Counts (individuals, cells, cities) are dimensionless (table above). A
-  count may specialize the kind "integer", as the counts on the MaRDI Portal
-  do; so may a parameter the paper declares an integer (n ≥ 2, an index).
+- Counts (individuals, cells, cities) are dimensionless (table above). In
+  a differential equation a count takes real values: it is not related to
+  "integer" (nor to "real number"). Only a quantity the paper declares to
+  take whole-number values (the state of a stochastic or agent-based model,
+  an order n ≥ 2, an index) specializes "integer", with a stated claim that
+  quotes the declaration.
 
 ## 4. Quantities
 
@@ -274,7 +277,9 @@ error, a missing one is not. An item is never related to itself.
   quantity), **linearizes**, **discretizes**, **contains** (model and model):
   as section 1 says.
 - **contains** (formulation and formulation): an equation contains the law
-  or the fixed function form it uses (section 1).
+  or the fixed function form it uses (section 1), and a system the paper
+  writes as one block (a vector form, a numbered system) contains its single
+  equations.
 - The model that holds under an approximation also links its assumption
   with the role `assumes`.
 - Link every condition to every model (and task) it holds for. A
@@ -288,10 +293,13 @@ error, a missing one is not. An item is never related to itself.
   `contains-computational-domain`, and for a model `assumes` (an assumption
   it rests on, section 1; never a chosen function form). Do not use
   `contains-definition`: a definition belongs to its quantity (section 3).
-- A formula is linked to a model or task once, in one role. A system
-  written as one block and its single equations are never linked to the
-  same model or task together: link the block, or the single equations
-  where the model uses them on their own.
+- A formula is linked to a model or task once, in one role. The main
+  equations are linked with `contains-governing-equation`. Where the paper
+  writes the system as one block, the model links the block as governing
+  equation and not its single equations again; a model or task that uses
+  one single equation on its own links that equation. Where the paper only
+  lists the equations, there is no block: each equation is a governing
+  equation.
 
 ## 7. Publication
 

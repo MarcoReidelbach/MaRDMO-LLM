@@ -75,6 +75,14 @@ def test_symbols_are_required_and_need_a_quantity_also_given_as_bare_id():
         "item q2 (Quantity, element #2): the symbol 'p' has no quantity."]
 
 
+def test_integer_needs_a_stated_claim():
+    document = doc(quantity('q1', kinds=[lint.INTEGER]), quantity('q2', kinds=['mardi:Q1', lint.INTEGER]))
+    stated = [{'item': 'q2', 'key': 'quantity-to-quantity-kind #2', 'basis': 'stated',
+               'evidence': {'page': 1, 'locator': 'Section 2', 'quote': 'n is an integer'}, 'reason': None}]
+    assert [error.split(':')[0] for error in lint.errors(document, stated)] == [
+        'item q1 (Quantity, quantity-to-quantity-kind #1)']
+
+
 def test_definitions_with_and_without_equiv_are_questions():
     document = doc(quantity('q1', 'k = p q', symbols=(('k', 'q1'),)), formulation('f1', r'\sigma \equiv \mu + d'))
     assert [question[:60] for question in lint.questions(document)] == [

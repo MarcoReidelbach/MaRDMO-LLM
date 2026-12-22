@@ -16,7 +16,7 @@ benchmark. The review page in the interview (step 5) comes later.
 | inventory | the models, formulas, quantities, tasks, … of the paper, with evidence and a one-sentence decision per item (own model, other form, specialized model; which figure or table a task comes from), and what is no item (analysis, cited models) | `submit_inventory` |
 | match | searches the MaRDI Portal and Wikidata (MaRDMO's `search` and `item`; the paper by its DOI or arXiv ID) | `submit_matches` |
 | relate | the documentation in the exchange format, with the provenance of every claim, written in parts into a draft (`put_items`, `remove_items`) | `finish_document` |
-| check and repair | MaRDMO's checks, the JSON Schema, IDs no tool returned, claims without evidence and the guide's own checks (`lint.py`: contains-definition, assumes on a task, self-relations, duplicate formulas, symbols without quantity) go back (3 rounds); the guide's questions (definitions, a task with an equation and its own solution, conditions a specialized model lacks) are asked once; only the items that change are put again | `finish_document` |
+| check and repair | MaRDMO's checks, the JSON Schema, IDs no tool returned, claims without evidence and the guide's own checks (`lint.py`: contains-definition, assumes on a task, self-relations, duplicate formulas, symbols without quantity, "integer" without a quoted claim) go back (3 rounds); the guide's questions (definitions, a task with an equation and its own solution, conditions a specialized model lacks) are asked once; only the items that change are put again | `finish_document` |
 
 - Every request after the transcription starts with the same tools,
   system prompt (role, [annotation guide](mardmo_llm/guide/annotation-guide.md),

@@ -14,6 +14,7 @@ Wikidata carry only ``id`` and ``section`` and are not checked.
 import re
 
 MODEL, FORMULATION, QUANTITY, TASK = 'Mathematical Model', 'Mathematical Formulation', 'Quantity', 'Task'
+INTEGER = 'mardi:Q6673724'
 #: Roles between a model or task and a formulation that the guide does not use (sections 3 and 6), by block.
 FORBIDDEN_ROLES = {
     'model-to-formulation': {
@@ -113,10 +114,26 @@ def _symbols(items):
                 yield f'{_where(item, "element", number)}: the symbol {row.get("Element Symbol")!r} has no quantity.'
 
 
+def _integers(items, claims):
+    stated = {(claim.get('item'), claim.get('key')) for claim in claims
+              if claim.get('basis') == 'stated' and claim.get('evidence')}
+    for item in items:
+        if item.get('section') != QUANTITY:
+            continue
+        for number, row in enumerate(_rows(item, 'quantity-to-quantity-kind'), 1):
+            key = f'quantity-to-quantity-kind #{number}'
+            if INTEGER in _ids(row.get('QQKRelatant')) and (item.get('id'), key) not in stated:
+                yield (f'{_where(item, "quantity-to-quantity-kind", number)}: only a quantity the paper declares to '
+                       'take whole-number values is related to "integer", with a stated claim that quotes the '
+                       'declaration (guide, section 3). A count in a differential equation is not: remove the row, '
+                       'or give the quote.')
+
+
 def errors(document, claims=()):
-    '''What breaks a rule of the guide, as sentences for the repair round (*claims*: for checks that need them).'''
+    '''What breaks a rule of the guide, as sentences for the repair round (*claims*: for the integer check).'''
     items = [item for item in document.get('items') or [] if _own(item)]
-    return [*_forbidden_roles(items), *_self_relations(items), *_duplicate_formulas(items), *_symbols(items)]
+    return [*_forbidden_roles(items), *_self_relations(items), *_duplicate_formulas(items), *_symbols(items),
+            *_integers(items, claims)]
 
 
 def _definitions(items):

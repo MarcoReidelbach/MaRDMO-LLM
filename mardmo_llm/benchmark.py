@@ -13,6 +13,7 @@ content of a paper that its truth leaves out is set aside before scoring.
 import csv
 import json
 import re
+from importlib import resources
 from pathlib import Path
 
 from . import neutral
@@ -175,10 +176,11 @@ def as_example(document):
     return {**document, 'items': items}
 
 
-def example_for(paper, truth_dir):
-    '''The worked example for *paper*: the smallest other ground truth (never the paper's own).'''
-    others = [path for path in Path(truth_dir).glob('*.json') if path.stem != paper]
-    if not others:
-        return None
-    smallest = min(others, key=lambda path: path.stat().st_size)
-    return as_example(json.loads(smallest.read_text(encoding='utf-8')))
+#: The worked example of the guide: a constructed paper (guide 0.5.0), written as the model should write it.
+BUILTIN_EXAMPLE = 'examples/harvested_fish_stock.json'
+
+
+def builtin_example():
+    '''The worked example of the guide, as it is (it already has short refs and reused items written as the guide
+    says, so it does not go through :func:`as_example`).'''
+    return json.loads(resources.files('mardmo_llm').joinpath(BUILTIN_EXAMPLE).read_text(encoding='utf-8'))

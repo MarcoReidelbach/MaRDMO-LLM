@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from mardmo_llm import provenance
-from mardmo_llm.benchmark import COLUMNS, as_example, example_for, papers, rescore, row, run_benchmark, run_name
+from mardmo_llm import lint, provenance
+from mardmo_llm.benchmark import COLUMNS, as_example, builtin_example, papers, rescore, row, run_benchmark, run_name
 from mardmo_llm.config import PRICES
 from mardmo_llm.estimate import estimate, pdf_pages
 from mardmo_llm.tools import Toolbox, all_tools
@@ -161,15 +161,22 @@ def test_papers_need_a_pdf_and_a_truth(tmp_path):
     assert list(papers(tmp_path / 'pdf', tmp_path / 'truth')) == ['b']
 
 
-def test_the_example_is_another_paper_with_portal_items_as_ids(tmp_path):
+def test_a_documentation_as_example_shows_portal_items_as_ids():
     small = {'items': [{'id': 'mardi:Q1', 'section': 'Quantity', 'answers': {'Name': 'time'}},
                        {'id': 'user:1', 'section': 'Quantity', 'answers': {'Name': 'size'}}]}
-    (tmp_path / 'small.json').write_text(json.dumps(small))
-    (tmp_path / 'large.json').write_text(json.dumps({**small, 'padding': 'x' * 1000}))
-    assert example_for('small', tmp_path)['padding']
-    example = example_for('large', tmp_path)
-    assert example['items'] == [{'id': 'mardi:Q1', 'section': 'Quantity'}, {**small['items'][1], 'id': 'q1'}]
-    assert as_example(small)['items'][0] == {'id': 'mardi:Q1', 'section': 'Quantity'}
+    assert as_example(small)['items'] == [{'id': 'mardi:Q1', 'section': 'Quantity'}, {**small['items'][1], 'id': 'q1'}]
+
+
+def test_the_builtin_example_follows_the_guide():
+    example = builtin_example()
+    assert example['format'] == 'mardmo-documentation/1' and example['catalog'] == 'mardmo-model-catalog'
+    assert not any(str(item['id']).startswith('user:') for item in example['items'])
+    assert lint.errors(example) == [] and lint.questions(example) == []
+    roles = {row.get('MM2MF') or row.get('T2MF') for item in example['items'] for block in ('model-to-formulation',
+             'task-to-formulation') for row in (item.get('blocks') or {}).get(block, [])}
+    assert not roles & {'contains-definition', 'assumes'}
+    reused = [item for item in example['items'] if item['id'].startswith('mardi:') and 'answers' in item]
+    assert reused == []
 
 
 def test_the_benchmark_table(tmp_path):

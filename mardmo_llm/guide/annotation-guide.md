@@ -1,58 +1,111 @@
-# Annotation Guide for MaRDMO Documentations (version 0.4.3)
+# Annotation Guide for MaRDMO Documentations (version 0.5.0)
 
 This guide says how a paper becomes a MaRDMO documentation of mathematical
 models. It is written for the LLM import and for people who annotate by
-hand; both follow the same rules. Every recurring error of the benchmark
-becomes a rule here.
+hand; both follow the same rules.
 
 ## 1. What is documented (MathModDB)
 
 | Section | What it is |
 |---|---|
 | Research Field | The academic discipline the model belongs to (epidemiology, ecology, climatology). Never a method: "epidemiological modelling" is no field. |
-| Research Problem | The question the model is built to answer, independent of the model: the specific phenomenon of the paper ("spread of an invasive plant species"), rather than a broad concept ("ecology of invasions"). |
+| Research Problem | The question the model is built to answer, independent of the model: the specific phenomenon of the paper ("spread of an invasive plant species"), rather than a broad concept ("ecology of invasions"), a method or a test. |
 | Mathematical Model | A set of formulas, with their quantities, that describes a system; it is about one research problem. |
-| Mathematical Formulation | One formula (an equation, an inequality, a definition, a boundary or initial condition, a system written as one block). |
-| Quantity | A quantity or quantity kind of the formulas: what a symbol stands for (number of susceptible individuals, time, velocity). |
+| Mathematical Formulation | One formula of a model or task: an equation, an inequality, a boundary or initial condition, a system written as one block. |
+| Quantity | What a symbol stands for (number of susceptible individuals, time, velocity), with its defining formula where the paper defines it. |
 | Computational Task | What is computed with a model: a simulation, a parameter estimation, an optimisation, with its inputs and outputs. |
 | Publication | The paper you read, and only this paper. |
 
-Document the model, not its analysis. What the paper derives from the
-model to study it is no item of its own: equilibria (steady states,
-fixed points), the basic reproduction number and other thresholds,
-Jacobians, eigenvalues, stability and bifurcation conditions, sensitivity
-indices, inflection points, bounds and estimates of solutions, existence
-and uniqueness results. Such a result may be mentioned in the long
-description of the model (one sentence, e.g. "The drug-free equilibrium is
-stable for R₀ < 1."); its formulas and quantities are not documented.
-Analysing a model or proving something about it is no task either.
+### Not an item
+
+Document the model, not its analysis. What the paper derives from a model
+to study it is no item of its own, also where it has a number, a name or a
+figure:
+
+- equilibria (steady states, fixed points) and the conditions for them;
+- thresholds written with their formula (the basic reproduction number, a
+  critical value of a parameter);
+- Jacobians, eigenvalues, stability and bifurcation conditions, sensitivity
+  indices, inflection points;
+- bounds and estimates of solutions, existence and uniqueness results;
+- the limits of a solution for large times;
+- a change of variables that the paper uses only inside a proof;
+- a curve fitted to results of the analysis (a stability boundary as a
+  function of a parameter);
+- the value of a parameter computed from a formula.
+
+Such a result may be mentioned in the long description of the model (one
+sentence, e.g. "The disease-free equilibrium is stable for R₀ < 1."). A
+threshold that appears as a symbol in a documented formula (a condition
+R₀ > 1 of the model) is a quantity, without its defining formula.
+
+Document what the paper itself uses, derives or analyses, not what it only
+names or lists from the literature: a model that appears only as a citation
+or in an overview of other work is no item.
+
+### Which models
 
 Every model the paper writes down is documented, also an intermediate step
 between two others (a model with one parameter set to zero, between the
-general model and a limit of that special model). Document what the paper
-itself uses, derives or analyses, not what it only names or lists from the
-literature: a model that appears only as a citation or in an overview of
-other work is no item.
+general model and a limit of that special model).
 
-The items of a model are what is needed to state it:
+**One model, several forms.** Another form of the same equations is no
+model of its own: a nondimensionalized system, a rescaled time, a
+first-order form of a higher-order equation, the same system written in
+other variables. Where the paper computes with such a form, it is a
+formulation of the same model, in the same role as the original form
+(both are governing equations). A nondimensionalized formulation
+`nondimensionalizes` the original one, and each scaled variable is a
+quantity that `nondimensionalizes` the original quantity, with its defining
+formula (x̃ ≡ x/K). Other forms get no relation.
+
+**Chosen function forms.** A model may leave a function open (a harvest
+rate h(N), an incidence function g(S, I)) and the paper then chooses a form
+for it (h(N) = qEN):
+
+- If the paper fixes the form once and uses it throughout, there is one
+  model. A function symbol in its equations (f(x), κ(T)) is a quantity, and
+  the form is its defining formula (κ(T) ≡ κ_0 e^{−E/(RT)}, section 3).
+  Where the paper writes the form straight into the equations, there is no
+  function symbol and nothing more to document.
+- If the paper states or analyses the model with the open function (results
+  that hold for every h), the model with the open function is documented,
+  with h as a quantity without defining formula, and every chosen form
+  makes a specialized model. The chosen form is the
+  assumption of `specializes`; the specialized model's equations have the
+  form put in. Forms chosen together (two functions of one example) make
+  one specialized model whose assumption has both formulas.
+- A form chosen only for the simulations also makes a specialized model;
+  the simulation task belongs to it.
+- Only a function form makes a new model, never parameter values: several
+  simulations with other values are tasks of the same model.
+
+**Other relations between models.** A linearization or discretization that
+the paper solves is a model that `linearizes` or `discretizes` the original
+one; a linearization used only for a stability analysis is analysis. A
+model made of coupled submodels that the paper also uses on their own
+`contains` them.
+
+### The items of a model
 
 - its governing equations;
-- its initial and boundary conditions (a delay equation needs its history
-  on [−τ, 0], not only the value at 0);
-- the conditions the paper states for the model to hold (x > 0, positive
-  exponents): constraint conditions;
+- its initial and boundary conditions (the initial condition of a delay
+  equation is a function on the whole delay interval, not only a value);
+- the conditions the paper states for the model to hold: constraint
+  conditions (x > 0, "all parameters are positive", 0 ≤ p ≤ 1);
 - the analytical solution, where the paper gives one;
-- the definitions it chooses (section 3);
-- the quantities of all their symbols.
+- the quantities of all their symbols, with the defining formulas the paper
+  gives for them (section 3).
 
 ## 2. Search before creating
 
 - Search every item before you create it: by its name, by synonyms, by
   the name of the formula or law, by the long form of a name ("computational
   fluid dynamics" for "CFD").
-- Reuse an item only if its meaning is identical. Another notation of the
-  same formula is the same formula (the symbols map to the same
-  quantities); a different but related formula is a new item.
+- Reuse an item only if its meaning is identical (for quantities, see the
+  test in section 4). Another notation of the same formula is the same
+  formula (the symbols map to the same quantities); a different but related
+  formula is a new item.
 - Look at a candidate with the `item` tool before reusing it.
 - A reused item is written with its ID and section only: MaRDMO fills in
   its answers. It does so only for an item without any answer or block.
@@ -70,66 +123,96 @@ The items of a model are what is needed to state it:
 
 ## 3. Formulas
 
-- One defining formula per formulation, in LaTeX as the MaRDI Portal
-  shows it (texvc and KaTeX). MaRDMO checks every formula; a formula it
-  rejects comes back as a problem to correct.
+- Before you write a formula, check it against the text and the
+  neighbouring equations. Where the paper has a misprint (a missing factor,
+  a wrong index, a sign that contradicts the derivation), write the
+  corrected formula and say so in the long description ("Eq. (7) in the
+  paper lacks the factor K; corrected here."). Never copy a misprint
+  silently.
+- One formula per formulation, in LaTeX as the MaRDI Portal shows it
+  (texvc and KaTeX). MaRDMO checks every formula; a formula it rejects
+  comes back as a problem to correct.
 - A system of equations that the paper treats as one block is one
   formulation (`\begin{align} … \end{align}`). Its single equations are
   formulations of their own only if the paper uses one of them on its own
   (for example a specialized model that replaces one equation).
-- A conservation law with an inflow balance is one constraint formula; the
-  balancing quantity gets no defining formula of its own.
+- A conservation law (the total population stays constant) is one
+  constraint formula; the balancing quantity gets no defining formula of
+  its own.
 - Symbols: list every symbol of the formula once, with the quantity it
   stands for. One quantity per symbol. An indexed symbol (`x_i`, `k_{-1}`)
-  is a symbol of its own.
+  is a symbol of its own. A product of symbols stays a product: in ρgh
+  there are three symbols, and no quantity for the product.
 - A given value is a quantity, not a number in the formula: the initial
   condition is x(0) = x_0 with the quantity x_0, also where the paper then
   sets x_0 = 10.
-- Definitions:
-  - a formula that holds wherever the quantity is used is the defining
-    formula of the quantity, written with `\equiv` (a deviation from
-    a baseline y ≡ Y − Y_b, a temperature-dependent coefficient κ(T) as the
-    paper defines it);
-  - a form the model chooses for a function (a Holling type II
-    response f(x) = ax/(1 + bx)) is a formulation of the model with the role
-    `contains-definition`.
+- Definitions: a formula that only says what a quantity is (a deviation
+  y ≡ Y − Y_b, a combined rate σ ≡ μ + γ, a scaled variable x̃ ≡ x/K, a
+  density ρ ≡ m/V, the function a function symbol stands for where the
+  paper fixes it, κ(T) ≡ κ_0 e^{−E/(RT)}) is the defining formula of that
+  quantity: written with
+  `\equiv`, as the formula of the quantity, with its own symbols. It is not
+  linked to a model or task as a formulation; the model reaches it through
+  the symbol.
+- Where the paper leaves a function open and then chooses forms for it
+  (for examples or simulations), a chosen form is not the defining formula
+  of the function symbol: it is the assumption of a specialization
+  (section 1). A defining formula never carries more than the definition of
+  its quantity.
 - Properties (linear, deterministic, dynamic, …) are judged on the whole
   formula, not on a part of it. Set what is clear from the paper and the
   formula; a wrong property is an error, a missing one is not.
-- Counts (individuals, cities, the compartments of an ODE) are
-  dimensionless real numbers, and so are the conditions on them. A count is
-  never related to the quantity kind "integer"; its kind, if written, is
-  "real number". Only a parameter the paper itself declares an integer
-  (n ≥ 2 an integer, an index) is related to "integer".
+- Dimensions are judged per quantity:
+
+  | Dimensionless | Dimensional |
+  |---|---|
+  | counts (individuals, cells, firms) | concentrations, densities, masses |
+  | fractions and proportions, probabilities | money, capital, output, prices |
+  | scaled variables (x̃ ≡ x/K), named dimensionless numbers | lengths, times, temperatures |
+  | ratios of two quantities of the same kind | rates and rate constants (per time) |
+
+  A condition on dimensional quantities is dimensional, also where it
+  compares them with zero.
+- A count is not related to the quantity kind "integer"; only a parameter
+  the paper itself declares an integer (n ≥ 2 an integer, an index) is,
+  and then with a quote of that declaration.
 
 ## 4. Quantities
 
-- Reuse a quantity only if its meaning is identical. A specific quantity
-  is not its general kind: the thermal conductivity of a given rock is not
-  "thermal conductivity", a temperature-dependent coefficient is not the
-  constant of the same name, infected cells are not "number of infectious
-  individuals". Create the specific quantity.
-- The symbol of a formula stands for the specific quantity of the model,
-  never for its general kind: ε in the energy balance of the Earth is the
-  new quantity "emissivity of the Earth", which may specialize the kind
-  "emissivity"; it is not the kind itself. The same holds for albedo,
-  solar irradiance and every other general kind.
-- The same name is not the same meaning. Read the description of a
-  candidate: "reaction rate constant" is the rate constant of a chemical
-  reaction, not the birth, death or predation rate of a population model.
-  A candidate from another discipline than the paper's is not the same
-  quantity, and no kind of it either.
+- Ask: **would the formula hold for any other system?**
+  - Yes: a general law stated in general (Fick's law about "a
+    concentration", Newton's second law), time, physical and mathematical
+    constants, named dimensionless numbers. Then the symbol stands for the
+    general quantity or kind, which may be reused.
+  - No: the formula describes the system of the paper (the substrate in
+    this reactor, the prey of this ecosystem, the capital of this economy).
+    Then the symbol stands for the specific quantity of the model ("substrate
+    concentration in the chemostat"), never for its general kind.
+- Reuse a specific quantity only if its meaning is identical, also across
+  models of the same discipline (the susceptible individuals of any SIR-type
+  model). A candidate from another discipline is not the same quantity:
+  "reaction rate constant" is the rate constant of a chemical reaction, not
+  the birth or death rate of a population.
+- A specific quantity may specialize its kind (the substrate concentration
+  specializes "concentration"). Write this relation only where it is clear;
+  a missing one is not an error, a wrong one is.
 - Every parameter of the formulas is a quantity, also one that the paper
   combines into another: for k = pq/m, the quantities p, q and m are
   documented, and k gets its defining formula.
 - Independent random processes are separate quantities (two Wiener
   processes W_1 and W_2 that drive different equations).
+- A mathematical function (the beta function, the Dirac delta, the
+  exponential) is no quantity and no item.
 
 ## 5. Tasks
 
+- Go through every figure and table of the paper and ask what it shows: a
+  solution of a model computed, plotted or tabulated, or a fit of a model to
+  data. Each is a task (or part of one), also a fit shown only in a figure.
 - A task for every model whose solution the paper computes, plots or
   tabulates ("determine the concentration over time"), and for every fit of
-  a model to data (parameter estimation).
+  a model to data (parameter estimation). A simulation that uses a chosen
+  function form belongs to the specialized model of that form (section 1).
 - The formulas of a task: the equations it solves, their conditions, and
   the analytical solution it evaluates (`contains-analytical-solution`,
   the same formulation as in the model).
@@ -140,10 +223,11 @@ The items of a model are what is needed to state it:
   and its conditions.
 - The quantities of a task: inputs, parameters, constants, outputs (an
   estimated parameter is an output of the fit).
-- Evaluating or plotting a result of the analysis (section 1: a bound,
-  an equilibrium, a threshold as a function of a parameter) is no task,
-  also where the paper shows it in a figure. A task computes a solution of
-  a model or fits a model to data.
+- Not a task: evaluating or plotting a result of the analysis (a bound, an
+  equilibrium, a threshold as a function of a parameter), fitting a curve to
+  results of the analysis, computing a parameter value from a formula or
+  converting units. A task computes a solution of a model or fits a model to
+  data.
 - The time property refers to the task's own time variable: a fit to data
   measured at given times is time-discrete; solving or evaluating a model
   over an interval (a time evolution) is time-continuous.
@@ -155,19 +239,19 @@ formulations, a model and its research problem, a research problem and its
 field, the publication and every model, a task and its model.
 
 Relations between items of the same kind (model and model, formulation and
-formulation, quantity and quantity kind, task and task, problem and
+formulation, quantity and quantity or kind, task and task, problem and
 problem, field and field) are written only where the paper itself states
-them, for example where one of its models specializes another. Do not
+them or where a rule of this guide asks for them (sections 1 and 4). Do not
 search the portal for candidates of such relations. A wrong relation is an
-error, a missing one is not: when a kind fits only by its name, leave the
-relation out.
+error, a missing one is not. An item is never related to itself.
 
 - **specializes**: the special model is exactly a member of the general
   one: a parameter takes a value, a function a form, or a parameter goes
-  to a limit at which the formula simply evaluates (K_I → ∞ is 1/K_I = 0).
-  Every solution of the special model solves the general one. The
-  assumption names only what is fixed ("I(t) = D_1/τ", "β = 0"); a new
-  equation of the special model stays in the model.
+  to a limit at which the formula simply evaluates (a handling time
+  T_h → 0 turns ax/(1 + aT_h x) into ax). Every solution of the special model solves
+  the general one. The assumption names only what is fixed ("h(N) = qEN",
+  "β = 0"), not what both models already share; a new equation of the
+  special model stays in the model.
 - **approximates**: the formula or model holds only approximately. That is
   the case for a limit of a variable (small angle, low concentration,
   N ≪ K), for a limit of a parameter that needs a second parameter
@@ -177,17 +261,27 @@ relation out.
   always has an assumption.
 - Test: set the value or take the limit in the general formula. If this
   gives the special formula exactly, for all inputs, it is a
-  specialization; otherwise an approximation.
+  specialization; otherwise an approximation. A rescaling or
+  nondimensionalization is neither: it is another form of the same model
+  (section 1).
 - Every specialization or approximation has an assumption of its own;
-  several relations do not share one. The relation of two models and the
-  relation of their formulas under the same assumption use the same
-  assumption item.
-- Link every condition to every model (and task) it holds for. A condition
-  at the start time is an initial condition, not a constraint.
-- Formula roles in a model or task (as the schema lists them):
-  `contains-governing-equation`, `contains-initial-condition`,
-  `contains-boundary-condition`, `contains-constraint-condition`,
-  `contains-analytical-solution`, `contains-definition`, `assumes`, ….
+  several relations do not share one. One assumption may hold several
+  formulas. The relation of two models and the relation of their formulas
+  under the same assumption use the same assumption item.
+- **nondimensionalizes** (formulation and formulation, quantity and
+  quantity), **linearizes**, **discretizes**, **contains** (model and model):
+  as section 1 says.
+- Link every condition to every model (and task) it holds for. A
+  specialized model keeps the conditions of the general model that still
+  hold for it. A condition at the start time is an initial condition, not
+  a constraint.
+- Formula roles in a model or task: `contains-governing-equation`,
+  `contains-initial-condition`, `contains-boundary-condition`,
+  `contains-constraint-condition`, `contains-coupling-condition`,
+  `contains-final-condition`, `contains-analytical-solution`,
+  `contains-computational-domain`. Do not use `contains-definition` (a
+  definition belongs to its quantity, section 3) and do not use `assumes` as
+  a role (an assumption belongs to a relation).
 - A formula is linked to a model or task once, in one role. A system
   written as one block and its single equations are never linked to the
   same model or task together: link the block, or the single equations
@@ -199,13 +293,13 @@ relation out.
   `search` tool, section Publication, text `doi:…` or `arxiv:…` (the
   identifier the transcript gives; else its title, or a DOI that follows
   from another identifier of the paper, as the search confirms it). Use
-  the item the search returns: a
-  portal or Wikidata item, or a new publication (ID `new:doi:…`), which
-  MaRDMO fills in when it exports.
+  the item the search returns: a portal or Wikidata item, or a new
+  publication (ID `new:doi:…`), which MaRDMO fills in when it exports.
 - Link every model of the documentation from this paper:
   - **invents**: the models and tasks the paper introduces;
-  - **uses**: existing ones it applies as they are, also a model it takes
-    from a cited paper;
+  - **uses**: existing ones it applies as they are, also a model, law or
+    empirical correlation it takes from cited work (the Arrhenius law, a
+    standard model of the field);
   - **studies**: existing ones it examines (for example the stability of a
     known model);
   - **surveys**: a review that presents models of others;
@@ -220,8 +314,8 @@ relation out.
 - Description: one short line that tells the item apart from similar ones.
 - Long description: what the paper says about the item that the other
   answers cannot hold, including reinterpretations ("h stands for all
-  hormones") and corrected errors of the paper (with the correction made
-  explicit).
+  hormones"), results of the analysis in one sentence (section 1), and
+  corrected misprints (section 3).
 
 ## 9. Evidence
 

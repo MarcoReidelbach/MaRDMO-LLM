@@ -112,7 +112,8 @@ def submit_tools(document_schema):
         },
         _strict('remove_items', 'Removes items, with their claims, from the draft of the relate pass.',
                 {'ids': {'type': 'array', 'items': {'type': 'string'}}}),
-        _strict('submit_inventory', 'Ends the inventory pass: every item the paper documents, by section.', {
+        _strict('submit_inventory', 'Ends the inventory pass: every item the paper documents, by section, and '
+                'what the paper has that is no item.', {
             'items': {'type': 'array', 'items': {
                 'type': 'object',
                 'properties': {
@@ -120,9 +121,23 @@ def submit_tools(document_schema):
                     'section': {'type': 'string', 'enum': sections},
                     'name': {'type': 'string'},
                     'description': {'type': 'string'},
+                    'decision': {'type': 'string', 'description': 'One sentence why it is this item: for a model, '
+                                 'own model, other form of which model, or specialized model of which model '
+                                 'with which form; for a task, which figure or table.'},
                     'evidence': {'type': 'array', 'items': EVIDENCE},
                 },
-                'required': ['ref', 'section', 'name', 'description', 'evidence'],
+                'required': ['ref', 'section', 'name', 'description', 'decision', 'evidence'],
+                'additionalProperties': False,
+            }},
+            'not_items': {'type': 'array', 'description': 'What the paper has that is no item (guide, section 1).',
+                          'items': {
+                'type': 'object',
+                'properties': {
+                    'name': {'type': 'string'},
+                    'reason': {'type': 'string', 'enum': ['analysis', 'cited', 'other form']},
+                    'evidence': {'type': 'array', 'items': EVIDENCE},
+                },
+                'required': ['name', 'reason', 'evidence'],
                 'additionalProperties': False,
             }},
         }),

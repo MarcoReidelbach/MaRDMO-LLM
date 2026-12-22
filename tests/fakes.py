@@ -135,9 +135,11 @@ def claude(foreign_first=False, refuse=None, silent=None, user_ids=False):
         if name == 'inventory':
             return response(tool_use(1, 'submit_inventory', {'items': [
                 {'ref': 'm1', 'section': 'Mathematical Model', 'name': 'logistic growth model',
-                 'description': 'population model', 'evidence': [CLAIMS[0]['evidence']]},
-                {'ref': 'q1', 'section': 'Quantity', 'name': 'time', 'description': 'time', 'evidence': []},
-            ]}))
+                 'description': 'population model', 'decision': 'own model of the paper',
+                 'evidence': [CLAIMS[0]['evidence']]},
+                {'ref': 'q1', 'section': 'Quantity', 'name': 'time', 'description': 'time',
+                 'decision': 'symbol t of the model', 'evidence': []},
+            ], 'not_items': [{'name': 'equilibrium N = K', 'reason': 'analysis', 'evidence': []}]}))
         if name == 'match':
             if turn == 1:
                 return response(tool_use(2, 'search', {'section': 'Quantity', 'text': 'time'}))

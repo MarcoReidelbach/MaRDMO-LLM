@@ -12,7 +12,7 @@ import base64
 import json
 from importlib import resources
 
-GUIDE_VERSION = '0.4.3'
+GUIDE_VERSION = '0.5.0'
 
 ROLE = (
     'You document mathematical models from research papers in MaRDMO, the research data management '
@@ -47,10 +47,26 @@ TRANSCRIBE_PAGE = (
 
 PASSES = {
     'inventory': (
-        'Pass "inventory". List every item the paper documents, in the sections of the schema: its '
-        'models, formulas, quantities, tasks, research problems, research fields, and the paper itself '
-        'as a publication. Do not search yet. Give each item a short ref of your own (m1, f1, q1, …), '
-        'its name and description as the guide says, and evidence for it. End with submit_inventory.'
+        'Pass "inventory". List every item the paper documents, in the sections of the schema, as the '
+        'annotation guide says; section 1 of the guide says what is documented and what is not an item. '
+        'Do not search yet. Work in this order:\n'
+        '1. Models. Go through every system of formulas the paper writes down and decide what it is: a '
+        'model of its own; another form of a model you already listed (a nondimensionalized or rescaled '
+        'system, the same system in other variables), which is a formulation of that model; a '
+        'specialized model, with the function form or the value it fixes; a result of the analysis; or '
+        'a model the paper only cites. Results of the analysis and cited models are no items: list them '
+        'under not_items with the reason.\n'
+        '2. Figures and tables. Go through every figure and table and say what it shows: a solution of '
+        'which model computed, plotted or tabulated, or a fit of which model to data. Each of these is a '
+        'task or part of one. A figure of an analysis result is no task: list it under not_items.\n'
+        '3. The rest. For every model: its formulas (governing equations, initial and boundary '
+        'conditions, constraint conditions, also "all parameters are positive", the analytical '
+        'solution), the quantities of all symbols with the defining formulas the paper gives for them, '
+        'its research problem and field. Then the paper itself as the publication.\n'
+        'Give each item a short ref of your own (m1, f1, q1, …), its name and description as the guide '
+        'says, the decision (one sentence why it is this item: for a model, own model, other form of '
+        'which model, or specialized model of which model with which form; for a task, which figure or '
+        'table), and evidence for it. End with submit_inventory.'
     ),
     'match': (
         'Pass "match". For every item of the inventory below, search the MaRDI Portal and Wikidata '
@@ -67,8 +83,12 @@ PASSES = {
         'section only (MaRDMO fills in its answers; to add to it, whole, as the guide says), a new item with '
         'a ref of yours as its ID and all its answers; the symbols of each formula; the relations with '
         'their assumptions; the tasks with their formulas and quantities; the publication. For an '
-        'ambiguous item, choose the best candidate or create it new, and say why in a claim. Give the '
-        'provenance of every answer and block row as claims. End with finish_document.\n\n'
+        'ambiguous item, choose the best candidate or create it new, and say why in a claim. Follow the '
+        'guide for other forms of a model (formulations of the same model in the same role), chosen '
+        'function forms (a function symbol is a quantity with the fixed form as its defining formula; a '
+        'form chosen for an open function is the assumption of a specialized model) and definitions '
+        '(only as the defining formula of a quantity; never the roles contains-definition or assumes). '
+        'Give the provenance of every answer and block row as claims. End with finish_document.\n\n'
         'Inventory:\n{inventory}\n\nMatches:\n{matches}'
     ),
 }
@@ -76,7 +96,8 @@ PASSES = {
 REPAIR = (
     'MaRDMO\'s checks found problems in the documentation. Correct the items concerned with put_items '
     '(each item again whole; only the items that change) or remove_items, then call finish_document '
-    'again:\n{problems}'
+    'again. A line that begins with "Question:" asks you to look again: change the item if the question '
+    'shows a mistake, otherwise leave it as it is; a question is asked only once.\n{problems}'
 )
 
 REMIND = 'End this pass with the tool {tool}.'

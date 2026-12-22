@@ -7,4 +7,5 @@ app_name = 'mardmo_llm'
 
 urlpatterns = [
     path('projects/<int:project_id>/runs/<str:run_id>/', views.run, name='run'),
+    path('deleted/', views.deleted, name='deleted'),
 ]

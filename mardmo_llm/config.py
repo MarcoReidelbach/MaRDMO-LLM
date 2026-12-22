@@ -27,7 +27,8 @@ The API key is never a setting: it is read from the server's environment
 (``ANTHROPIC_API_KEY``, or the variable named by ``api_key_env``).
 
 Runs started in RDMO (:mod:`mardmo_llm.jobs`) go to django-q's ``qcluster``;
-``timeout`` is the time a run may take there.  ``example`` is the worked example shown to the
+``timeout`` is the time a run may take there, ``parallel`` how many run at
+the same time (``None``: one less than django-q's workers, at least 1).  ``example`` is the worked example shown to the
 model: ``'builtin'`` (the one the guide was measured with), a path to a
 documentation (JSON), or ``None``.
 
@@ -58,6 +59,7 @@ DEFAULTS = {
     'transcribe_effort': None,
     'prices': {},
     'timeout': 3600,
+    'parallel': None,
     'example': 'builtin',
     'max_size': 20 * 2 ** 20,
     'charged': True,
@@ -127,6 +129,8 @@ class Settings:
     '''Prices of further models (or other prices): ``{model: {'input': …, 'output': …, 'cache_read': …}}``.'''
     timeout: int = DEFAULTS['timeout']
     '''Seconds a run may take in django-q (its ``Q_CLUSTER['retry']`` must be larger).'''
+    parallel: int | None = DEFAULTS['parallel']
+    '''Runs at the same time; ``None``: one less than ``Q_CLUSTER['workers']`` (at least 1).'''
     example: str | None = DEFAULTS['example']
     '''The worked example: ``'builtin'``, a path to a documentation (JSON), or ``None``.'''
     max_size: int = DEFAULTS['max_size']

@@ -3,7 +3,7 @@ import os
 import shutil
 
 from django.conf import settings
-from django.core.checks import Error, Warning, register
+from django.core.checks import Error, Tags, Warning, register
 from django.urls import NoReverseMatch, reverse
 
 from .config import settings as load_settings
@@ -55,3 +55,18 @@ def check_site(app_configs, **kwargs):
                              'listed under "Import values".',
                              hint=f"PROJECT_IMPORTS_LIST += ['{imports[0]}']", id='mardmo_llm.W008'))
     return found
+
+
+@register(Tags.database)
+def check_schedule(app_configs, databases=None, **kwargs):
+    '''The nightly clean-up is scheduled (``manage.py check --database default``: checks of tables run only then).'''
+    if not databases or 'django_q' not in settings.INSTALLED_APPS:
+        return []
+    from django_q.models import Schedule
+
+    from .jobs import SCHEDULE
+    if Schedule.objects.filter(name=SCHEDULE).exists():
+        return []
+    return [Warning(f"django-q has no schedule '{SCHEDULE}': results are not deleted after their 7 days, nor the "
+                    'runs of deleted projects that were not running.',
+                    hint='Run manage.py mardmo_llm_schedule once.', id='mardmo_llm.W009')]

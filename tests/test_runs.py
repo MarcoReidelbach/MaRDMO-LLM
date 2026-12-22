@@ -161,6 +161,7 @@ def test_a_run_handed_out_twice_runs_once(user, claude):
 
 def test_a_queued_run_is_cancelled_when_its_turn_comes(user, claude):
     run = queued(user)
+    run.update(dispatched=True)                 # handed to django-q: its worker ends it
     assert jobs.cancel(run)
     assert run.status == runs.CANCELLING and not run.active
     assert jobs.execute(run.project_id, run.id) == runs.CANCELLED
@@ -185,15 +186,44 @@ def test_a_running_run_stops_at_its_next_request(user, claude):
     assert mail.outbox == []
 
 
+def test_a_run_waiting_in_the_add_ons_queue_is_cancelled_at_once(user, claude):
+    run = queued(user)                          # not handed on: no worker would ever ask it
+    assert jobs.cancel(run)
+    run.reload()
+    assert run.status == runs.CANCELLED and not run.exists('paper.pdf') and claude.made == []
+
+
 def test_the_queue_position_counts_the_runs_ahead(user, django_user_model, settings):
     others = [django_user_model.objects.create_user(name) for name in ('bob', 'cy', 'dee')]
     running = queued(others[0])
     running.update(status=runs.RUNNING)
     first, second = queued(others[1], project=2), queued(others[2], project=3)
-    assert jobs.queue_position(first) == 1 and jobs.queue_position(second) == 2      # one worker
+    assert jobs.queue_position(first) == 1 and jobs.queue_position(second) == 2      # one place
     settings.Q_CLUSTER = {**settings.Q_CLUSTER, 'workers': 2}
+    assert jobs.queue_position(first) == 1                  # still one place: one worker stays free
+    settings.Q_CLUSTER = {**settings.Q_CLUSTER, 'workers': 3}
     assert jobs.queue_position(first) == 0 and jobs.queue_position(second) == 1
+    settings.MARDMO_LLM = {'parallel': 3}
+    assert jobs.queue_position(second) == 0
     assert jobs.queue_position(running) == 0
+
+
+def test_only_slots_runs_are_handed_to_django_q_the_oldest_first(user, django_user_model, settings, monkeypatch):
+    handed = []
+    monkeypatch.setattr(jobs, '_enqueue', lambda run, config: handed.append(run.project_id))
+    settings.Q_CLUSTER = {**settings.Q_CLUSTER, 'workers': 3}                  # two places
+    others = [django_user_model.objects.create_user(name) for name in ('bob', 'cy', 'dee')]
+    for number, person in enumerate([user] + others, start=1):
+        queued(person, project=number)
+    jobs.dispatch()
+    assert handed == [1, 2]                     # the two oldest; the others wait in the add-on's queue
+    jobs.dispatch()
+    assert handed == [1, 2]                     # handed on once
+    first = runs.of_project(1, user.pk)[0]
+    first.update(status=runs.DONE)              # a run ends: the next one goes
+    jobs.dispatch()
+    assert handed == [1, 2, 3]
+    assert [jobs.queue_position(run) for run in runs.of_project(4, others[2].pk)] == [1]
 
 
 def test_the_resuming_backend_drops_the_recording_where_the_requests_differ():

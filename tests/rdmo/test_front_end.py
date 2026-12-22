@@ -272,6 +272,7 @@ def test_cancel_continue_and_discard_on_the_page(client, ada, make_project):
     client.force_login(ada)
     run = runs.create(project.id, project.title, ada.pk, PDF, 'mardmo-model-catalog', 'claude-opus-5-5', 'high',
                       'en', 'logistic.pdf')
+    run.update(dispatched=True)                 # handed to django-q (one waiting in the add-on's queue ends at once)
     assert 'Cancel the import' in client.get(page(run)).content.decode()
     client.post(page(run), {'action': 'cancel'})
     assert run.status == runs.CANCELLING

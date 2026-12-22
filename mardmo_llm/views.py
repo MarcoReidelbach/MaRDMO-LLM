@@ -88,8 +88,9 @@ def run(request, project_id, run_id):
     if found is not None and found.user_id != request.user.pk:
         raise Http404
     if not jobs.project_exists(project_id):
-        # the run is stopped and deleted with its project (by its worker or the clean-up): nothing to do here
-        return render(request, 'mardmo_llm/run_deleted.html', status=410)
+        # the run is stopped and deleted with its project (by its worker or the clean-up): nothing to do here.
+        # An address without the project's ID, so that RDMO's "Back to project" does not lead to it
+        return redirect('mardmo_llm:deleted')
     if found is None:
         raise Http404
     if request.method != 'POST':
@@ -128,4 +129,11 @@ def _hand_over(request, run):
     hints = [_('Left open by the import of the paper: %(problem)s') % {'problem': problem}
              for problem in result['unresolved']]
     run.update(handed_over=target.pk)           # from now on, answers in the project mean: imported
-    return offer(request, target, result['document'], name, hints, notes=notes(result['claims']))
+    return offer(request, target, result['document'], name, hints, notes=notes(result['claims']),
+                 source=jobs.source(run))
+
+
+@login_required
+def deleted(request):
+    '''Where the page of a run of a deleted project leads: the run is gone with its project.'''
+    return render(request, 'mardmo_llm/run_deleted.html', status=410)

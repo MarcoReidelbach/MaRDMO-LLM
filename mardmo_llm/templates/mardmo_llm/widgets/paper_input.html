@@ -1,12 +1,11 @@
 {% load i18n %}
-{# The file field with a button of the page's language: the browser's own button speaks the browser's language.
-   A real button, not a label: RDMO's .btn has no background of its own, buttons get the browser's grey. #}
 <div class="mardmo-llm-file">
     <input type="{{ widget.type }}" name="{{ widget.name }}" tabindex="-1"{% include "django/forms/widgets/attrs.html" %}>
     <button type="button" class="btn mardmo-llm-file__choose" aria-controls="{{ widget.attrs.id }}">{% translate 'Choose a PDF' %}</button>
     <span class="mardmo-llm-file__name text-muted">{% translate 'No file chosen' %}</span>
 </div>
 <style>
+.field-uploaded_file > .control-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
 .mardmo-llm-file { display: flex; align-items: center; gap: 10px; position: relative; }
 .mardmo-llm-file input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 </style>

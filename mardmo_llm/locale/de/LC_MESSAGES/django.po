@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: MaRDMO-LLM\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 05:44-0600\n"
+"POT-Creation-Date: 2026-12-22 05:53-0600\n"
 "PO-Revision-Date: 2026-12-21 12:00+0100\n"
 "Last-Translator: MaRDMO-LLM\n"
 "Language-Team: German\n"
@@ -65,30 +65,58 @@ msgstr ""
 "Das hochgeladene Paper wurde nicht mehr gefunden. Bitte laden Sie es erneut "
 "hoch."
 
-#: jobs.py:89
+#: jobs.py:96
 msgid ""
 "You have a paper in progress already. Start the next one when it is done."
 msgstr ""
 "Sie haben bereits ein Paper in Bearbeitung. Starten Sie das nächste, wenn es "
 "fertig ist."
 
-#: jobs.py:98
+#: jobs.py:105
 msgid "Only an interrupted or failed run can be continued."
 msgstr ""
 "Nur ein unterbrochener oder fehlgeschlagener Import kann fortgesetzt werden."
 
-#: jobs.py:101
+#: jobs.py:108
 msgid ""
 "You have a paper in progress already. Continue this one when it is done."
 msgstr ""
 "Sie haben bereits ein anderes Paper in Bearbeitung. Setzen Sie dieses fort, "
 "wenn das andere fertig ist."
 
-#: jobs.py:110
+#: jobs.py:117
 msgid "A paper in progress cannot be discarded: cancel it first."
 msgstr ""
 "Ein Paper in Bearbeitung kann nicht verworfen werden: Brechen Sie den Import "
 "zuerst ab."
+
+#: templates/mardmo_llm/email/run_deleted.txt:1
+#, python-format
+msgid ""
+"The result of your paper \"%(name)s\" was deleted because its project "
+"\"%(title)s\" was deleted."
+msgstr ""
+"Das Ergebnis Ihres Papers „%(name)s“ wurde gelöscht, weil sein Projekt "
+"„%(title)s“ gelöscht wurde."
+
+#: templates/mardmo_llm/email/run_deleted.txt:1
+#, python-format
+msgid ""
+"The import of your paper \"%(name)s\" was stopped because its project "
+"\"%(title)s\" was deleted."
+msgstr ""
+"Der Import Ihres Papers „%(name)s“ wurde abgebrochen, weil sein Projekt "
+"„%(title)s“ gelöscht wurde."
+
+#: templates/mardmo_llm/email/run_deleted.txt:2
+msgid "The paper and everything read from it are deleted too."
+msgstr ""
+"Das Paper und alles, was daraus gelesen wurde, sind ebenfalls gelöscht."
+
+#: templates/mardmo_llm/email/run_deleted_subject.txt:1
+#, python-format
+msgid "Your paper for \"%(title)s\" was not imported"
+msgstr "Ihr Paper für „%(title)s“ wurde nicht importiert"
 
 #: templates/mardmo_llm/email/run_done.txt:1
 #, python-format
@@ -150,6 +178,7 @@ msgstr "Ihr Paper für „%(title)s“ konnte nicht importiert werden"
 #: templates/mardmo_llm/import_estimate.html:5
 #: templates/mardmo_llm/import_form.html:5
 #: templates/mardmo_llm/import_started.html:5 templates/mardmo_llm/run.html:5
+#: templates/mardmo_llm/run_deleted.html:5
 msgid "Import from a paper (PDF)"
 msgstr "Import aus einem Paper (PDF)"
 
@@ -441,6 +470,14 @@ msgstr "Ein Projekt anlegen"
 msgid "(with the model catalog; then reload this page)"
 msgstr "(mit dem Modellkatalog; laden Sie dann diese Seite neu)"
 
+#: templates/mardmo_llm/run_deleted.html:7
+msgid ""
+"This import was stopped because its project was deleted. The paper and "
+"everything read from it are deleted too."
+msgstr ""
+"Dieser Import wurde abgebrochen, weil sein Projekt gelöscht wurde. Das Paper "
+"und alles, was daraus gelesen wurde, sind ebenfalls gelöscht."
+
 #: templates/mardmo_llm/widgets/paper_input.html:4
 msgid "Choose a PDF"
 msgstr "PDF auswählen"
@@ -449,21 +486,21 @@ msgstr "PDF auswählen"
 msgid "No file chosen"
 msgstr "Keine Datei ausgewählt"
 
-#: views.py:117
+#: views.py:122
 msgid "This paper has no result to import."
 msgstr "Für dieses Paper gibt es kein Ergebnis zum Importieren."
 
-#: views.py:120
+#: views.py:125
 msgid "Choose a project of the model catalog to import into."
 msgstr ""
 "Wählen Sie ein Projekt des Modellkatalogs, in das importiert werden soll."
 
-#: views.py:121
+#: views.py:126
 #, python-format
 msgid "%(file)s (read by %(model)s)"
 msgstr "%(file)s (gelesen von %(model)s)"
 
-#: views.py:123
+#: views.py:128
 #, python-format
 msgid "Left open by the import of the paper: %(problem)s"
 msgstr "Vom Import des Papers offen gelassen: %(problem)s"

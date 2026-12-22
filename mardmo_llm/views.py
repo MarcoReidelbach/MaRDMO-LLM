@@ -85,7 +85,12 @@ def _page(request, run, message=None):
 @login_required
 def run(request, project_id, run_id):
     found = runs.get(project_id, run_id)
-    if found is None or found.user_id != request.user.pk:
+    if found is not None and found.user_id != request.user.pk:
+        raise Http404
+    if not jobs.project_exists(project_id):
+        # the run is stopped and deleted with its project (by its worker or the clean-up): nothing to do here
+        return render(request, 'mardmo_llm/run_deleted.html', status=410)
+    if found is None:
         raise Http404
     if request.method != 'POST':
         return _page(request, found)

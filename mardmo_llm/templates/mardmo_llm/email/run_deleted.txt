@@ -1,0 +1,2 @@
+{% load i18n %}{% autoescape off %}{% if done %}{% blocktranslate with name=state.file_name title=state.project_title %}The result of your paper "{{ name }}" was deleted because its project "{{ title }}" was deleted.{% endblocktranslate %}{% else %}{% blocktranslate with name=state.file_name title=state.project_title %}The import of your paper "{{ name }}" was stopped because its project "{{ title }}" was deleted.{% endblocktranslate %}{% endif %}
+{% translate "The paper and everything read from it are deleted too." %}{% endautoescape %}

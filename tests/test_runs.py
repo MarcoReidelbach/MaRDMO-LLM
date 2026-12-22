@@ -232,3 +232,8 @@ def test_no_email_without_an_address(django_user_model, claude):
     assert start(nobody).status == runs.DONE
     assert mail.outbox == []
 
+
+
+def test_without_rdmos_projects_every_project_exists():
+    '''The add-on's own tests run without RDMO: no run is taken for one of a deleted project.'''
+    assert jobs.existing_projects(['1', 2]) == {1, 2} and jobs.project_exists(3)

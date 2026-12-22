@@ -41,13 +41,15 @@ def test_a_clean_documentation_has_no_findings():
     assert lint.errors(document) == [] and lint.questions(document) == []
 
 
-def test_the_roles_contains_definition_and_assumes_are_errors():
-    document = doc(model('m1', [('f1', 'contains-definition'), ('f2', 'assumes')]))
+def test_contains_definition_is_an_error_and_assumes_only_on_a_task():
+    task = {'id': 't1', 'section': 'Task', 'answers': {'Name': 't1'}, 'blocks': {'task-to-formulation': [
+        {'T2MF': 'assumes', 'MFRelatant': [{'id': 'f2', 'text': 'f2'}]}]}}
+    document = doc(model('m1', [('f1', 'contains-definition'), ('f2', 'assumes')]), task)
     assert lint.errors(document) == [
-        'item m1 (Mathematical Model, model-to-formulation #1): the role contains-definition is not used: a definition '
-        'is the defining formula of its quantity (guide, section 3). Remove the link.',
-        'item m1 (Mathematical Model, model-to-formulation #2): the role assumes is not used: an assumption belongs '
-        'to a relation, not to a model or task (guide, section 6). Remove the link.']
+        'item m1 (Mathematical Model, model-to-formulation #1): the role contains-definition is not used here: a '
+        'definition is the defining formula of its quantity (guide, section 3). Remove the link.',
+        'item t1 (Task, task-to-formulation #1): the role assumes is not used here: an assumption belongs to the '
+        'model the task uses (guide, section 6). Remove the link.']
 
 
 def test_an_item_related_to_itself_is_an_error():
@@ -71,14 +73,6 @@ def test_symbols_are_required_and_need_a_quantity_also_given_as_bare_id():
         'item f1 (Mathematical Formulation): its formula has no symbols. List every symbol of the formula with the '
         'quantity it stands for (guide, section 3).',
         "item q2 (Quantity, element #2): the symbol 'p' has no quantity."]
-
-
-def test_integer_needs_a_stated_claim():
-    document = doc(quantity('q1', kinds=[lint.INTEGER]), quantity('q2', kinds=['mardi:Q1', lint.INTEGER]))
-    stated = [{'item': 'q2', 'key': 'quantity-to-quantity-kind #2', 'basis': 'stated',
-               'evidence': {'page': 1, 'locator': 'Section 2', 'quote': 'n is an integer'}, 'reason': None}]
-    assert [error.split(':')[0] for error in lint.errors(document, stated)] == [
-        'item q1 (Quantity, quantity-to-quantity-kind #1)']
 
 
 def test_definitions_with_and_without_equiv_are_questions():

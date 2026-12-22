@@ -62,48 +62,6 @@
     "QorQK": "quantity",
     "Properties": [
      "is-dimensional"
-    ],
-    "Formula": [
-     "r(T) \\equiv r_0 \\, e^{-E_a/(R T)}"
-    ]
-   },
-   "blocks": {
-    "element": [
-     {
-      "Element Symbol": "r",
-      "Element Quantity": {
-       "id": "q3",
-       "text": "temperature-dependent growth rate of the fish stock (r(T), intrinsic growth rate of the stock at water temperature T)"
-      }
-     },
-     {
-      "Element Symbol": "r_0",
-      "Element Quantity": {
-       "id": "q4",
-       "text": "reference growth rate of the fish stock (r_0, growth rate of the stock in the limit of high temperature)"
-      }
-     },
-     {
-      "Element Symbol": "E_a",
-      "Element Quantity": {
-       "id": "q5",
-       "text": "activation energy of the growth of the fish stock (E_a, activation energy in the temperature law of the growth rate)"
-      }
-     },
-     {
-      "Element Symbol": "R",
-      "Element Quantity": {
-       "id": "mardi:Q6775778",
-       "text": "molar gas constant (physical constant; the molar equivalent to the Boltzmann constant)"
-      }
-     },
-     {
-      "Element Symbol": "T",
-      "Element Quantity": {
-       "id": "q6",
-       "text": "water temperature (T, temperature of the water the stock lives in)"
-      }
-     }
     ]
    }
   },
@@ -454,6 +412,62 @@
    }
   },
   {
+   "id": "f15",
+   "section": "Mathematical Formulation",
+   "answers": {
+    "Name": "temperature law of the growth rate",
+    "Description": "Arrhenius-type dependence of the growth rate on the water temperature",
+    "Properties": [
+     "is-deterministic",
+     "is-dimensional",
+     "is-static",
+     "is-not-linear"
+    ],
+    "Formula": [
+     "r(T) = r_0 \\, e^{-E_a/(R T)}"
+    ]
+   },
+   "blocks": {
+    "element": [
+     {
+      "Element Symbol": "r",
+      "Element Quantity": {
+       "id": "q3",
+       "text": "temperature-dependent growth rate of the fish stock (r(T), intrinsic growth rate of the stock at water temperature T)"
+      }
+     },
+     {
+      "Element Symbol": "r_0",
+      "Element Quantity": {
+       "id": "q4",
+       "text": "reference growth rate of the fish stock (r_0, growth rate of the stock in the limit of high temperature)"
+      }
+     },
+     {
+      "Element Symbol": "E_a",
+      "Element Quantity": {
+       "id": "q5",
+       "text": "activation energy of the growth of the fish stock (E_a, activation energy in the temperature law of the growth rate)"
+      }
+     },
+     {
+      "Element Symbol": "R",
+      "Element Quantity": {
+       "id": "mardi:Q6775778",
+       "text": "molar gas constant (physical constant; the molar equivalent to the Boltzmann constant)"
+      }
+     },
+     {
+      "Element Symbol": "T",
+      "Element Quantity": {
+       "id": "q6",
+       "text": "water temperature (T, temperature of the water the stock lives in)"
+      }
+     }
+    ]
+   }
+  },
+  {
    "id": "f1",
    "section": "Mathematical Formulation",
    "answers": {
@@ -514,6 +528,17 @@
        "id": "q9",
        "text": "harvest rate (h(N), biomass taken from the stock per time, as a function of the biomass)"
       }
+     }
+    ],
+    "formulation-to-formulation": [
+     {
+      "IntraClassRelation": "contains",
+      "IntraClassElement": [
+       {
+        "id": "f15",
+        "text": "temperature law of the growth rate (Arrhenius-type dependence of the growth rate on the water temperature)"
+       }
+      ]
      }
     ]
    }
@@ -891,6 +916,15 @@
         "text": "proportional harvesting (the harvest rate is proportional to effort and biomass)"
        }
       ]
+     },
+     {
+      "IntraClassRelation": "contains",
+      "IntraClassElement": [
+       {
+        "id": "f15",
+        "text": "temperature law of the growth rate (Arrhenius-type dependence of the growth rate on the water temperature)"
+       }
+      ]
      }
     ]
    }
@@ -973,6 +1007,15 @@
         "text": "constant harvesting (the harvest rate is a constant catch)"
        }
       ]
+     },
+     {
+      "IntraClassRelation": "contains",
+      "IntraClassElement": [
+       {
+        "id": "f15",
+        "text": "temperature law of the growth rate (Arrhenius-type dependence of the growth rate on the water temperature)"
+       }
+      ]
      }
     ]
    }
@@ -1048,6 +1091,15 @@
         "text": "no harvesting (the harvest rate is zero)"
        }
       ]
+     },
+     {
+      "IntraClassRelation": "contains",
+      "IntraClassElement": [
+       {
+        "id": "f15",
+        "text": "temperature law of the growth rate (Arrhenius-type dependence of the growth rate on the water temperature)"
+       }
+      ]
      }
     ]
    }
@@ -1114,6 +1166,15 @@
        {
         "id": "f8",
         "text": "small fish stock (the biomass is far below the carrying capacity)"
+       }
+      ]
+     },
+     {
+      "IntraClassRelation": "contains",
+      "IntraClassElement": [
+       {
+        "id": "f15",
+        "text": "temperature law of the growth rate (Arrhenius-type dependence of the growth rate on the water temperature)"
        }
       ]
      }
@@ -1536,6 +1597,15 @@
        {
         "id": "f4",
         "text": "positivity of growth parameters and initial biomass (reference growth rate, carrying capacity and initial biomass are positive)"
+       }
+      ]
+     },
+     {
+      "MM2MF": "assumes",
+      "MFRelatant": [
+       {
+        "id": "f8",
+        "text": "small fish stock (the biomass is far below the carrying capacity)"
        }
       ]
      }

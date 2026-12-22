@@ -172,9 +172,10 @@ def test_the_builtin_example_follows_the_guide():
     assert example['format'] == 'mardmo-documentation/1' and example['catalog'] == 'mardmo-model-catalog'
     assert not any(str(item['id']).startswith('user:') for item in example['items'])
     assert lint.errors(example) == [] and lint.questions(example) == []
-    roles = {row.get('MM2MF') or row.get('T2MF') for item in example['items'] for block in ('model-to-formulation',
-             'task-to-formulation') for row in (item.get('blocks') or {}).get(block, [])}
-    assert not roles & {'contains-definition', 'assumes'}
+    rows = [(block, row.get('MM2MF') or row.get('T2MF')) for item in example['items'] for block in
+            ('model-to-formulation', 'task-to-formulation') for row in (item.get('blocks') or {}).get(block, [])]
+    assert 'contains-definition' not in {role for _, role in rows}
+    assert ('task-to-formulation', 'assumes') not in rows and ('model-to-formulation', 'assumes') in rows
     reused = [item for item in example['items'] if item['id'].startswith('mardi:') and 'answers' in item]
     assert reused == []
 

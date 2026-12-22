@@ -64,10 +64,11 @@ rate h(N), an incidence function g(S, I)) and the paper then chooses a form
 for it (h(N) = qEN):
 
 - If the paper fixes the form once and uses it throughout, there is one
-  model. A function symbol in its equations (f(x), κ(T)) is a quantity, and
-  the form is its defining formula (κ(T) ≡ κ_0 e^{−E/(RT)}, section 3).
-  Where the paper writes the form straight into the equations, there is no
-  function symbol and nothing more to document.
+  model. The form (a Monod law, a temperature law κ(T) = κ_0 e^{−E/(RT)}, a
+  Holling response) is a formulation of its own, and every equation that
+  uses it `contains` it; the function symbol (μ(S), κ(T)) is a quantity
+  without defining formula. Where the paper writes the form straight into
+  the equations, there is no function symbol and nothing more to document.
 - If the paper states or analyses the model with the open function (results
   that hold for every h), the model with the open function is documented,
   with h as a quantity without defining formula, and every chosen form
@@ -94,6 +95,9 @@ model made of coupled submodels that the paper also uses on their own
 - the conditions the paper states for the model to hold: constraint
   conditions (x > 0, "all parameters are positive", 0 ≤ p ≤ 1);
 - the analytical solution, where the paper gives one;
+- the assumptions the model rests on: an approximation it is derived under
+  (quasi-steady state, small angle), a modelling assumption (a continuum, a
+  white noise), linked with the role `assumes`; never a chosen function form;
 - the quantities of all their symbols, with the defining formulas the paper
   gives for them (section 3).
 
@@ -148,17 +152,15 @@ model made of coupled submodels that the paper also uses on their own
   sets x_0 = 10.
 - Definitions: a formula that only says what a quantity is (a deviation
   y ≡ Y − Y_b, a combined rate σ ≡ μ + γ, a scaled variable x̃ ≡ x/K, a
-  density ρ ≡ m/V, the function a function symbol stands for where the
-  paper fixes it, κ(T) ≡ κ_0 e^{−E/(RT)}) is the defining formula of that
-  quantity: written with
+  density ρ ≡ m/V) is the defining formula of that quantity: written with
   `\equiv`, as the formula of the quantity, with its own symbols. It is not
   linked to a model or task as a formulation; the model reaches it through
   the symbol.
-- Where the paper leaves a function open and then chooses forms for it
-  (for examples or simulations), a chosen form is not the defining formula
-  of the function symbol: it is the assumption of a specialization
-  (section 1). A defining formula never carries more than the definition of
-  its quantity.
+- A law or a chosen form of a function (Monod, Arrhenius, Holling) is no
+  definition of a quantity, also where the paper writes it with ≡: it is a
+  formulation that the equations using it contain, or, for a function the
+  paper leaves open, the assumption of a specialization (section 1). A
+  defining formula never carries more than the definition of its quantity.
 - Properties (linear, deterministic, dynamic, …) are judged on the whole
   formula, not on a part of it. Set what is clear from the paper and the
   formula; a wrong property is an error, a missing one is not.
@@ -173,9 +175,9 @@ model made of coupled submodels that the paper also uses on their own
 
   A condition on dimensional quantities is dimensional, also where it
   compares them with zero.
-- A count is not related to the quantity kind "integer"; only a parameter
-  the paper itself declares an integer (n ≥ 2 an integer, an index) is,
-  and then with a quote of that declaration.
+- Counts (individuals, cells, cities) are dimensionless (table above). A
+  count may specialize the kind "integer", as the counts on the MaRDI Portal
+  do; so may a parameter the paper declares an integer (n ≥ 2, an index).
 
 ## 4. Quantities
 
@@ -271,6 +273,10 @@ error, a missing one is not. An item is never related to itself.
 - **nondimensionalizes** (formulation and formulation, quantity and
   quantity), **linearizes**, **discretizes**, **contains** (model and model):
   as section 1 says.
+- **contains** (formulation and formulation): an equation contains the law
+  or the fixed function form it uses (section 1).
+- The model that holds under an approximation also links its assumption
+  with the role `assumes`.
 - Link every condition to every model (and task) it holds for. A
   specialized model keeps the conditions of the general model that still
   hold for it. A condition at the start time is an initial condition, not
@@ -279,9 +285,9 @@ error, a missing one is not. An item is never related to itself.
   `contains-initial-condition`, `contains-boundary-condition`,
   `contains-constraint-condition`, `contains-coupling-condition`,
   `contains-final-condition`, `contains-analytical-solution`,
-  `contains-computational-domain`. Do not use `contains-definition` (a
-  definition belongs to its quantity, section 3) and do not use `assumes` as
-  a role (an assumption belongs to a relation).
+  `contains-computational-domain`, and for a model `assumes` (an assumption
+  it rests on, section 1; never a chosen function form). Do not use
+  `contains-definition`: a definition belongs to its quantity (section 3).
 - A formula is linked to a model or task once, in one role. A system
   written as one block and its single equations are never linked to the
   same model or task together: link the block, or the single equations

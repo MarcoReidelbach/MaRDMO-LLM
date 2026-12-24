@@ -119,9 +119,11 @@ when it is done or failed. The run's page (from the email, or again from
 continue and discard, and, when it is done, **"Show summary"**: the
 result goes to MaRDMO's import summary (`MaRDMO.documents.offer`), with
 its checks, its job and its page of unfilled items. The summary shows the
-items and how they connect (list and graph), and the run's claims as
-notes at their items: statements whose quote was not found in the paper's
-text, and inferred ones. If the project got answers in the meantime, the
+items and how they connect (list and graph), and the run's claims at their
+items: statements whose quote was not found in the paper's text, and
+inferred ones. The claims go with the document as its provenance (who
+made it with which model and guide, and on what each answer rests,
+MaRDMO#359), so the project keeps them after the import. If the project got answers in the meantime, the
 result can go into another empty project of the model catalog; until the
 result was handed to the import, "Paper (PDF)" of its project still leads
 to the run's page. The add-on writes nothing into a project itself. The

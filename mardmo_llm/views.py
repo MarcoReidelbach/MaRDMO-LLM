@@ -4,13 +4,16 @@ A run belongs to the user who started it: nobody else sees it (a site
 manager neither, since the paper may not be theirs to read).  The page is
 reached from the email and from "Import values" → "Paper (PDF)" of the
 project.  "Show summary" hands the result to MaRDMO's import summary
-(``MaRDMO.documents.offer``) with the claims of the result as notes at their
-items, into the run's project or, if that one got answers in the meantime,
-into another empty project of the same catalog.
+(``MaRDMO.documents.offer``) with the claims of the result as the provenance
+of the document (MaRDMO#359, :func:`provenance`), into the run's project or,
+if that one got answers in the meantime, into another empty project of the
+same catalog.
 
 RDMO and MaRDMO are imported where they are used, so that the add-on's
 URLs load without them (its tests of the runs).
 '''
+import re
+
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -36,22 +39,53 @@ def _project(run):
     return Project.objects.filter(pk=run.project_id).first()
 
 
-def notes(claims):
-    '''The result's *claims* as MaRDMO's import summary shows them at their items (``documents.offer``).
+# A claim on a row of a block, as the passes name it ("element #3")
+_ROW = re.compile(r'(.+) #(\d+)')
 
-    Claims of what the portal or Wikidata say (basis ``external``) are no
-    statements of the paper and are left out.
+
+def provenance(result, state):
+    '''The provenance block of the result's document (MaRDMO's exchange format, #359): who made it, and its claims.
+
+    The producer is the add-on with the language model and the guide; the
+    date is when the run finished.  A claim on a row ("element #3") becomes
+    ``key`` and ``row``; claims whose form MaRDMO would refuse (a stated
+    claim without evidence, a quote too long) are left out, so that the
+    document is not refused for them.
     '''
-    found = []
-    for claim in claims or ():
-        if claim.get('basis') not in ('stated', 'inferred'):
-            continue
-        evidence = claim.get('evidence') or {}
-        found.append({'item': claim.get('item'), 'field': claim.get('key'), 'basis': claim['basis'],
-                      'page': evidence.get('page'), 'locator': evidence.get('locator') or '',
-                      'quote': evidence.get('quote') or '', 'reason': claim.get('reason') or '',
-                      'verified': claim.get('verified')})
-    return found
+    from MaRDMO.exchange.provenance import check_provenance
+
+    from . import __version__
+    producer = {'name': 'mardmo-llm', 'version': __version__}
+    producer.update({key: str(value) for key, value in (('model', state.get('model') or result.get('model')),
+                                                         ('guide', result.get('guide'))) if value})
+    block = {'producer': producer}
+    if state.get('finished'):
+        block['date'] = state['finished']
+    claims = []
+    for claim in result.get('claims') or ():
+        converted = _claim(claim)
+        if converted and not check_provenance({'provenance': {**block, 'claims': [converted]}}):
+            claims.append(converted)
+    block['claims'] = claims
+    return block
+
+
+def _claim(claim):
+    '''A claim of the result in the form of the exchange format, or ``None``.'''
+    if not isinstance(claim, dict) or not claim.get('item') or not claim.get('key'):
+        return None
+    converted = {'item': claim['item'], 'key': claim['key'], 'basis': claim.get('basis')}
+    match = _ROW.fullmatch(claim['key'])
+    if match:
+        converted.update(key=match.group(1), row=int(match.group(2)))
+    evidence = {key: value for key, value in (claim.get('evidence') or {}).items() if value not in (None, '')}
+    if evidence:
+        converted['evidence'] = evidence
+    if claim.get('reason'):
+        converted['reason'] = claim['reason']
+    if isinstance(claim.get('verified'), bool):
+        converted['verified'] = claim['verified']
+    return converted
 
 
 def _context(request, run, message=None):
@@ -129,8 +163,8 @@ def _hand_over(request, run):
     hints = [_('Left open by the import of the paper: %(problem)s') % {'problem': problem}
              for problem in result['unresolved']]
     run.update(handed_over=target.pk)           # from now on, answers in the project mean: imported
-    return offer(request, target, result['document'], name, hints, notes=notes(result['claims']),
-                 source=jobs.source(run))
+    document = {**result['document'], 'provenance': provenance(result, run.state)}
+    return offer(request, target, document, name, hints, source=jobs.source(run))
 
 
 @login_required

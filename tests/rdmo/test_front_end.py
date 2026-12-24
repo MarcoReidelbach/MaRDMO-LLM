@@ -195,14 +195,34 @@ def test_the_page_of_a_done_run_hands_the_result_to_marmdos_import(client, ada, 
     assert run.state['handed_over'] == project.id
 
 
-def test_notes_are_the_claims_of_the_paper():
-    from mardmo_llm.views import notes
-    assert notes(CLAIMS) == [
-        {'item': MODEL, 'field': 'Description', 'basis': 'stated', 'page': 3, 'locator': 'Section 2.2',
-         'quote': 'each compartment is a stage of the career', 'reason': '', 'verified': False},
-        {'item': MODEL, 'field': 'Properties', 'basis': 'inferred', 'page': None, 'locator': '', 'quote': '',
-         'reason': 'The equations are ordinary differential equations in time.', 'verified': False},
+def test_the_claims_are_the_provenance_of_the_document():
+    from mardmo_llm import __version__
+    from mardmo_llm.views import provenance
+    rows = [
+        {'item': MODEL, 'key': 'model-to-formulation #2', 'basis': 'inferred', 'evidence': None, 'verified': False,
+         'reason': 'Eq. (1) governs the model.'},
+        # MaRDMO would refuse these: a stated claim without evidence, a quote too long
+        {'item': MODEL, 'key': 'Name', 'basis': 'stated', 'evidence': None, 'reason': None, 'verified': False},
+        {'item': MODEL, 'key': 'Name', 'basis': 'stated', 'reason': None, 'verified': True,
+         'evidence': {'page': 1, 'locator': 'Abstract', 'quote': 'x' * 301}},
     ]
+    block = provenance({'claims': CLAIMS + rows, 'model': 'claude-x', 'guide': '0.5.0'},
+                       {'model': 'claude-x', 'finished': '2026-12-24T10:00:00+00:00'})
+    assert block == {
+        'producer': {'name': 'mardmo-llm', 'version': __version__, 'model': 'claude-x', 'guide': '0.5.0'},
+        'date': '2026-12-24T10:00:00+00:00',
+        'claims': [
+            {'item': MODEL, 'key': 'Description', 'basis': 'stated', 'verified': False,
+             'evidence': {'page': 3, 'locator': 'Section 2.2', 'quote': 'each compartment is a stage of the career'}},
+            {'item': MODEL, 'key': 'Properties', 'basis': 'inferred', 'verified': False,
+             'reason': 'The equations are ordinary differential equations in time.'},
+            {'item': 'wikidata:Q3378593', 'key': 'Name', 'basis': 'external', 'verified': False,
+             'reason': 'Taken from the Wikidata item.'},
+            {'item': MODEL, 'key': 'model-to-formulation', 'row': 2, 'basis': 'inferred', 'verified': False,
+             'reason': 'Eq. (1) governs the model.'},
+        ]}
+    # Without a finished run there is no date
+    assert 'date' not in provenance({'claims': []}, {})
 
 
 def test_a_result_not_handed_over_stays_reachable_when_the_user_answers(client, ada, make_project):

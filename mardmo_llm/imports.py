@@ -1,23 +1,29 @@
-'''"Paper (PDF)" under "Import values" of an empty project of the model catalog: upload, estimate, start.
+'''"Paper (PDF)" in RDMO's export and import area of an empty project of the model catalog: upload, estimate, start.
 
-A listed RDMO import plugin (``PROJECT_IMPORTS_LIST``), built as MaRDMO's
-JSON import: RDMO hands it the requests of ``/projects/<id>/import/<key>/``
-and checks the permission to import into the project.  Steps: upload and
-model (:class:`PaperForm`), the estimate and the note on the provider, the
-start (:func:`mardmo_llm.jobs.start`) and its confirmation.  A user who has
-a run for the project finds it here again: the page of the run
-(:mod:`mardmo_llm.views`) instead of a new form.
+An RDMO 3 import plugin, built as MaRDMO's import of documents
+(``MaRDMO.documents.DocumentImport``): RDMO hands it the requests of its API
+for the import (``/api/v1/projects/projects/<id>/imports/<key>/``:
+:meth:`PaperImport.render` for GET, :meth:`PaperImport.submit` for POST) and
+checks the permission to import into the project.  The answers are HTML shown
+in RDMO's import step (:class:`~rdmo.core.plugins.PluginResponse`).  Steps:
+the paper (:class:`PaperForm`, or a PDF dropped on RDMO's upload:
+:meth:`PaperImport.check`, :meth:`PaperImport.upload`), the estimate and the
+note on the provider, then the start (:func:`mardmo_llm.jobs.start`), which
+goes on to the page of the run (:mod:`mardmo_llm.views`).  A user who has a
+run for the project finds it here again: the page of the run instead of a
+new form.
 '''
 from pathlib import Path
 
 from django import forms
 from django.core.exceptions import ValidationError
-from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 from rdmo.core.imports import handle_uploaded_file
+from rdmo.core.plugins import PluginResponse
 from rdmo.projects.imports import Import
+from rest_framework.exceptions import ValidationError as UploadError
 
 from . import jobs, runs
 from .config import settings as load_settings
@@ -28,16 +34,12 @@ CATALOG = 'mardmo-model-catalog'
 SESSION_KEY = 'mardmo_llm_upload'
 '''The uploaded paper between the estimate and the start: ``{'project', 'file', 'name', 'model'}``.'''
 
-WAY_IN = _('A paper is imported into an existing project of the model catalog whose interview is still empty: '
-           'create such a project, open it and choose "Import values" → "Paper (PDF)".')
+WAY_IN = _('A paper is imported into an existing project of the model catalog whose questionnaire is still empty: '
+           'create such a project, open it and choose "Paper (PDF)" under "Export / Import".')
 
 
 def is_pdf(data):
     return data[:5] == b'%PDF-'
-
-
-def _error(request, *errors):
-    return render(request, 'core/error.html', {'title': _('Import error'), 'errors': list(errors)}, status=200)
 
 
 def is_model_project(project):
@@ -51,16 +53,16 @@ def is_empty(project):
     return not has_answers(project)
 
 
-def refusal(request, project):
-    '''The error page for a *project* a paper cannot be imported into, else ``None``.'''
+def refusal(project):
+    '''Why a paper cannot be imported into *project* (a list of texts, empty if it can).'''
     if project is None:
-        return _error(request, WAY_IN)
+        return [WAY_IN]
     if not is_model_project(project):
-        return _error(request, _('A paper can only be imported into a project of the MaRDMO model catalog.'))
+        return [_('A paper can only be imported into a project of the MaRDMO model catalog.')]
     if not is_empty(project):
-        return _error(request, _('This project has answers already. A paper is imported only into a project '
-                                 'whose interview is still empty.'))
-    return None
+        return [_('This project has answers already. A paper is imported only into a project '
+                  'whose questionnaire is still empty.')]
+    return []
 
 
 def run_page(run):
@@ -84,16 +86,10 @@ def shown_run(project, user):
     return None
 
 
-class PaperInput(forms.FileInput):
-    '''The file field with a translated button and the chosen file's name (the browser's button is in its language).'''
-    template_name = 'mardmo_llm/widgets/paper_input.html'
-
-
 class PaperForm(forms.Form):
     '''The paper and the model of the run.'''
 
-    uploaded_file = forms.FileField(label=_('Paper (PDF)'),
-                                    widget=PaperInput(attrs={'accept': '.pdf,application/pdf'}))
+    uploaded_file = forms.FileField(label=_('Paper (PDF)'))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -134,90 +130,145 @@ def provider():
 
 
 class PaperImport(Import):
-    '''"Paper (PDF)" under "Import values" of a project.
+    '''"Paper (PDF)" in RDMO's export and import area of a project whose questionnaire is empty.
 
-    RDMO's own upload of a file asks every plugin whether it knows the file
-    (:meth:`check`): a PDF is refused there (:meth:`process`) with the way in.
+    The paper comes from the plugin's form, or as a PDF dropped on RDMO's
+    upload (:meth:`check`, :meth:`upload`); either way the estimate follows.
+    In the project list (no project) the import only shows the way in.
     '''
+
+    label = _('Paper (PDF)')
+    description = _('Import the models of a paper, read by a language model, into the project, whose '
+                    'questionnaire must be empty.')
 
     accept = {'application/pdf': ['.pdf']}
 
+    @property
+    def response(self):
+        return PluginResponse(self)
+
+    def _html(self, template, context):
+        return self.response.html(template, {'project': self.current_project, **context})
+
+    def _refused(self, errors):
+        return self._html('mardmo_llm/import_error.html', {'errors': errors})
+
+    # RDMO's upload of a file
+
     def check(self):
         try:
-            with open(self.file_name, 'rb') as file:
+            with open(self.tmp_file_name, 'rb') as file:
                 return is_pdf(file.read(5))
-        except OSError:
+        except (OSError, TypeError):
             return False
 
-    def process(self):
-        raise ValidationError([WAY_IN])
+    def upload(self):
+        '''Keep RDMO's uploaded paper for the estimate; what cannot be imported is RDMO's error of the upload.'''
+        project = self.current_project
+        if project is not None and shown_run(project, self.request.user) is not None:
+            return self.response.json({'key': self.key})     # the import's step shows the run
+        problems = list(refusal(project))
+        if not problems:
+            config = load_settings()
+            if Path(self.tmp_file_name).stat().st_size > config.max_size:
+                problems = [_('The file is larger than %(size)d MB.') % {'size': config.max_size // 2 ** 20}]
+        if problems:
+            raise UploadError({'uploaded_file': [str(problem) for problem in problems]})
+        self._keep(self.tmp_file_name, self.file_name, load_settings().default)
+        return self.response.json({'key': self.key})
 
-    # the plugin's own pages
+    # the import's step shows the run
+        raise UploadError({'uploaded_file': [str(problem) for problem in problems]})
 
-    def _form_page(self, form):
+    # the import's step
+
+    def _form(self, form):
         config = load_settings()
-        return render(self.request, 'mardmo_llm/import_form.html', {
-            'project': self.current_project, 'form': form, 'max_size': max(1, config.max_size // 2 ** 20),
-        }, status=200)
+        return self._html('mardmo_llm/import_form.html', {
+            'form': form, 'max_size': max(1, config.max_size // 2 ** 20),
+        })
+
+    def _estimate(self, stored):
+        config = load_settings()
+        return self._html('mardmo_llm/import_estimate.html', {
+            'file_name': stored['name'], 'model': stored['model'],
+            'models': config.models if len(config.models) > 1 else [],
+            'estimate': estimate(stored['file'], stored['model']), 'provider': provider(),
+        })
+
+    def _stored(self):
+        '''The session's paper waiting for the start in this project, or ``None``.'''
+        stored = self.request.session.get(SESSION_KEY)
+        if stored and stored.get('project') == self.current_project.id and Path(stored['file']).is_file():
+            return stored
+        return None
 
     def render(self):
         project = self.current_project
         if project is not None:
             run = shown_run(project, self.request.user)
             if run is not None:
-                return redirect(run_page(run))
-        refused = refusal(self.request, project)
-        if refused is not None:
-            return refused
-        stored = self.request.session.get(SESSION_KEY)
-        if stored and stored.get('project') == project.id and Path(stored['file']).is_file():
-            return self._estimate_page(stored)          # again, e.g. after a change of the page's language
-        return self._form_page(PaperForm())
-
-    def _estimate_page(self, stored):
-        return render(self.request, 'mardmo_llm/import_estimate.html', {
-            'project': self.current_project, 'file_name': stored['name'], 'model': stored['model'],
-            'estimate': estimate(stored['file'], stored['model']), 'provider': provider(),
-        }, status=200)
+                self._forget()
+                return self.response.redirect(run_page(run))
+        refused = refusal(project)
+        if refused:
+            return self._refused(refused)
+        stored = self._stored()
+        if stored:
+            return self._estimate(stored)          # again, e.g. after a change of the page's language
+        return self._form(PaperForm())
 
     def submit(self):
-        project = self.current_project
-        refused = refusal(self.request, project)
-        if refused is not None:
-            return refused
         if 'cancel' in self.request.POST:
             self._forget()
-            return redirect('project', project.id)
-        if self.request.POST.get('step') == 'start':
+            return self.response.cancel()
+        refused = refusal(self.current_project)
+        if refused:
+            return self._refused(refused)
+        step = self.request.POST.get('step')
+        if step == 'start':
             return self._start()
+        if step == 'model':
+            stored = self._stored()
+            if stored is None:
+                return self._lost()
+            model = self.request.POST.get('model')
+            if model in load_settings().models:
+                stored['model'] = model
+                self.request.session[SESSION_KEY] = stored
+            return self._estimate(stored)
         form = PaperForm(self.request.POST, self.request.FILES)
         if not form.is_valid():
-            return self._form_page(form)
-        self._forget()
+            return self._form(form)
         uploaded = form.cleaned_data['uploaded_file']
-        file = handle_uploaded_file(uploaded)
-        stored = {'project': project.id, 'file': file, 'name': uploaded.name, 'model': form.model()}
+        return self._estimate(self._keep(handle_uploaded_file(uploaded), uploaded.name, form.model()))
+
+    def _keep(self, file, name, model):
+        self._forget()
+        stored = {'project': self.current_project.id, 'file': file, 'name': name, 'model': model}
         self.request.session[SESSION_KEY] = stored
-        return self._estimate_page(stored)
+        return stored
 
     def _forget(self):
         stored = self.request.session.pop(SESSION_KEY, None)
         if stored:
             Path(stored['file']).unlink(missing_ok=True)
 
+    def _lost(self):
+        self._forget()
+        return self._refused([_('The uploaded paper could not be found any more. Please upload it again.')])
+
     def _start(self):
         project = self.current_project
-        stored = self.request.session.get(SESSION_KEY)
-        if not stored or stored.get('project') != project.id or not Path(stored['file']).is_file():
-            return _error(self.request, _('The uploaded paper could not be found any more. Please upload it again.'))
+        stored = self._stored()
+        if stored is None:
+            return self._lost()
         try:
             run = jobs.start(project.id, project.title, self.request.user, Path(stored['file']).read_bytes(),
                              CATALOG, model=stored['model'], language=translation.get_language() or 'en',
                              file_name=stored['name'])
         except jobs.StartError as error:
-            return _error(self.request, str(error))
+            return self._refused([str(error)])
         finally:
             self._forget()
-        return render(self.request, 'mardmo_llm/import_started.html', {
-            'project': project, 'run': run, 'position': jobs.queue_position(run), 'page': run_page(run),
-        }, status=200)
+        return self.response.redirect(run_page(run))

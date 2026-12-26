@@ -2,8 +2,8 @@
 
 A run belongs to the user who started it: nobody else sees it (a site
 manager neither, since the paper may not be theirs to read).  The page is
-reached from the email and from "Import values" → "Paper (PDF)" of the
-project.  "Show summary" hands the result to MaRDMO's import summary
+reached from the email and from "Paper (PDF)" under "Export / Import" of
+the project.  "Show summary" hands the result to MaRDMO's import summary
 (``MaRDMO.documents.offer``) with the claims of the result as the provenance
 of the document (MaRDMO#359, :func:`provenance`), into the run's project or,
 if that one got answers in the meantime, into another empty project of the
@@ -123,7 +123,7 @@ def run(request, project_id, run_id):
         raise Http404
     if not jobs.project_exists(project_id):
         # the run is stopped and deleted with its project (by its worker or the clean-up): nothing to do here.
-        # An address without the project's ID, so that RDMO's "Back to project" does not lead to it
+        # An address without the project's ID, so that no link leads back to the deleted project
         return redirect('mardmo_llm:deleted')
     if found is None:
         raise Http404

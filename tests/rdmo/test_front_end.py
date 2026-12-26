@@ -1,4 +1,4 @@
-'''The front end in RDMO: "Paper (PDF)" under "Import values", the run's page, the handoff to MaRDMO's import.
+'''The front end in RDMO: "Paper (PDF)" under "Export / Import", the run's page, the handoff to MaRDMO's import.
 
 Claude is scripted and the pipeline uses the stand-in services, so a run
 needs no key; the handoff gets a real documentation of the model catalog
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from django.core import mail
-from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import translation
 from MaRDMO.documents import import_key
@@ -19,10 +19,10 @@ from rdmo.projects.models import Value
 
 from mardmo_llm import checks, jobs, pipeline, runs
 from mardmo_llm.backends import ScriptedBackend
-from mardmo_llm.imports import PaperImport
 
 from .. import fakes
 
+API = '/api/v1/projects/projects'
 PDF = b'%PDF-1.4\n1 0 obj << /Type /Page >> endobj\n2 0 obj << /Type /Page >> endobj\n'
 WHITE = Path(__file__).parents[2] / 'benchmark' / 'truth' / 'white_2006.json'
 
@@ -37,8 +37,22 @@ def claude(monkeypatch):
     monkeypatch.setattr(preview, 'labels', lambda identifiers: {})     # MaRDMO's summary asks no portal
 
 
-def address(project):
-    return reverse('project_update_import', kwargs={'pk': project.id, 'format': 'mardmo-llm-paper'})
+def address(project, key='mardmo-llm-paper'):
+    '''The import's step of RDMO's export and import area (RDMO 3's API: GET render, POST submit).'''
+    return f'{API}/{project.pk}/imports/{key}/'
+
+
+def html(response):
+    '''The HTML of the import's step (RDMO's API answers {"html": …}), or of a page.'''
+    if response.get('Content-Type', '').startswith('application/json'):
+        return response.json().get('html', '')
+    return response.content.decode()
+
+
+def going_on(response):
+    '''The page the import goes on to (RDMO's API answers {"redirect_url": …}).'''
+    assert response.status_code == 200, response.content[:2000]
+    return response.json()['redirect_url']
 
 
 def page(run):
@@ -46,9 +60,15 @@ def page(run):
 
 
 def upload(client, project, data=PDF, **fields):
-    from django.core.files.uploadedfile import SimpleUploadedFile
+    '''The paper chosen in the form of the import's step.'''
     return client.post(address(project), {'step': 'upload', 'uploaded_file': SimpleUploadedFile(
         'logistic.pdf', data, content_type='application/pdf'), **fields})
+
+
+def dropped(client, project, data=PDF, name='paper.pdf'):
+    '''The paper dropped on RDMO's upload of the export and import area.'''
+    return client.post(f'{API}/{project.pk}/imports/',
+                       {'uploaded_file': SimpleUploadedFile(name, data, content_type='application/pdf')})
 
 
 def answer(project):
@@ -85,18 +105,12 @@ def test_the_form_asks_for_the_paper_and_the_model(client, ada, make_project):
     client.force_login(ada)
     response = client.get(address(project))
     assert response.status_code == 200
-    text = response.content.decode()
-    assert 'Import from a paper (PDF)' in text and 'name="uploaded_file"' in text
-    assert 'claude-sonnet-5-5' in text                     # two models: the user chooses
-    # the button of the file field is the page's, not the browser's (which speaks the browser's language)
-    assert 'class="mardmo-llm-file"' in text and 'Choose a PDF' in text and 'No file chosen' in text
-    assert re.search(r'<button type="button" class="btn mardmo-llm-file__choose"[^>]*>Choose a PDF</button>', text)
-    # its label is for screen readers only (the button says it); no template comment leaks into the page
-    assert '.field-uploaded_file > .control-label { position: absolute;' in text and '{#' not in text
-    # the notice that a language model reads the paper, in the yellow box, its last sentence in bold
-    assert re.search(r'<div class="alert alert-warning">\s*The paper is read by a language model.*?'
-                     r'A language model can make mistakes\.\s*'
-                     r'<strong>Check the result before exporting it to the MaRDI Portal!</strong>', text, re.S)
+    text = html(response)
+    assert 'enctype="multipart/form-data"' in text and 'name="uploaded_file"' in text
+    assert 'accept=".pdf,application/pdf"' in text and 'class="form-control"' in text
+    assert '<option value="claude-sonnet-5-5">' in text           # two models: the user chooses
+    assert '<option value="claude-opus-5-5" selected>' in text    # the default first
+    assert '{#' not in text and '<script' not in text             # no template comment, no script
 
 
 @pytest.mark.parametrize('case', ['catalog', 'answers'])
@@ -105,7 +119,7 @@ def test_the_form_refuses_projects_a_paper_cannot_go_into(client, ada, make_proj
     if case == 'answers':
         answer(project)
     client.force_login(ada)
-    text = client.get(address(project)).content.decode()
+    text = html(client.get(address(project)))
     expected = 'model catalog' if case == 'catalog' else 'has answers already'
     assert expected in text and 'name="uploaded_file"' not in text
 
@@ -113,24 +127,29 @@ def test_the_form_refuses_projects_a_paper_cannot_go_into(client, ada, make_proj
 def test_only_who_may_import_sees_the_form(client, ada, make_project, django_user_model):
     project = make_project(ada)
     client.force_login(django_user_model.objects.create_user('eve'))
-    assert client.get(address(project)).status_code == 403
+    assert client.get(address(project)).status_code in (403, 404)
 
 
 def test_the_upload_shows_the_estimate_and_the_provider(client, ada, make_project):
     project = make_project(ada)
     client.force_login(ada)
     response = upload(client, project, model='claude-sonnet-5-5')
-    text = response.content.decode()
+    text = html(response)
     assert '"logistic.pdf" has 2 pages.' in text and 'claude-sonnet-5-5' in text
     assert 'Cost (estimated)' in text and '$' in text
     assert 'sent to Anthropic (Claude API)' in text
+    # the notice that a language model reads the paper, in the yellow box, its last sentence in bold: here,
+    # since a PDF dropped on RDMO's upload skips the form
+    assert re.search(r'<div class="alert alert-warning">\s*The paper is read by a language model.*?'
+                     r'A language model can make mistakes\.\s*'
+                     r'<strong>Check the result before exporting it to the MaRDI Portal!</strong>', text, re.S)
     assert runs.every() == []                               # nothing starts before "Start"
 
 
 def test_a_file_that_is_no_pdf_is_refused(client, ada, make_project):
     project = make_project(ada)
     client.force_login(ada)
-    text = upload(client, project, data=b'{"format": "x"}').content.decode()
+    text = html(upload(client, project, data=b'{"format": "x"}'))
     assert 'The file is no PDF.' in text
 
 
@@ -138,24 +157,21 @@ def test_a_free_endpoint_shows_its_costs_as_not_charged(client, ada, make_projec
     settings.MARDMO_LLM = {**settings.MARDMO_LLM, 'charged': False}
     project = make_project(ada)
     client.force_login(ada)
-    assert 'estimated, not charged' in upload(client, project).content.decode()
+    assert 'estimated, not charged' in html(upload(client, project))
 
 
 def test_start_runs_the_paper_and_leads_to_its_page(client, ada, make_project):
     project = make_project(ada)
     client.force_login(ada)
-    text = started(client, project).content.decode()
-    assert 'We will send you an email' in text
+    response = started(client, project)
     [run] = runs.every()
-    # one button, to the run's page; back to the project is RDMO's navigation bar
-    assert f'<a href="{page(run)}" class="btn btn-primary">Show the import</a>' in text
-    assert 'Back to the project' not in text and 'Back to project' in text
+    assert going_on(response) == page(run)                  # "Start" goes on to the run's page
     assert run.status == runs.DONE and run.state['file_name'] == 'logistic.pdf'
     assert run.state['model'] == 'claude-opus-5-5'
     assert len(mail.outbox) == 1 and page(run) in mail.outbox[0].body
-    # "Import values" → "Paper (PDF)" leads back to the run
-    response = client.get(address(project))
-    assert response.status_code == 302 and response.url == page(run)
+    # "Paper (PDF)" under "Export / Import" leads back to the run
+    assert going_on(client.get(address(project))) == page(run)
+    assert 'mardmo_llm_upload' not in client.session        # the paper is gone with the start
 
 
 def test_the_page_of_a_done_run_hands_the_result_to_marmdos_import(client, ada, make_project):
@@ -166,9 +182,8 @@ def test_the_page_of_a_done_run_hands_the_result_to_marmdos_import(client, ada, 
     with_white(run)
     text = client.get(page(run)).content.decode()
     assert 'Show summary' in text and '<table' not in text           # what it holds: MaRDMO's summary
-    # no button back to the project: RDMO's navigation bar has "Back to project"
     assert re.search(r'Show summary</button>\s*<button[^>]*>Discard</button>\s*</form>', text)
-    assert 'Back to the project' not in text and 'Back to project' in text
+    assert f'<a href="{reverse("project", args=[project.id])}">Back to the project</a>' in text
     assert 'the definition of r is not linked' in text
     # the counts one per line: items, statements and how they were found
     assert 'The paper documents:' in text
@@ -178,13 +193,12 @@ def test_the_page_of_a_done_run_hands_the_result_to_marmdos_import(client, ada, 
     assert re.search(r"<li>\d+ found in the paper's text</li>", text.replace('&#x27;', "'"))
     response = client.post(page(run), {'action': 'import', 'project': project.id})
     # MaRDMO's import page shows the summary (and again after a change of the page's language)
-    summary = reverse('project_update_import', kwargs={'pk': project.id, 'format': 'mardmo-document'})
+    summary = reverse('project_import', args=[project.id, 'mardmo-document'])
     assert response.status_code == 302 and response.url == summary
-    text = client.get(summary).content.decode()
+    text = html(client.get(address(project, 'mardmo-document')))
     # what the import left open (the notice about the language model is on the upload page only)
     assert 'Left open by the import of the paper: m1: the definition of r is not linked' in text
     assert 'language model' not in text
-    assert reverse('project_update_import', kwargs={'pk': project.id, 'format': 'mardmo-document'}) in text
     assert client.session['mardmo_import']['project'] == project.id
     # the claims are shown at their items: the quote not found, the inferred properties; external ones not
     assert 'What the document holds' in text and 'opiate-using career ODE model' in text
@@ -231,24 +245,39 @@ def test_a_result_not_handed_over_stays_reachable_when_the_user_answers(client, 
     started(client, project)
     [run] = runs.every()
     answer(project)                                     # typed in by the user, nothing imported
-    response = client.get(address(project))
-    assert response.status_code == 302 and response.url == page(run)
+    assert going_on(client.get(address(project))) == page(run)
     text = client.get(page(run)).content.decode()
-    assert 'no other empty project' in text and reverse('project_create') in text
+    assert 'no other empty project' in text and reverse('projects') in text
     # once handed over, answers mean: imported
     other = make_project(ada, title='Second try')
     client.post(page(run), {'action': 'import', 'project': other.id})
-    assert 'has answers already' in client.get(address(project)).content.decode()
+    assert 'has answers already' in html(client.get(address(project)))
 
 
 def test_the_estimate_is_shown_again_after_a_change_of_language(client, ada, make_project):
     project = make_project(ada)
     client.force_login(ada)
     upload(client, project)
-    text = client.get(address(project)).content.decode()       # RDMO's language switch reloads the page
+    text = html(client.get(address(project)))                  # RDMO's language switch reloads the page
     assert '"logistic.pdf" has 2 pages.' in text and 'name="uploaded_file"' not in text
-    client.post(address(project), {'cancel': 'Cancel'})
-    assert 'name="uploaded_file"' in client.get(address(project)).content.decode()
+    assert client.post(address(project), {'cancel': 'cancel'}).json() == {'cancel': True}
+    assert 'mardmo_llm_upload' not in client.session
+    assert 'name="uploaded_file"' in html(client.get(address(project)))
+
+
+def test_the_model_can_be_changed_on_the_estimate(client, ada, make_project):
+    project = make_project(ada)
+    client.force_login(ada)
+    text = html(upload(client, project))
+    assert '<option value="claude-opus-5-5" selected>' in text and 'name="step" value="model"' in text
+    text = html(client.post(address(project), {'step': 'model', 'model': 'claude-sonnet-5-5'}))
+    assert 'It is read by claude-sonnet-5-5' in text
+    # a model the site does not offer is not taken
+    text = html(client.post(address(project), {'step': 'model', 'model': 'gpt-x'}))
+    assert 'It is read by claude-sonnet-5-5' in text
+    going_on(client.post(address(project), {'step': 'start'}))
+    [run] = runs.every()
+    assert run.state['model'] == 'claude-sonnet-5-5'
 
 
 def test_the_language_model_is_talked_to_in_english(client, ada, make_project, monkeypatch):
@@ -279,12 +308,12 @@ def test_a_result_goes_into_another_empty_project_when_its_own_got_answers(clien
     text = client.get(page(run)).content.decode()
     assert 'The project has answers now' in text
     assert f'<option value="{other.pk}">Second try</option>' in text and 'An algorithm' not in text
-    response = client.post(page(run), {'action': 'import', 'project': other.id}, follow=True)
+    response = client.post(page(run), {'action': 'import', 'project': other.id})
     # the summary imports into the other project
-    action = reverse('project_update_import', kwargs={'pk': other.id, 'format': import_key()})
-    assert f'action="{action}"' in response.content.decode()
+    assert response.status_code == 302 and response.url == reverse('project_import', args=[other.id, import_key()])
+    assert client.session['mardmo_import']['project'] == other.id
     # the project itself offers a new import again
-    assert 'has answers already' in client.get(address(project)).content.decode()
+    assert 'has answers already' in html(client.get(address(project)))
 
 
 def test_cancel_continue_and_discard_on_the_page(client, ada, make_project):
@@ -327,16 +356,38 @@ def test_one_run_at_a_time_is_said_on_the_page(client, ada, make_project):
     project, other = make_project(ada), make_project(ada, title='Second try')
     runs.create(other.id, other.title, ada.pk, PDF, 'mardmo-model-catalog', 'claude-opus-5-5', 'high', 'en')
     client.force_login(ada)
-    assert 'You have a paper in progress already' in started(client, project).content.decode()
+    assert 'You have a paper in progress already' in html(started(client, project))
 
 
-def test_rdmos_own_upload_of_a_pdf_says_the_way_in(tmp_path, rf, ada, make_project):
-    plugin = PaperImport('mardmo-llm-paper', 'Paper (PDF)', 'mardmo_llm.imports.PaperImport')
-    plugin.file_name = str(tmp_path / 'paper.pdf')
-    Path(plugin.file_name).write_bytes(PDF)
-    assert plugin.check()
-    with pytest.raises(ValidationError, match='Paper \\(PDF\\)'):
-        plugin.process()
+def test_a_pdf_dropped_on_rdmos_upload_goes_to_the_estimate(client, ada, make_project):
+    project = make_project(ada)
+    client.force_login(ada)
+    response = dropped(client, project)
+    assert response.status_code == 200 and response.json() == {'key': 'mardmo-llm-paper'}
+    text = html(client.get(address(project)))
+    assert '"paper.pdf" has 2 pages.' in text and 'It is read by claude-opus-5-5' in text
+    going_on(client.post(address(project), {'step': 'start'}))
+    [run] = runs.every()
+    assert run.state['file_name'] == 'paper.pdf'
+
+
+def test_rdmos_upload_refuses_a_project_a_paper_cannot_go_into(client, ada, make_project):
+    project = make_project(ada)
+    answer(project)
+    client.force_login(ada)
+    response = dropped(client, project)
+    assert response.status_code == 400 and 'has answers already' in response.content.decode()
+    assert 'mardmo_llm_upload' not in client.session
+
+
+def test_rdmos_upload_of_a_pdf_leads_to_a_run_in_progress(client, ada, make_project):
+    project = make_project(ada)
+    client.force_login(ada)
+    started(client, project)
+    [run] = runs.every()
+    assert dropped(client, project).json() == {'key': 'mardmo-llm-paper'}
+    assert going_on(client.get(address(project))) == page(run)
+    assert 'mardmo_llm_upload' not in client.session
 
 
 def test_the_checks_name_what_a_site_misses(settings, monkeypatch):
@@ -344,11 +395,11 @@ def test_the_checks_name_what_a_site_misses(settings, monkeypatch):
     found = {warning.id for warning in checks.check_site(None)}
     assert found == {'mardmo_llm.W002'}                     # the tests' settings miss only the key
     settings.Q_CLUSTER = {'name': 'site', 'retry': 600}
-    settings.PROJECT_IMPORTS_LIST = ['mardmo-document']
+    settings.PROJECT_IMPORTS = {'mardmo-document': 'MaRDMO.documents.DocumentImport'}
     settings.MARDMO_LLM = {'transcribe': 'pages', 'replay': '/a/recording.json'}
     monkeypatch.setattr(checks.shutil, 'which', lambda name: None)
     assert {warning.id for warning in checks.check_site(None)} == {'mardmo_llm.W004', 'mardmo_llm.W005',
-                                                                  'mardmo_llm.W008'}
+                                                                  'mardmo_llm.W007'}
     # without django-q no run starts: an error, not a warning
     del settings.Q_CLUSTER
     [error] = [found for found in checks.check_site(None) if found.id == 'mardmo_llm.E001']

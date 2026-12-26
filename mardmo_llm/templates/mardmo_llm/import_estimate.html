@@ -1,13 +1,26 @@
-{% extends 'core/page.html' %}
 {% load i18n %}
-
-{% block page %}
-<h1>{% translate 'Import from a paper (PDF)' %}</h1>
+{# The estimate before the start, shown in RDMO's import step #}
+<div class="alert alert-warning">
+    {% translate 'The paper is read by a language model, which documents its models, formulations, quantities, tasks and its publication. A language model can make mistakes.' %}
+    <strong>{% translate 'Check the result before exporting it to the MaRDI Portal!' %}</strong>
+</div>
 
 <p>
     {% blocktranslate count pages=estimate.pages with name=file_name %}"{{ name }}" has {{ pages }} page.{% plural %}"{{ name }}" has {{ pages }} pages.{% endblocktranslate %}
     {% blocktranslate with model=model %}It is read by {{ model }}; this usually takes 10 to 20 minutes.{% endblocktranslate %}
 </p>
+
+{% if models %}
+<form method="post" class="d-flex gap-2 align-items-center mb-3" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="step" value="model" />
+    <label class="form-label mb-0" for="mardmo-llm-model">{% translate 'Model' %}</label>
+    <select class="form-select w-auto" id="mardmo-llm-model" name="model">
+        {% for choice in models %}<option value="{{ choice }}"{% if choice == model %} selected{% endif %}>{{ choice }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-outline-secondary">{% translate 'Change' %}</button>
+</form>
+{% endif %}
 
 <table class="table table-bordered">
     <tbody>
@@ -32,7 +45,6 @@
 <form method="post" novalidate>
     {% csrf_token %}
     <input type="hidden" name="step" value="start" />
-    <input type="submit" value="{% translate 'Start' %}" class="btn btn-primary" />
-    <input type="submit" name="cancel" value="{% translate 'Cancel' %}" class="btn" />
+    <button type="submit" class="btn btn-primary">{% translate 'Start' %}</button>
+    <button type="submit" name="cancel" value="cancel" class="btn btn-outline-secondary">{% translate 'Cancel' %}</button>
 </form>
-{% endblock %}

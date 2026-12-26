@@ -110,7 +110,7 @@ def test_an_imported_result_is_deleted_at_once(client, ada, make_project, monkey
     with_white(run)
     client.post(page(run), {'action': 'import', 'project': project.id})
     assert runs.get(run.project_id, run.id) is not None             # the summary: not imported yet
-    summary = reverse('project_update_import', kwargs={'pk': project.id, 'format': 'mardmo-document'})
+    summary = f'/api/v1/projects/projects/{project.id}/imports/mardmo-document/'           # MaRDMO's step
     client.post(summary, {'step': 'import'})
     assert project.values.exists()                                  # MaRDMO wrote the result into the project
     assert runs.get(run.project_id, run.id) is None                 # and the add-on deleted its run

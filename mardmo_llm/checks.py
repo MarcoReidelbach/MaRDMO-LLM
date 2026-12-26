@@ -45,15 +45,10 @@ def check_site(app_configs, **kwargs):
         found.append(Warning("The add-on's URLs are not included: the emails have no link to the result.",
                              hint="path('mardmo-llm/', include('mardmo_llm.urls')) in config/urls.py.",
                              id='mardmo_llm.W006'))
-    imports = [key for key, __, path in getattr(settings, 'PROJECT_IMPORTS', []) if path == IMPORT_CLASS]
-    if not imports:
+    if not any(path == IMPORT_CLASS for path in getattr(settings, 'PROJECT_IMPORTS', {}).values()):
         found.append(Warning('"Paper (PDF)" is not in PROJECT_IMPORTS: users cannot start an import.',
-                             hint=f"PROJECT_IMPORTS += [('mardmo-llm-paper', _('Paper (PDF)'), '{IMPORT_CLASS}')]",
+                             hint=f"PROJECT_IMPORTS.update({{'mardmo-llm-paper': '{IMPORT_CLASS}'}})",
                              id='mardmo_llm.W007'))
-    elif not set(imports) & set(getattr(settings, 'PROJECT_IMPORTS_LIST', [])):
-        found.append(Warning('"Paper (PDF)" is in PROJECT_IMPORTS but not in PROJECT_IMPORTS_LIST: it is not '
-                             'listed under "Import values".',
-                             hint=f"PROJECT_IMPORTS_LIST += ['{imports[0]}']", id='mardmo_llm.W008'))
     return found
 
 

@@ -7,7 +7,7 @@ catalog folder of MaRDMO-Questionnaire), as MaRDMO's own tests do.
 from pathlib import Path
 
 from rdmo.core.settings import *  # noqa: F401,F403  (RDMO's defaults)
-from rdmo.core.settings import INSTALLED_APPS, MIDDLEWARE, PROJECT_EXPORTS, PROJECT_IMPORTS, _
+from rdmo.core.settings import INSTALLED_APPS, MIDDLEWARE, OPTIONSET_PROVIDERS, PROJECT_EXPORTS, PROJECT_IMPORTS
 
 BASE_DIR = Path(__file__).parent
 MEDIA_ROOT = BASE_DIR / 'media_root'
@@ -35,15 +35,14 @@ MARDMO_PROVIDER = {
 
 from MaRDMO.optionsets import OPTIONSET_PROVIDERS as MARDMO_OPTIONSET_PROVIDERS  # noqa: E402
 
-OPTIONSET_PROVIDERS = MARDMO_OPTIONSET_PROVIDERS
-PROJECT_EXPORTS = PROJECT_EXPORTS + [
-    ('mardmo-document', _('MaRDMO document (JSON)'), 'MaRDMO.documents.DocumentExport'),
-]
-PROJECT_IMPORTS = PROJECT_IMPORTS + [
-    ('mardmo-document', _('MaRDMO document (JSON)'), 'MaRDMO.documents.DocumentImport'),
-    ('mardmo-llm-paper', _('Paper (PDF)'), 'mardmo_llm.imports.PaperImport'),
-]
-PROJECT_IMPORTS_LIST = ['mardmo-document', 'mardmo-llm-paper']
+# Dictionaries since RDMO 3 (copies, so that RDMO's defaults stay as they are)
+OPTIONSET_PROVIDERS = {**OPTIONSET_PROVIDERS, **MARDMO_OPTIONSET_PROVIDERS}
+PROJECT_EXPORTS = {**PROJECT_EXPORTS, 'mardmo-document': 'MaRDMO.documents.DocumentExport'}
+PROJECT_IMPORTS = {
+    **PROJECT_IMPORTS,
+    'mardmo-document': 'MaRDMO.documents.DocumentImport',
+    'mardmo-llm-paper': 'mardmo_llm.imports.PaperImport',
+}
 
 EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
 DEFAULT_FROM_EMAIL = 'rdmo@example.org'

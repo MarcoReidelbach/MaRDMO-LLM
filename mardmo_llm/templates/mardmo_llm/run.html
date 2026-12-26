@@ -1,7 +1,7 @@
-{% extends 'core/page.html' %}
+{% extends 'core/main.html' %}
 {% load i18n %}
 
-{% block page %}
+{% block main %}
 <h1>{% translate 'Import from a paper (PDF)' %}</h1>
 
 <p>
@@ -26,18 +26,19 @@
         {% endif %}
         {% translate 'We will send you an email when it is done.' %}
     </p>
-    <button type="submit" name="action" value="cancel" class="btn">{% translate 'Cancel the import' %}</button>
+    <button type="submit" name="action" value="cancel" class="btn btn-outline-secondary">{% translate 'Cancel the import' %}</button>
 
 {% elif status == 'running' %}
     <p>{% translate 'The paper is being read. We will send you an email when it is done (usually 10 to 20 minutes).' %}</p>
-    <button type="submit" name="action" value="cancel" class="btn">{% translate 'Cancel the import' %}</button>
+    <p class="text-muted">{% translate 'You can leave this page: the import goes on, and "Paper (PDF)" under "Export / Import" of the project leads back to it.' %}</p>
+    <button type="submit" name="action" value="cancel" class="btn btn-outline-secondary">{% translate 'Cancel the import' %}</button>
 
 {% elif status == 'cancelling' %}
     <p>{% translate 'The import stops with its next step.' %}</p>
 
 {% elif status == 'cancelled' %}
     <p>{% translate 'The import was cancelled.' %}</p>
-    <button type="submit" name="action" value="discard" class="btn">{% translate 'Remove' %}</button>
+    <button type="submit" name="action" value="discard" class="btn btn-outline-secondary">{% translate 'Remove' %}</button>
 
 {% elif status == 'interrupted' or status == 'failed' %}
     <div class="alert alert-warning">
@@ -49,7 +50,7 @@
     </div>
     <p>{% translate 'Continue goes on from where it stopped: what was read already is not paid for again.' %}</p>
     <button type="submit" name="action" value="continue" class="btn btn-primary">{% translate 'Continue' %}</button>
-    <button type="submit" name="action" value="discard" class="btn">{% translate 'Discard' %}</button>
+    <button type="submit" name="action" value="discard" class="btn btn-outline-secondary">{% translate 'Discard' %}</button>
 
 {% elif status == 'done' %}
     <p>{% translate 'The paper documents:' %}</p>
@@ -84,18 +85,22 @@
     <button type="submit" name="action" value="import" class="btn btn-primary">{% translate 'Show summary' %}</button>
     {% elif targets %}
     <p>{% translate 'The project has answers now. Import the result into another empty project of the model catalog:' %}</p>
-    <div class="form-group">
-        <select name="project" class="form-control" aria-label="{% translate 'Project' %}">
+    <div class="mb-3">
+        <select name="project" class="form-select" aria-label="{% translate 'Project' %}">
             {% for target in targets %}<option value="{{ target.pk }}">{{ target.title }}</option>{% endfor %}
         </select>
     </div>
     <button type="submit" name="action" value="import" class="btn btn-primary">{% translate 'Show summary' %}</button>
     {% else %}
     <p>{% translate 'The project has answers now, and you have no other empty project of the model catalog. Create one to import the result into it.' %}</p>
-    <p><a href="{% url 'project_create' %}" target="_blank" rel="noopener">{% translate 'Create a project' %}</a>
-        <span class="text-muted">{% translate '(with the model catalog; then reload this page)' %}</span></p>
+    <p><a href="{% url 'projects' %}" target="_blank" rel="noopener">{% translate 'Create a project' %}</a>
+        <span class="text-muted">{% translate '(in the list of projects, with the model catalog; then reload this page)' %}</span></p>
     {% endif %}
-    <button type="submit" name="action" value="discard" class="btn">{% translate 'Discard' %}</button>
+    <button type="submit" name="action" value="discard" class="btn btn-outline-secondary">{% translate 'Discard' %}</button>
 {% endif %}
 </form>
+
+{% if project %}
+<p class="mt-4"><a href="{% url 'project' project.id %}">{% translate 'Back to the project' %}</a></p>
+{% endif %}
 {% endblock %}

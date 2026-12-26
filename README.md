@@ -34,7 +34,8 @@ benchmark. The review page in the interview (step 5) comes later.
 ## Commands
 
 The add-on is a Django app: add `'mardmo_llm'` to `INSTALLED_APPS` of an
-RDMO instance with MaRDMO.
+RDMO 3 instance with MaRDMO 0.9.0 or later (MaRDMO 0.8.x on RDMO 2 is not
+supported).
 
 ```bash
 # What it would cost (no API key needed)
@@ -109,13 +110,14 @@ MARDMO_LLM = {
 
 ## Import in RDMO
 
-In an empty project of the model catalog, "Import values" lists
-**"Paper (PDF)"**: the user uploads the paper, chooses the model (if the
+In an empty project of the model catalog, "Export / Import" lists
+**"Paper (PDF)"**: the user uploads the paper (or drops the PDF on RDMO's
+upload there), chooses the model (if the
 site allows several), sees the estimate and the note that the paper goes
 to the provider, and starts the run. The run is a job: it takes 10–20
 minutes, nobody waits for it, and the user gets an email with a link
 when it is done or failed. The run's page (from the email, or again from
-"Import values" → "Paper (PDF)") shows its state, offers cancel,
+"Paper (PDF)" under "Export / Import") shows its state, offers cancel,
 continue and discard, and, when it is done, **"Show summary"**: the
 result goes to MaRDMO's import summary (`MaRDMO.documents.offer`), with
 its checks, its job and its page of unfilled items. The summary shows the
@@ -134,15 +136,12 @@ Settings of the instance (besides `MARDMO_LLM` and `Q_CLUSTER` below):
 
 ```python
 INSTALLED_APPS += ['mardmo_llm', 'django_q']
-PROJECT_IMPORTS += [
-    ('mardmo-llm-paper', _('Paper (PDF)'), 'mardmo_llm.imports.PaperImport'),
-]
-PROJECT_IMPORTS_LIST += ['mardmo-llm-paper']
+PROJECT_IMPORTS.update({'mardmo-llm-paper': 'mardmo_llm.imports.PaperImport'})
 # config/urls.py: path('mardmo-llm/', include('mardmo_llm.urls')),
 ```
 
 MaRDMO's JSON import must be enabled too (`mardmo-document` in
-`PROJECT_IMPORTS` and `PROJECT_IMPORTS_LIST`), since the result is
+`PROJECT_IMPORTS`), since the result is
 imported through it. `qcluster` runs as a service (`manage.py qcluster`)
 with the same environment as the web server (the API key). Once, when
 installing, the admin creates the nightly clean-up:
@@ -153,7 +152,7 @@ python manage.py mardmo_llm_schedule
 
 `manage.py check` reports what a site misses: django-q (an error), the key,
 `retry` against `timeout`, `pdftoppm` for `transcribe: 'pages'`, the URLs,
-the import in `PROJECT_IMPORTS_LIST`; `manage.py check --database default`
+the import in `PROJECT_IMPORTS`; `manage.py check --database default`
 also the missing schedule.
 
 - **Where it runs:** in django-q's `qcluster` (installed with the add-on),
@@ -273,11 +272,11 @@ The tests need neither RDMO nor a key: MaRDMO's services and Claude are
 replaced by stand-ins (`tests/fakes.py`); Django runs with
 `tests/settings.py` and django-q in sync mode.
 
-The tests of the front end (`tests/rdmo`) need RDMO, MaRDMO 0.9.0 and the
+The tests of the front end (`tests/rdmo`) need RDMO 3, MaRDMO 0.9.0 and the
 catalog folder of MaRDMO-Questionnaire, which they import as MaRDMO's
 own tests do:
 
 ```bash
-pip install rdmo -e ../MaRDMO-Plugin
+pip install 'rdmo>=3' -e ../MaRDMO-Plugin
 QUESTIONNAIRE=../MaRDMO-Questionnaire/catalog pytest --ds=tests.settings_rdmo --no-migrations
 ```

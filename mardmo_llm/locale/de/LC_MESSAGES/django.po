@@ -1,108 +1,128 @@
-# German texts of MaRDMO-LLM.
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: MaRDMO-LLM\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 06:51-0600\n"
-"PO-Revision-Date: 2026-12-21 12:00+0100\n"
-"Last-Translator: MaRDMO-LLM\n"
-"Language-Team: German\n"
+"Project-Id-Version: MaRDMO\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: imports.py:31
+#: mardmo_llm/imports.py:37
 msgid ""
 "A paper is imported into an existing project of the model catalog whose "
-"interview is still empty: create such a project, open it and choose \"Import "
-"values\" → \"Paper (PDF)\"."
+"questionnaire is still empty: create such a project, open it and choose "
+"\"Paper (PDF)\" under \"Export / Import\"."
 msgstr ""
 "Ein Paper wird in ein bestehendes Projekt des Modellkatalogs importiert, "
-"dessen Interview noch leer ist: Legen Sie ein solches Projekt an, öffnen Sie "
-"es und wählen Sie „Werte importieren“ → „Paper (PDF)“."
+"dessen Fragebogen noch leer ist: Legen Sie ein solches Projekt an, öffnen "
+"Sie es und wählen Sie unter „Export / Import“ „Paper (PDF)“."
 
-#: imports.py:40
-msgid "Import error"
-msgstr "Fehler beim Import"
-
-#: imports.py:59
+#: mardmo_llm/imports.py:61
 msgid ""
 "A paper can only be imported into a project of the MaRDMO model catalog."
 msgstr ""
 "Ein Paper kann nur in ein Projekt des MaRDMO-Modellkatalogs importiert "
 "werden."
 
-#: imports.py:61
+#: mardmo_llm/imports.py:63
 msgid ""
 "This project has answers already. A paper is imported only into a project "
-"whose interview is still empty."
+"whose questionnaire is still empty."
 msgstr ""
 "Dieses Projekt hat bereits Antworten. Ein Paper wird nur in ein Projekt "
-"importiert, dessen Interview noch leer ist."
+"importiert, dessen Fragebogen noch leer ist."
 
-#: imports.py:95
+#: mardmo_llm/imports.py:92 mardmo_llm/imports.py:140
 msgid "Paper (PDF)"
 msgstr "Paper (PDF)"
 
-#: imports.py:102
+#: mardmo_llm/imports.py:98
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html:12
 msgid "Model"
 msgstr "Modell"
 
-#: imports.py:108
+#: mardmo_llm/imports.py:104 mardmo_llm/imports.py:174
 #, python-format
 msgid "The file is larger than %(size)d MB."
 msgstr "Die Datei ist größer als %(size)d MB."
 
-#: imports.py:112
+#: mardmo_llm/imports.py:108
 msgid "The file is no PDF."
 msgstr "Die Datei ist kein PDF."
 
-#: imports.py:212
-msgid "The uploaded paper could not be found any more. Please upload it again."
+#: mardmo_llm/imports.py:141
+msgid ""
+"Import the models of a paper, read by a language model, into the project, "
+"whose questionnaire must be empty."
+msgstr ""
+"Die Modelle eines Papers, von einem Sprachmodell gelesen, in das Projekt "
+"importieren, dessen Fragebogen leer sein muss."
+
+#: mardmo_llm/imports.py:259
+msgid ""
+"The uploaded paper could not be found any more. Please upload it again."
 msgstr ""
 "Das hochgeladene Paper wurde nicht mehr gefunden. Bitte laden Sie es erneut "
 "hoch."
 
-#: jobs.py:132
+#: mardmo_llm/jobs.py:129
 msgid ""
 "You have a paper in progress already. Start the next one when it is done."
 msgstr ""
-"Sie haben bereits ein Paper in Bearbeitung. Starten Sie das nächste, wenn es "
-"fertig ist."
+"Sie haben bereits ein Paper in Bearbeitung. Starten Sie das nächste, wenn es"
+" fertig ist."
 
-#: jobs.py:143
+#: mardmo_llm/jobs.py:140
 msgid "Only an interrupted or failed run can be continued."
 msgstr ""
 "Nur ein unterbrochener oder fehlgeschlagener Import kann fortgesetzt werden."
 
-#: jobs.py:146
+#: mardmo_llm/jobs.py:143
 msgid ""
 "You have a paper in progress already. Continue this one when it is done."
 msgstr ""
 "Sie haben bereits ein anderes Paper in Bearbeitung. Setzen Sie dieses fort, "
 "wenn das andere fertig ist."
 
-#: jobs.py:157
+#: mardmo_llm/jobs.py:154
 msgid "A paper in progress cannot be discarded: cancel it first."
 msgstr ""
-"Ein Paper in Bearbeitung kann nicht verworfen werden: Brechen Sie den Import "
-"zuerst ab."
+"Ein Paper in Bearbeitung kann nicht verworfen werden: Brechen Sie den Import"
+" zuerst ab."
 
-#: templates/mardmo_llm/email/run_done.txt:1
+#: mardmo_llm/views.py:157
+msgid "This paper has no result to import."
+msgstr "Für dieses Paper gibt es kein Ergebnis zum Importieren."
+
+#: mardmo_llm/views.py:160
+msgid "Choose a project of the model catalog to import into."
+msgstr ""
+"Wählen Sie ein Projekt des Modellkatalogs, in das importiert werden soll."
+
+#: mardmo_llm/views.py:161
+#, python-format
+msgid "%(file)s (read by %(model)s)"
+msgstr "%(file)s (gelesen von %(model)s)"
+
+#: mardmo_llm/views.py:163
+#, python-format
+msgid "Left open by the import of the paper: %(problem)s"
+msgstr "Vom Import des Papers offen gelassen: %(problem)s"
+
+#: mardmo_llm/templates/mardmo_llm/email/run_done.txt:1
 #, python-format
 msgid "The import of your paper into the project \"%(title)s\" is done."
 msgstr "Der Import Ihres Papers in das Projekt „%(title)s“ ist fertig."
 
-#: templates/mardmo_llm/email/run_done.txt:3
+#: mardmo_llm/templates/mardmo_llm/email/run_done.txt:3
 #, python-format
 msgid "It documents %(items)s item."
 msgid_plural "It documents %(items)s items."
 msgstr[0] "Es dokumentiert %(items)s Eintrag."
 msgstr[1] "Es dokumentiert %(items)s Einträge."
 
-#: templates/mardmo_llm/email/run_done.txt:3
+#: mardmo_llm/templates/mardmo_llm/email/run_done.txt:3
 #, python-format
 msgid "%(problems)s problem is left for you to look at."
 msgid_plural "%(problems)s problems are left for you to look at."
@@ -111,30 +131,32 @@ msgstr[0] ""
 msgstr[1] ""
 "%(problems)s Probleme sind offen geblieben; bitte sehen Sie sie sich an."
 
-#: templates/mardmo_llm/email/run_done.txt:5
+#: mardmo_llm/templates/mardmo_llm/email/run_done.txt:5
 msgid "Check the result and import it into the project:"
 msgstr "Prüfen Sie das Ergebnis und importieren Sie es in das Projekt:"
 
-#: templates/mardmo_llm/email/run_done.txt:8 templates/mardmo_llm/run.html:73
+#: mardmo_llm/templates/mardmo_llm/email/run_done.txt:8
+#: mardmo_llm/templates/mardmo_llm/run.html:74
 #, python-format
 msgid "The result is kept until %(date)s."
 msgstr "Das Ergebnis wird bis zum %(date)s aufbewahrt."
 
-#: templates/mardmo_llm/email/run_done_subject.txt:1
+#: mardmo_llm/templates/mardmo_llm/email/run_done_subject.txt:1
 #, python-format
 msgid "Your paper for \"%(title)s\" is imported"
 msgstr "Ihr Paper für „%(title)s“ ist importiert"
 
-#: templates/mardmo_llm/email/run_failed.txt:1
+#: mardmo_llm/templates/mardmo_llm/email/run_failed.txt:1
 #, python-format
 msgid "The import of your paper into the project \"%(title)s\" failed."
-msgstr "Der Import Ihres Papers in das Projekt „%(title)s“ ist fehlgeschlagen."
+msgstr ""
+"Der Import Ihres Papers in das Projekt „%(title)s“ ist fehlgeschlagen."
 
-#: templates/mardmo_llm/email/run_failed.txt:3
+#: mardmo_llm/templates/mardmo_llm/email/run_failed.txt:3
 msgid "Reason:"
 msgstr "Grund:"
 
-#: templates/mardmo_llm/email/run_failed.txt:5
+#: mardmo_llm/templates/mardmo_llm/email/run_failed.txt:5
 msgid ""
 "You can continue the import from where it stopped, without paying again for "
 "what is done, or discard it:"
@@ -142,47 +164,48 @@ msgstr ""
 "Sie können den Import dort fortsetzen, wo er stehen geblieben ist, ohne für "
 "bereits Erledigtes erneut zu zahlen, oder ihn verwerfen:"
 
-#: templates/mardmo_llm/email/run_failed_subject.txt:1
+#: mardmo_llm/templates/mardmo_llm/email/run_failed_subject.txt:1
 #, python-format
 msgid "Your paper for \"%(title)s\" could not be imported"
 msgstr "Ihr Paper für „%(title)s“ konnte nicht importiert werden"
 
-#: templates/mardmo_llm/import_estimate.html:5
-#: templates/mardmo_llm/import_form.html:5
-#: templates/mardmo_llm/import_started.html:5 templates/mardmo_llm/run.html:5
-#: templates/mardmo_llm/run_deleted.html:5
-msgid "Import from a paper (PDF)"
-msgstr "Import aus einem Paper (PDF)"
+#: mardmo_llm/templates/mardmo_llm/import_error.html:8
+msgid "Back"
+msgstr "Zurück"
 
-#: templates/mardmo_llm/import_estimate.html:8
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html:4
 #, python-format
 msgid "\"%(name)s\" has %(pages)s page."
 msgid_plural "\"%(name)s\" has %(pages)s pages."
 msgstr[0] "„%(name)s“ hat %(pages)s Seite."
 msgstr[1] "„%(name)s“ hat %(pages)s Seiten."
 
-#: templates/mardmo_llm/import_estimate.html:9
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html:5
 #, python-format
 msgid "It is read by %(model)s; this usually takes 10 to 20 minutes."
 msgstr "Es wird von %(model)s gelesen; das dauert meist 10 bis 20 Minuten."
 
-#: templates/mardmo_llm/import_estimate.html:15
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html:16
+msgid "Change"
+msgstr "Ändern"
+
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html:23
 msgid "Tokens (estimated)"
 msgstr "Tokens (geschätzt)"
 
-#: templates/mardmo_llm/import_estimate.html:19
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html:27
 msgid "Cost (estimated)"
 msgstr "Kosten (geschätzt)"
 
-#: templates/mardmo_llm/import_estimate.html:21
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html:29
 msgid "unknown"
 msgstr "unbekannt"
 
-#: templates/mardmo_llm/import_estimate.html:22
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html:30
 msgid "estimated, not charged"
 msgstr "geschätzt, nicht berechnet"
 
-#: templates/mardmo_llm/import_estimate.html:29
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html:37
 #, python-format
 msgid ""
 "The text and the pages of the paper are sent to %(provider)s. Start the "
@@ -191,16 +214,16 @@ msgstr ""
 "Der Text und die Seiten des Papers werden an %(provider)s gesendet. Starten "
 "Sie den Import nur für ein Paper, das Sie mit diesem Anbieter teilen dürfen."
 
-#: templates/mardmo_llm/import_estimate.html:35
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html:43
 msgid "Start"
 msgstr "Starten"
 
-#: templates/mardmo_llm/import_estimate.html:36
-#: templates/mardmo_llm/import_form.html:22
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html:44
+#: mardmo_llm/templates/mardmo_llm/import_form.html:37
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: templates/mardmo_llm/import_form.html:8
+#: mardmo_llm/templates/mardmo_llm/import_form.html:4
 msgid ""
 "The paper is read by a language model, which documents its models, "
 "formulations, quantities, tasks and its publication. A language model can "
@@ -210,11 +233,11 @@ msgstr ""
 "Formulierungen, Größen, Aufgaben und seine Publikation erfasst. Ein "
 "Sprachmodell kann Fehler machen."
 
-#: templates/mardmo_llm/import_form.html:9
+#: mardmo_llm/templates/mardmo_llm/import_form.html:5
 msgid "Check the result before exporting it to the MaRDI Portal!"
 msgstr "Prüfen Sie das Ergebnis, bevor Sie es ins MaRDI Portal exportieren!"
 
-#: templates/mardmo_llm/import_form.html:12
+#: mardmo_llm/templates/mardmo_llm/import_form.html:21
 #, python-format
 msgid ""
 "A PDF of at most %(max_size)s MB. The next page shows what the import is "
@@ -223,73 +246,46 @@ msgstr ""
 "Ein PDF von höchstens %(max_size)s MB. Die nächste Seite zeigt den "
 "geschätzten Aufwand, bevor der Import beginnt."
 
-#: templates/mardmo_llm/import_form.html:21
+#: mardmo_llm/templates/mardmo_llm/import_form.html:36
 msgid "Next"
 msgstr "Weiter"
 
-#: templates/mardmo_llm/import_started.html:9
-#, python-format
-msgid ""
-"All workers are busy. Your paper is number %(position)s in the queue and is "
-"read as soon as a worker is free."
-msgid_plural ""
-"All workers are busy. Your paper is number %(position)s in the queue and is "
-"read as soon as a worker is free."
-msgstr[0] ""
-"Alle Worker sind beschäftigt. Ihr Paper ist Nummer %(position)s in der "
-"Warteschlange und wird gelesen, sobald ein Worker frei ist."
-msgstr[1] ""
-"Alle Worker sind beschäftigt. Ihr Paper ist Nummer %(position)s in der "
-"Warteschlange und wird gelesen, sobald ein Worker frei ist."
+#: mardmo_llm/templates/mardmo_llm/run.html:5
+#: mardmo_llm/templates/mardmo_llm/run_deleted.html:5
+msgid "Import from a paper (PDF)"
+msgstr "Import aus einem Paper (PDF)"
 
-#: templates/mardmo_llm/import_started.html:12
-msgid "Your paper is being read."
-msgstr "Ihr Paper wird gelesen."
-
-#: templates/mardmo_llm/import_started.html:15
-msgid ""
-"We will send you an email when it is done (usually 10 to 20 minutes). You "
-"can leave this page: the import goes on, and \"Import values\" → \"Paper "
-"(PDF)\" of the project leads back to it."
-msgstr ""
-"Wir schicken Ihnen eine E-Mail, wenn es fertig ist (meist nach 10 bis 20 "
-"Minuten). Sie können diese Seite verlassen: Der Import läuft weiter, und "
-"„Werte importieren“ → „Paper (PDF)“ des Projekts führt zu ihm zurück."
-
-#: templates/mardmo_llm/import_started.html:19
-msgid "Show the import"
-msgstr "Import anzeigen"
-
-#: templates/mardmo_llm/run.html:9
+#: mardmo_llm/templates/mardmo_llm/run.html:9
 #, python-format
 msgid "\"%(name)s\" for the project \"%(title)s\", read by %(model)s."
 msgstr "„%(name)s“ für das Projekt „%(title)s“, gelesen von %(model)s."
 
-#: templates/mardmo_llm/run.html:11
+#: mardmo_llm/templates/mardmo_llm/run.html:11
 #, python-format
 msgid "\"%(name)s\", read by %(model)s; its project has been deleted."
 msgstr "„%(name)s“, gelesen von %(model)s; sein Projekt wurde gelöscht."
 
-#: templates/mardmo_llm/run.html:23
+#: mardmo_llm/templates/mardmo_llm/run.html:23
 #, python-format
 msgid "Waiting: number %(position)s in the queue."
 msgid_plural "Waiting: number %(position)s in the queue."
 msgstr[0] "Wartet: Nummer %(position)s in der Warteschlange."
 msgstr[1] "Wartet: Nummer %(position)s in der Warteschlange."
 
-#: templates/mardmo_llm/run.html:25
+#: mardmo_llm/templates/mardmo_llm/run.html:25
 msgid "Waiting for a worker."
 msgstr "Wartet auf einen Worker."
 
-#: templates/mardmo_llm/run.html:27
+#: mardmo_llm/templates/mardmo_llm/run.html:27
 msgid "We will send you an email when it is done."
 msgstr "Wir schicken Ihnen eine E-Mail, wenn es fertig ist."
 
-#: templates/mardmo_llm/run.html:29 templates/mardmo_llm/run.html:33
+#: mardmo_llm/templates/mardmo_llm/run.html:29
+#: mardmo_llm/templates/mardmo_llm/run.html:34
 msgid "Cancel the import"
 msgstr "Import abbrechen"
 
-#: templates/mardmo_llm/run.html:32
+#: mardmo_llm/templates/mardmo_llm/run.html:32
 msgid ""
 "The paper is being read. We will send you an email when it is done (usually "
 "10 to 20 minutes)."
@@ -297,30 +293,39 @@ msgstr ""
 "Das Paper wird gelesen. Wir schicken Ihnen eine E-Mail, wenn es fertig ist "
 "(meist nach 10 bis 20 Minuten)."
 
-#: templates/mardmo_llm/run.html:36
+#: mardmo_llm/templates/mardmo_llm/run.html:33
+msgid ""
+"You can leave this page: the import goes on, and \"Paper (PDF)\" under "
+"\"Export / Import\" of the project leads back to it."
+msgstr ""
+"Sie können diese Seite verlassen: Der Import läuft weiter, und „Paper (PDF)“"
+" unter „Export / Import“ des Projekts führt zu ihm zurück."
+
+#: mardmo_llm/templates/mardmo_llm/run.html:37
 msgid "The import stops with its next step."
 msgstr "Der Import hält mit seinem nächsten Schritt an."
 
-#: templates/mardmo_llm/run.html:39
+#: mardmo_llm/templates/mardmo_llm/run.html:40
 msgid "The import was cancelled."
 msgstr "Der Import wurde abgebrochen."
 
-#: templates/mardmo_llm/run.html:40
+#: mardmo_llm/templates/mardmo_llm/run.html:41
 msgid "Remove"
 msgstr "Entfernen"
 
-#: templates/mardmo_llm/run.html:45
+#: mardmo_llm/templates/mardmo_llm/run.html:46
 msgid "The import failed:"
 msgstr "Der Import ist fehlgeschlagen:"
 
-#: templates/mardmo_llm/run.html:47
+#: mardmo_llm/templates/mardmo_llm/run.html:48
 msgid ""
-"The import was interrupted (the server was restarted, or its worker stopped)."
+"The import was interrupted (the server was restarted, or its worker "
+"stopped)."
 msgstr ""
 "Der Import wurde unterbrochen (der Server wurde neu gestartet, oder sein "
 "Worker hat angehalten)."
 
-#: templates/mardmo_llm/run.html:50
+#: mardmo_llm/templates/mardmo_llm/run.html:51
 msgid ""
 "Continue goes on from where it stopped: what was read already is not paid "
 "for again."
@@ -328,61 +333,62 @@ msgstr ""
 "Fortsetzen macht dort weiter, wo der Import stehen geblieben ist: Bereits "
 "Gelesenes wird nicht erneut bezahlt."
 
-#: templates/mardmo_llm/run.html:51
+#: mardmo_llm/templates/mardmo_llm/run.html:52
 msgid "Continue"
 msgstr "Fortsetzen"
 
-#: templates/mardmo_llm/run.html:52 templates/mardmo_llm/run.html:98
+#: mardmo_llm/templates/mardmo_llm/run.html:53
+#: mardmo_llm/templates/mardmo_llm/run.html:99
 msgid "Discard"
 msgstr "Verwerfen"
 
-#: templates/mardmo_llm/run.html:55
+#: mardmo_llm/templates/mardmo_llm/run.html:56
 msgid "The paper documents:"
 msgstr "Das Paper dokumentiert:"
 
-#: templates/mardmo_llm/run.html:57
+#: mardmo_llm/templates/mardmo_llm/run.html:58
 #, python-format
 msgid "%(counter)s item"
 msgid_plural "%(counter)s items"
 msgstr[0] "%(counter)s Eintrag"
 msgstr[1] "%(counter)s Einträge"
 
-#: templates/mardmo_llm/run.html:59
+#: mardmo_llm/templates/mardmo_llm/run.html:60
 #, python-format
 msgid "%(counter)s new"
 msgid_plural "%(counter)s new"
 msgstr[0] "%(counter)s neu"
 msgstr[1] "%(counter)s neu"
 
-#: templates/mardmo_llm/run.html:60
+#: mardmo_llm/templates/mardmo_llm/run.html:61
 #, python-format
 msgid "%(counter)s from the MaRDI Portal"
 msgid_plural "%(counter)s from the MaRDI Portal"
 msgstr[0] "%(counter)s aus dem MaRDI Portal"
 msgstr[1] "%(counter)s aus dem MaRDI Portal"
 
-#: templates/mardmo_llm/run.html:61
+#: mardmo_llm/templates/mardmo_llm/run.html:62
 #, python-format
 msgid "%(counter)s from Wikidata"
 msgid_plural "%(counter)s from Wikidata"
 msgstr[0] "%(counter)s aus Wikidata"
 msgstr[1] "%(counter)s aus Wikidata"
 
-#: templates/mardmo_llm/run.html:64
+#: mardmo_llm/templates/mardmo_llm/run.html:65
 #, python-format
 msgid "%(counter)s statement"
 msgid_plural "%(counter)s statements"
 msgstr[0] "%(counter)s Aussage"
 msgstr[1] "%(counter)s Aussagen"
 
-#: templates/mardmo_llm/run.html:66
+#: mardmo_llm/templates/mardmo_llm/run.html:67
 #, python-format
 msgid "%(counter)s found in the paper's text"
 msgid_plural "%(counter)s found in the paper's text"
 msgstr[0] "%(counter)s im Text des Papers gefunden"
 msgstr[1] "%(counter)s im Text des Papers gefunden"
 
-#: templates/mardmo_llm/run.html:67
+#: mardmo_llm/templates/mardmo_llm/run.html:68
 #, python-format
 msgid "%(counter)s said to be in the paper, but not found in its text"
 msgid_plural "%(counter)s said to be in the paper, but not found in its text"
@@ -391,41 +397,42 @@ msgstr[0] ""
 msgstr[1] ""
 "%(counter)s laut Modell im Paper, aber nicht in seinem Text gefunden"
 
-#: templates/mardmo_llm/run.html:68
+#: mardmo_llm/templates/mardmo_llm/run.html:69
 #, python-format
 msgid "%(counter)s inferred"
 msgid_plural "%(counter)s inferred"
 msgstr[0] "%(counter)s erschlossen"
 msgstr[1] "%(counter)s erschlossen"
 
-#: templates/mardmo_llm/run.html:69
+#: mardmo_llm/templates/mardmo_llm/run.html:70
 #, python-format
 msgid "%(counter)s taken from the MaRDI Portal or Wikidata"
 msgid_plural "%(counter)s taken from the MaRDI Portal or Wikidata"
 msgstr[0] "%(counter)s aus dem MaRDI Portal oder Wikidata übernommen"
 msgstr[1] "%(counter)s aus dem MaRDI Portal oder Wikidata übernommen"
 
-#: templates/mardmo_llm/run.html:77
+#: mardmo_llm/templates/mardmo_llm/run.html:78
 msgid "Left open by the import; check these after importing:"
 msgstr "Vom Import offen gelassen; prüfen Sie diese Punkte nach dem Import:"
 
-#: templates/mardmo_llm/run.html:84 templates/mardmo_llm/run.html:92
+#: mardmo_llm/templates/mardmo_llm/run.html:85
+#: mardmo_llm/templates/mardmo_llm/run.html:93
 msgid "Show summary"
 msgstr "Übersicht anzeigen"
 
-#: templates/mardmo_llm/run.html:86
+#: mardmo_llm/templates/mardmo_llm/run.html:87
 msgid ""
-"The project has answers now. Import the result into another empty project of "
-"the model catalog:"
+"The project has answers now. Import the result into another empty project of"
+" the model catalog:"
 msgstr ""
 "Das Projekt hat inzwischen Antworten. Importieren Sie das Ergebnis in ein "
 "anderes leeres Projekt des Modellkatalogs:"
 
-#: templates/mardmo_llm/run.html:88
+#: mardmo_llm/templates/mardmo_llm/run.html:89
 msgid "Project"
 msgstr "Projekt"
 
-#: templates/mardmo_llm/run.html:94
+#: mardmo_llm/templates/mardmo_llm/run.html:95
 msgid ""
 "The project has answers now, and you have no other empty project of the "
 "model catalog. Create one to import the result into it."
@@ -434,45 +441,24 @@ msgstr ""
 "Projekt des Modellkatalogs. Legen Sie eines an, um das Ergebnis dorthin zu "
 "importieren."
 
-#: templates/mardmo_llm/run.html:95
+#: mardmo_llm/templates/mardmo_llm/run.html:96
 msgid "Create a project"
 msgstr "Ein Projekt anlegen"
 
-#: templates/mardmo_llm/run.html:96
-msgid "(with the model catalog; then reload this page)"
-msgstr "(mit dem Modellkatalog; laden Sie dann diese Seite neu)"
+#: mardmo_llm/templates/mardmo_llm/run.html:97
+msgid ""
+"(in the list of projects, with the model catalog; then reload this page)"
+msgstr ""
+"(in der Projektliste, mit dem Modellkatalog; laden Sie dann diese Seite neu)"
 
-#: templates/mardmo_llm/run_deleted.html:7
+#: mardmo_llm/templates/mardmo_llm/run.html:104
+msgid "Back to the project"
+msgstr "Zurück zum Projekt"
+
+#: mardmo_llm/templates/mardmo_llm/run_deleted.html:7
 msgid ""
 "This import was stopped because its project was deleted. The paper and "
 "everything read from it are deleted too."
 msgstr ""
-"Dieser Import wurde abgebrochen, weil sein Projekt gelöscht wurde. Das Paper "
-"und alles, was daraus gelesen wurde, sind ebenfalls gelöscht."
-
-#: templates/mardmo_llm/widgets/paper_input.html:4
-msgid "Choose a PDF"
-msgstr "PDF auswählen"
-
-#: templates/mardmo_llm/widgets/paper_input.html:5
-msgid "No file chosen"
-msgstr "Keine Datei ausgewählt"
-
-#: views.py:123
-msgid "This paper has no result to import."
-msgstr "Für dieses Paper gibt es kein Ergebnis zum Importieren."
-
-#: views.py:126
-msgid "Choose a project of the model catalog to import into."
-msgstr ""
-"Wählen Sie ein Projekt des Modellkatalogs, in das importiert werden soll."
-
-#: views.py:127
-#, python-format
-msgid "%(file)s (read by %(model)s)"
-msgstr "%(file)s (gelesen von %(model)s)"
-
-#: views.py:129
-#, python-format
-msgid "Left open by the import of the paper: %(problem)s"
-msgstr "Vom Import des Papers offen gelassen: %(problem)s"
+"Dieser Import wurde abgebrochen, weil sein Projekt gelöscht wurde. Das Paper"
+" und alles, was daraus gelesen wurde, sind ebenfalls gelöscht."

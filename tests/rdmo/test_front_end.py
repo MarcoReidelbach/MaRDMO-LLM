@@ -400,6 +400,9 @@ def test_the_checks_name_what_a_site_misses(settings, monkeypatch):
     monkeypatch.setattr(checks.shutil, 'which', lambda name: None)
     assert {warning.id for warning in checks.check_site(None)} == {'mardmo_llm.W004', 'mardmo_llm.W005',
                                                                   'mardmo_llm.W007'}
+    # RDMO 2's list of imports: a warning, not a crash, so that the commands still run there
+    settings.PROJECT_IMPORTS = [('xml', 'RDMO XML', 'rdmo.projects.imports.RDMOXMLImport')]
+    assert 'mardmo_llm.W010' in {warning.id for warning in checks.check_site(None)}
     # without django-q no run starts: an error, not a warning
     del settings.Q_CLUSTER
     [error] = [found for found in checks.check_site(None) if found.id == 'mardmo_llm.E001']

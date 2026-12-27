@@ -45,7 +45,13 @@ def check_site(app_configs, **kwargs):
         found.append(Warning("The add-on's URLs are not included: the emails have no link to the result.",
                              hint="path('mardmo-llm/', include('mardmo_llm.urls')) in config/urls.py.",
                              id='mardmo_llm.W006'))
-    if not any(path == IMPORT_CLASS for path in getattr(settings, 'PROJECT_IMPORTS', {}).values()):
+    imports = getattr(settings, 'PROJECT_IMPORTS', {})
+    if not isinstance(imports, dict):
+        # RDMO 2 (a list of tuples): the commands work, the import in RDMO's interface needs RDMO 3
+        found.append(Warning('PROJECT_IMPORTS is a list, as in RDMO 2: the import "Paper (PDF)" needs RDMO 3 and '
+                             'MaRDMO 0.9.0; only the commands (mardmo_llm_extract, mardmo_llm_benchmark, …) work.',
+                             hint='Update RDMO to version 3, or use the commands only.', id='mardmo_llm.W010'))
+    elif not any(path == IMPORT_CLASS for path in imports.values()):
         found.append(Warning('"Paper (PDF)" is not in PROJECT_IMPORTS: users cannot start an import.',
                              hint=f"PROJECT_IMPORTS.update({{'mardmo-llm-paper': '{IMPORT_CLASS}'}})",
                              id='mardmo_llm.W007'))

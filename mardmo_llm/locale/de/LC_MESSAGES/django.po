@@ -462,3 +462,59 @@ msgid ""
 msgstr ""
 "Dieser Import wurde abgebrochen, weil sein Projekt gelöscht wurde. Das Paper"
 " und alles, was daraus gelesen wurde, sind ebenfalls gelöscht."
+
+#: mardmo_llm/paper.py
+msgid "Enter the identifier with its prefix (doi:, arxiv:, zbmath: or zenodo:)."
+msgstr "Geben Sie die Kennung mit ihrem Präfix ein (doi:, arxiv:, zbmath: oder zenodo:)."
+
+#: mardmo_llm/imports.py
+msgid "Identifier of the paper"
+msgstr "Kennung des Papers"
+
+#: mardmo_llm/templates/mardmo_llm/import_form.html
+msgid "A DOI (doi:10.1007/BF01386390), an arXiv ID (arxiv:2301.01234), a zbMATH number (zbmath:0092.16002) or a Zenodo record (zenodo:10720944), of the version you upload. A paper without an identifier cannot be imported."
+msgstr "Eine DOI (doi:10.1007/BF01386390), eine arXiv-ID (arxiv:2301.01234), eine zbMATH-Nummer (zbmath:0092.16002) oder ein Zenodo-Eintrag (zenodo:10720944), und zwar der Version, die Sie hochladen. Ein Paper ohne Kennung kann nicht importiert werden."
+
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html
+msgid "Publication"
+msgstr "Publikation"
+
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html
+msgid "title unknown"
+msgstr "Titel unbekannt"
+
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html
+msgid "on the MaRDI Portal"
+msgstr "im MaRDI-Portal"
+
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html
+msgid "on Wikidata"
+msgstr "in Wikidata"
+
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html
+msgid "the MaRDI Portal or Wikidata did not answer; it is looked up again during the import"
+msgstr "das MaRDI-Portal oder Wikidata hat nicht geantwortet; beim Import wird noch einmal gesucht"
+
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html
+msgid "new: neither on the MaRDI Portal nor on Wikidata"
+msgstr "neu: weder im MaRDI-Portal noch in Wikidata"
+
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html
+msgid "The first page of the PDF shows neither this identifier nor this title. Is it the right paper?"
+msgstr "Auf der ersten Seite des PDFs stehen weder diese Kennung noch dieser Titel. Ist es das richtige Paper?"
+
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html
+msgid "The first page of the PDF has no readable text, so it could not be compared with the publication."
+msgstr "Die erste Seite des PDFs hat keinen lesbaren Text und konnte deshalb nicht mit der Publikation verglichen werden."
+
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html
+msgid "No title was found for this identifier, and the first page of the PDF does not show the identifier. Is it right?"
+msgstr "Es wurde kein Titel zu dieser Kennung gefunden, und die erste Seite des PDFs zeigt die Kennung nicht. Stimmt sie?"
+
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html
+msgid "The PDF is the publication named above."
+msgstr "Das PDF ist die oben genannte Publikation."
+
+#: mardmo_llm/templates/mardmo_llm/import_estimate.html
+msgid "Confirm this, or change the identifier."
+msgstr "Bestätigen Sie dies oder ändern Sie die Kennung."

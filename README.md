@@ -132,10 +132,18 @@ MARDMO_LLM = {
 ## Import in RDMO
 
 In an empty project of the model catalog, "Export / Import" lists
-**"Paper (PDF)"**: the user uploads the paper (or drops the PDF on RDMO's
-upload there), chooses the model (if the
-site allows several), sees the estimate and the note that the paper goes
-to the provider, and starts the run. The run is a job: it takes 10–20
+**"Paper (PDF)"**: the user uploads the paper, gives its identifier with
+its prefix (`doi:…`, `arxiv:…`, `zbmath:…`, `zenodo:…`; a paper without
+one cannot be imported) and chooses the model (if the site allows
+several). The next page shows the publication found (on the MaRDI Portal,
+on Wikidata, or new), the estimate and the note that the paper goes to
+the provider. If the first page of the PDF shows neither the identifier
+nor the title (compared as text, with poppler's `pdftotext`; without
+poppler always), the user must confirm that it is the right paper; then
+the run starts. The documentation gets this publication, whatever the
+language model found. If the portal or Wikidata did not answer, the
+publication is looked up again at the end of the run. A PDF dropped on
+RDMO's own upload is not taken. The run is a job: it takes 10–20
 minutes, nobody waits for it, and the user gets an email with a link
 when it is done or failed. The run's page (from the email, or again from
 "Paper (PDF)" under "Export / Import") shows its state, offers cancel,

@@ -10,6 +10,36 @@
     {% blocktranslate with model=model %}It is read by {{ model }}; this usually takes 10 to 20 minutes.{% endblocktranslate %}
 </p>
 
+<table class="table table-bordered">
+    <tbody>
+        <tr>
+            <th>{% translate 'Publication' %}</th>
+            <td>
+                {% if publication.title %}{{ publication.title }}{% else %}<span class="text-muted">{% translate 'title unknown' %}</span>{% endif %}
+                <br />
+                <span class="text-muted">
+                    {{ identifier }},
+                    {% if publication.source == 'mardi' %}{% translate 'on the MaRDI Portal' %}{% elif publication.source == 'wikidata' %}{% translate 'on Wikidata' %}{% elif publication.failed %}{% translate 'the MaRDI Portal or Wikidata did not answer; it is looked up again during the import' %}{% else %}{% translate 'new: neither on the MaRDI Portal nor on Wikidata' %}{% endif %}
+                </span>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<form method="post" class="mb-3" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="step" value="identifier" />
+    <div class="d-flex gap-2 align-items-center">
+        <label class="form-label mb-0 text-nowrap" for="mardmo-llm-identifier">{{ form.identifier.label }}</label>
+        <input type="text" class="form-control{% if form.identifier.errors %} is-invalid{% endif %}" id="mardmo-llm-identifier"
+               name="identifier" value="{{ form.identifier.value|default_if_none:'' }}" />
+        <button type="submit" class="btn btn-outline-secondary">{% translate 'Change' %}</button>
+    </div>
+    {% for error in form.identifier.errors %}
+    <div class="invalid-feedback d-block">{{ error }}</div>
+    {% endfor %}
+</form>
+
 {% if models %}
 <form method="post" class="d-flex gap-2 align-items-center mb-3" novalidate>
     {% csrf_token %}
@@ -45,6 +75,24 @@
 <form method="post" novalidate>
     {% csrf_token %}
     <input type="hidden" name="step" value="start" />
+    {% if not recognised %}
+    <div class="alert alert-warning">
+        <p>
+            {% if check == 'differs' %}
+            {% translate 'The first page of the PDF shows neither this identifier nor this title. Is it the right paper?' %}
+            {% elif check == 'no-text' %}
+            {% translate 'The first page of the PDF has no readable text, so it could not be compared with the publication.' %}
+            {% else %}
+            {% translate 'No title was found for this identifier, and the first page of the PDF does not show the identifier. Is it right?' %}
+            {% endif %}
+        </p>
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input{% if unconfirmed %} is-invalid{% endif %}" id="mardmo-llm-confirmed" name="confirmed" value="yes" />
+            <label class="form-check-label" for="mardmo-llm-confirmed">{% translate 'The PDF is the publication named above.' %}</label>
+            {% if unconfirmed %}<div class="invalid-feedback">{% translate 'Confirm this, or change the identifier.' %}</div>{% endif %}
+        </div>
+    </div>
+    {% endif %}
     <button type="submit" class="btn btn-primary">{% translate 'Start' %}</button>
     <button type="submit" name="cancel" value="cancel" class="btn btn-outline-secondary">{% translate 'Cancel' %}</button>
 </form>

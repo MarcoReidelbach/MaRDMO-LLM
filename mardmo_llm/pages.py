@@ -47,6 +47,11 @@ def count(pdf):
     raise PagesError(f'pdfinfo does not say how many pages {pdf} has')
 
 
+def text_of(pdf, number):
+    '''The text layer of the page *number* of *pdf* (empty for a scanned page).'''
+    return _run('pdftotext', '-f', str(number), '-l', str(number), str(pdf), '-').decode(errors='replace')
+
+
 def read(pdf, resolution=RESOLUTION):
     '''The pages of *pdf*: a :class:`Page` each, in order.'''
     missing = [tool for tool in TOOLS if shutil.which(tool) is None]

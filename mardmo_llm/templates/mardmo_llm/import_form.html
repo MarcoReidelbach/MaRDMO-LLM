@@ -17,6 +17,19 @@
         </div>
     </div>
 
+    <div class="mb-3">
+        <label class="form-label" for="{{ form.identifier.id_for_label }}">{{ form.identifier.label }}</label>
+        <input type="text" class="form-control{% if form.identifier.errors %} is-invalid{% endif %}"
+               id="{{ form.identifier.id_for_label }}" name="{{ form.identifier.html_name }}"
+               value="{{ form.identifier.value|default_if_none:'' }}" placeholder="doi:10.1007/BF01386390" />
+        {% for error in form.identifier.errors %}
+        <div class="invalid-feedback">{{ error }}</div>
+        {% endfor %}
+        <div class="form-text">
+            {% translate 'A DOI (doi:10.1007/BF01386390), an arXiv ID (arxiv:2301.01234), a zbMATH number (zbmath:0092.16002) or a Zenodo record (zenodo:10720944), of the version you upload. A paper without an identifier cannot be imported.' %}
+        </div>
+    </div>
+
     {% if form.model %}
     <div class="mb-3">
         <label class="form-label" for="{{ form.model.id_for_label }}">{{ form.model.label }}</label>

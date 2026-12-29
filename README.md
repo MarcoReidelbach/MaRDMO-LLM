@@ -77,6 +77,27 @@ MARDMO_LLM = {
 }
 ```
 
+### A proxy for the language model
+
+If the server reaches the language model only through a proxy, but the
+MaRDI Portal and Wikidata directly, set the proxy here:
+
+```python
+MARDMO_LLM = {
+    'proxy': 'http://proxy.example.org:3128',     # or 'socks5h://localhost:1080'
+}
+```
+
+It is used for the requests to the language model only, and goes before
+`HTTPS_PROXY` and `NO_PROXY`. `HTTPS_PROXY` in the environment of
+`qcluster` covers MaRDMO's requests too (searches of the portal and
+Wikidata, TeX checks, DOIs); use it if the server needs the proxy for
+everything. A SOCKS proxy needs `pip install socksio` for the language model
+and, in `HTTPS_PROXY`, `pip install PySocks` for MaRDMO's requests:
+without PySocks a run ends without an error, but every item comes out as
+new. `manage.py check` warns of both. `socks5h` looks up the host names at
+the proxy, which an endpoint inside another network needs.
+
 ### Another endpoint
 
 Any endpoint of the Messages API can stand in for the Claude API, for

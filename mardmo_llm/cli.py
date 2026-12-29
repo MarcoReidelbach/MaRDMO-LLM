@@ -18,7 +18,7 @@ def backend(options, name):
     if options.get('replay'):
         return ReplayBackend(Path(options['replay']) / f'{name}.json')
     config = settings()
-    api = AnthropicBackend(base_url=config.base_url, api_key_env=config.api_key_env)
+    api = AnthropicBackend(base_url=config.base_url, api_key_env=config.api_key_env, proxy=config.proxy)
     if options.get('record'):
         return RecordingBackend(api, Path(options['record']) / f'{name}.json')
     return api

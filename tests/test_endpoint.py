@@ -1,9 +1,13 @@
 '''Another endpoint of the Messages API: its key, its prices, page-by-page transcription, inputs checked here.'''
 import shutil
+import sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
 
+import anthropic
 import pytest
 
-from mardmo_llm import backends, cli, pages, pipeline
+from mardmo_llm import backends, checks, cli, jobs, pages, pipeline
 from mardmo_llm.backends import BackendError, ScriptedBackend
 from mardmo_llm.config import Price, Settings
 from mardmo_llm.estimate import Estimate
@@ -58,7 +62,6 @@ class Recorder:
 
 
 def test_the_client_of_another_endpoint(monkeypatch):
-    import anthropic
     monkeypatch.setattr(anthropic, 'Anthropic', Recorder)
     monkeypatch.setenv('TEST_LLM_KEY', 'secret')
     backends.make_client('https://llm.example.org', 'TEST_LLM_KEY')
@@ -79,7 +82,96 @@ def test_the_commands_use_the_endpoint_of_the_settings(monkeypatch):
     monkeypatch.setattr(cli, 'settings', lambda: Settings(**KONRAD))
     monkeypatch.setattr(backends, 'make_client', lambda *args: made.append(args) or object())
     assert isinstance(cli.backend({}, 'run'), backends.AnthropicBackend)
-    assert made == [('https://llm.example.org', 'TEST_LLM_KEY')]
+    assert made == [('https://llm.example.org', 'TEST_LLM_KEY', None)]
+
+
+# The proxy of the language model
+
+@pytest.fixture
+def proxy():
+    '''A proxy that notes every request it gets and refuses it: ``(its address, [request line])``.'''
+    asked = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            asked.append(self.requestline)
+            self.rfile.read(int(self.headers.get('Content-Length', 0)))
+            self.send_response(400)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(('127.0.0.1', 0), Handler)
+    Thread(target=server.serve_forever, daemon=True).start()
+    yield f'http://127.0.0.1:{server.server_port}', asked
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.mark.parametrize('environment', [{}, {'HTTP_PROXY': 'http://127.0.0.1:9', 'NO_PROXY': 'llm.example.org'}])
+def test_the_requests_go_through_the_proxy_of_the_settings(proxy, environment, monkeypatch):
+    '''Also where the environment names another one, or none for this host.'''
+    address, asked = proxy
+    monkeypatch.setenv('TEST_LLM_KEY', 'secret')
+    for name in ('HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY'):
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.delenv(name.lower(), raising=False)
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+    config = Settings(**{**KONRAD, 'base_url': 'http://llm.example.org', 'proxy': address})
+    monkeypatch.setattr(cli, 'settings', lambda: config)
+    for backend in (cli.backend({}, 'run'), jobs.make_backend(config)):
+        with pytest.raises(anthropic.BadRequestError):
+            backend.send({'model': 'm', 'max_tokens': 1, 'messages': [{'role': 'user', 'content': 'x'}]})
+    assert asked == ['POST http://llm.example.org/v1/messages HTTP/1.1'] * 2
+
+
+def test_the_claude_api_through_a_proxy(monkeypatch):
+    monkeypatch.setattr(anthropic, 'Anthropic', Recorder)
+    monkeypatch.setattr(anthropic, 'DefaultHttpxClient', lambda **kwargs: kwargs)
+    backends.make_client(proxy='http://proxy.example.org:3128')
+    assert Recorder.made == {'http_client': {'proxy': 'http://proxy.example.org:3128'}}
+
+
+def test_a_socks_proxy_without_its_package_is_named(monkeypatch):
+    monkeypatch.setitem(sys.modules, 'socksio', None)
+    with pytest.raises(BackendError, match='install socksio'):
+        backends.make_client(proxy='socks5h://localhost:1080')
+
+
+@pytest.mark.parametrize('address', ['proxy.example.org:3128', 'ftp://proxy.example.org', 'http://', ''])
+def test_a_wrong_proxy_is_refused_without_showing_it(address):
+    with pytest.raises(ValueError, match="'proxy' is no address of a proxy"):
+        Settings(proxy=address)
+    with pytest.raises(ValueError) as error:
+        Settings(proxy='ftp://user:secret@proxy.example.org')
+    assert 'secret' not in str(error.value)
+
+
+NEEDS_SOCKSIO, NEEDS_PYSOCKS = 'mardmo_llm.W011', 'mardmo_llm.W012'
+SOCKS = 'socks5h://user:secret@localhost:1080'
+
+
+@pytest.mark.parametrize('setting, environment, installed, warned', [
+    (SOCKS, {}, (), [NEEDS_SOCKSIO]),
+    (SOCKS, {}, ('socksio',), []),
+    (None, {'https': SOCKS}, (), [NEEDS_SOCKSIO, NEEDS_PYSOCKS]),
+    (None, {'all': SOCKS}, ('socksio',), [NEEDS_PYSOCKS]),
+    (None, {'https': SOCKS}, ('socksio', 'socks'), []),
+    ('http://proxy.example.org:3128', {'https': SOCKS}, (), [NEEDS_PYSOCKS]),
+    ('http://proxy.example.org:3128', {}, (), []),
+    (None, {'https': 'http://proxy.example.org:3128'}, (), []),
+    (None, {}, (), []),
+])
+def test_the_check_of_a_socks_proxy(monkeypatch, settings, setting, environment, installed, warned):
+    settings.MARDMO_LLM = {'proxy': setting}
+    monkeypatch.setattr(checks, 'getproxies', lambda: environment)
+    monkeypatch.setattr(checks, 'find_spec', lambda name: name in installed or None)
+    found = [warning for warning in checks.check_site(None) if warning.id in (NEEDS_SOCKSIO, NEEDS_PYSOCKS)]
+    assert [warning.id for warning in found] == warned
+    assert 'secret' not in str(found)
 
 
 # Transcription page by page

@@ -63,7 +63,7 @@ def make_backend(config):
     '''Where the requests of a run go: the endpoint of the settings, with the key from the environment.'''
     if config.replay:
         return ReplayBackend(config.replay)
-    return AnthropicBackend(base_url=config.base_url, api_key_env=config.api_key_env)
+    return AnthropicBackend(base_url=config.base_url, api_key_env=config.api_key_env, proxy=config.proxy)
 
 
 def example(config):

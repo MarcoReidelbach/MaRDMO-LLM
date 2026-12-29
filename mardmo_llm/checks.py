@@ -1,14 +1,43 @@
 '''Errors and warnings of ``manage.py check`` for a site that runs the import of papers.'''
 import os
 import shutil
+from importlib.util import find_spec
+from urllib.parse import urlsplit
+from urllib.request import getproxies
 
 from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
 from django.urls import NoReverseMatch, reverse
 
+from .config import SOCKS
 from .config import settings as load_settings
 
 IMPORT_CLASS = 'mardmo_llm.imports.PaperImport'
+
+
+def _is_socks(proxy):
+    return urlsplit(proxy or '').scheme in SOCKS
+
+
+def _check_proxies(config):
+    '''A SOCKS proxy needs a package: socksio for the language model's client, PySocks for MaRDMO's requests.
+
+    Without PySocks a run ends well, but every search of the portal and
+    Wikidata fails: all items come out as new.
+    '''
+    found, proxies = [], getproxies()
+    inherited = _is_socks(proxies.get('https') or proxies.get('all'))
+    if (_is_socks(config.proxy) or (config.proxy is None and inherited)) and not config.replay \
+            and not find_spec('socksio'):
+        origin = "MARDMO_LLM['proxy']" if config.proxy else 'HTTPS_PROXY'
+        found.append(Warning(f'{origin} is a SOCKS proxy, but socksio is not installed: runs fail.',
+                             hint='pip install socksio', id='mardmo_llm.W011'))
+    if inherited and not find_spec('socks'):
+        found.append(Warning('HTTPS_PROXY is a SOCKS proxy, but PySocks is not installed: MaRDMO cannot search the '
+                             'MaRDI Portal and Wikidata, and every item of a paper comes out as new.',
+                             hint="pip install PySocks; or, if only the language model needs the proxy, set "
+                                  "MARDMO_LLM['proxy'] instead of HTTPS_PROXY.", id='mardmo_llm.W012'))
+    return found
 
 
 @register()
@@ -36,6 +65,7 @@ def check_site(app_configs, **kwargs):
                              'while it runs (it is not run twice, but waits for nothing).',
                              hint=f"Set Q_CLUSTER['retry'] to more than {config.timeout}.",
                              id='mardmo_llm.W004'))
+    found += _check_proxies(config)
     if config.transcribe == 'pages' and not shutil.which('pdftoppm'):
         found.append(Warning("MARDMO_LLM['transcribe'] is 'pages', but pdftoppm is not installed.",
                              hint='Install poppler (Debian: poppler-utils).', id='mardmo_llm.W005'))

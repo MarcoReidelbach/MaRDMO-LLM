@@ -23,6 +23,11 @@ PDFs transcribes the paper from its pages (``transcribe: 'pages'``)::
         'prices': {'zib/konrad-1x': {'input': 0, 'output': 0, 'cache_read': 0}},
     }
 
+``proxy`` is the proxy of the requests to the language model only
+(``'http://proxy.example.org:3128'``, ``'socks5h://localhost:1080'``); it
+goes before ``HTTPS_PROXY`` and ``NO_PROXY``.  ``HTTPS_PROXY`` in the
+environment covers MaRDMO's requests (portal, Wikidata, DOIs) as well.
+
 The API key is never a setting: it is read from the server's environment
 (``ANTHROPIC_API_KEY``, or the variable named by ``api_key_env``).
 
@@ -39,11 +44,15 @@ recording of :class:`~mardmo_llm.backends.RecordingBackend`, answers every
 run from it, without a key (tests and demonstrations).
 '''
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 
 EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
 TRANSCRIBE = ('pdf', 'pages')
 '''How the paper is transcribed: from the PDF (a document block), or page by page from an image and the text
 layer of each page (for models that cannot read PDFs).'''
+SOCKS = ('socks5', 'socks5h')
+PROXIES = ('http', 'https', *SOCKS)
+'''The kinds of proxies the client of the language model takes; ``socks5h`` also looks up host names there.'''
 
 DEFAULTS = {
     'models': ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
@@ -55,6 +64,7 @@ DEFAULTS = {
     'tool_turns': 40,
     'base_url': None,
     'api_key_env': None,
+    'proxy': None,
     'transcribe': 'pdf',
     'transcribe_effort': None,
     'prices': {},
@@ -122,6 +132,8 @@ class Settings:
     '''The endpoint of the Messages API; ``None``: the Claude API.'''
     api_key_env: str | None = DEFAULTS['api_key_env']
     '''The environment variable with the key; ``None``: ``ANTHROPIC_API_KEY``.'''
+    proxy: str | None = DEFAULTS['proxy']
+    '''The proxy of the requests to the language model, not of MaRDMO's; ``None``: as the environment says.'''
     transcribe: str = DEFAULTS['transcribe']
     transcribe_effort: str | None = DEFAULTS['transcribe_effort']
     '''The effort of the transcription; ``None``: the run's effort.'''
@@ -143,6 +155,9 @@ class Settings:
     def __post_init__(self):
         if self.transcribe not in TRANSCRIBE:
             raise ValueError(f'{self.transcribe!r} is no way to transcribe ({", ".join(TRANSCRIBE)})')
+        if self.proxy is not None and (urlsplit(self.proxy).scheme not in PROXIES or not urlsplit(self.proxy).hostname):
+            # without the address: it may hold a password
+            raise ValueError(f"'proxy' is no address of a proxy ({', '.join(f'{kind}://…' for kind in PROXIES)})")
         if self.transcribe_effort is not None:
             self.effort_level(self.transcribe_effort)
 

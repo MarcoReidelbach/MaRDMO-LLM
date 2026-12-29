@@ -48,11 +48,12 @@ def ref_map(items):
     return mapping
 
 
-def _renamed(value, mapping):
+def with_ids(value, mapping):
+    '''*value* (a part of a documentation) with the IDs of *mapping* replaced, wherever they stand.'''
     if isinstance(value, dict):
-        return {key: _renamed(item, mapping) for key, item in value.items()}
+        return {key: with_ids(item, mapping) for key, item in value.items()}
     if isinstance(value, list):
-        return [_renamed(item, mapping) for item in value]
+        return [with_ids(item, mapping) for item in value]
     if isinstance(value, str):
         return mapping.get(value, value)
     return value
@@ -70,7 +71,7 @@ def own_refs(document, claims=None):
     mapping = ref_map(items)
     if not mapping:
         return document, claims
-    renamed = [{**item, **{key: _renamed(item[key], mapping) for key in ('id', 'answers', 'blocks') if key in item}}
+    renamed = [{**item, **{key: with_ids(item[key], mapping) for key in ('id', 'answers', 'blocks') if key in item}}
                if isinstance(item, dict) else item for item in items]
     claims = [{**claim, 'item': mapping.get(claim.get('item'), claim.get('item'))} if isinstance(claim, dict)
               else claim for claim in claims]

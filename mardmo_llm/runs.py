@@ -6,8 +6,8 @@ keeps the file answers of a project, and holds:
 ``paper.pdf``
     the uploaded paper, until the run is done or cancelled;
 ``state.json``
-    who started it for which project, model and effort, the status and
-    the times (written only by the process that runs it, and at the start);
+    who started it for which project, publication, model and effort, the
+    status and the times (written only by the process that runs it, and at the start);
 ``recording.json``
     every answer so far, to continue an interrupted run without paying
     again; deleted when the run ends (it holds the paper's text);
@@ -182,14 +182,17 @@ class Run:
 
 
 def create(project_id, project_title, user_id, pdf, catalog, model, effort, language, file_name=None,
-           storage=None):
-    '''A new queued run of the paper *pdf* (bytes or a file) for the project; it does not start it.'''
+           publication=None, storage=None):
+    '''A new queued run of the paper *pdf* (bytes or a file) for the project; it does not start it.
+
+    *publication* is the paper as the user named it (:func:`mardmo_llm.paper.look_up`).
+    '''
     run = Run(project_id, secrets.token_hex(16), storage)
     data = pdf if isinstance(pdf, bytes) else pdf.read()
     run._write('paper.pdf', data)
     run._state = {
         'project': run.project_id, 'project_title': project_title, 'user': user_id, 'catalog': catalog,
-        'file_name': file_name or 'paper.pdf',
+        'file_name': file_name or 'paper.pdf', 'publication': publication,
         'model': model, 'effort': effort, 'language': language, 'status': QUEUED, 'created': _now(),
         'started': None, 'finished': None, 'attempts': 0, 'error': None, 'replayed': 0, 'summary': None,
     }

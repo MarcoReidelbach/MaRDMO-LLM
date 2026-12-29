@@ -168,3 +168,24 @@ def claude(foreign_first=False, refuse=None, silent=None, user_ids=False):
             return response(*uses, tool_use(7 + turn, 'finish_document', {}))
         raise AssertionError(f'unexpected request {name} {turn}')
     return script
+
+
+def pdf(*pages):
+    '''A small PDF whose pages have the text lines given (a string with line breaks each), readable by poppler.'''
+    objects = ['<< /Type /Catalog /Pages 2 0 R >>', '', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
+    kids = []
+    for page in pages:
+        lines = ''.join(f'({line}) Tj 0 -14 Td ' for line in page.replace('(', r'\(').replace(')', r'\)').splitlines())
+        stream = f'BT /F1 10 Tf 40 780 Td {lines}ET'
+        kids.append(f'{len(objects) + 1} 0 R')
+        objects.append('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> '
+                       f'/Contents {len(objects) + 2} 0 R >>')
+        objects.append(f'<< /Length {len(stream)} >>\nstream\n{stream}\nendstream')
+    objects[1] = f'<< /Type /Pages /Kids [{" ".join(kids)}] /Count {len(kids)} >>'
+    data, offsets = b'%PDF-1.4\n', []
+    for number, content in enumerate(objects, 1):
+        offsets.append(len(data))
+        data += f'{number} 0 obj\n{content}\nendobj\n'.encode('latin-1')
+    table = ''.join(f'{offset:010d} 00000 n \n' for offset in offsets)
+    return data + (f'xref\n0 {len(objects) + 1}\n0000000000 65535 f \n{table}trailer\n'
+                   f'<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{len(data)}\n%%EOF\n').encode()

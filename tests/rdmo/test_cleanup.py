@@ -13,7 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django_q.models import Schedule
 
-from mardmo_llm import checks, jobs, runs
+from mardmo_llm import checks, jobs, paper, runs
 from mardmo_llm.backends import ScriptedBackend
 
 from .. import fakes
@@ -27,6 +27,7 @@ def claude(monkeypatch):
     from MaRDMO.exchange import preview
     monkeypatch.setattr(jobs, 'make_backend', lambda config: ScriptedBackend(fakes.claude()))
     monkeypatch.setattr(jobs, 'services', lambda: fakes.Services())
+    monkeypatch.setattr(paper, 'title_of', lambda scheme, identifier: 'Logistic growth of populations')
     monkeypatch.setattr(preview, 'labels', lambda identifiers: {})
 
 

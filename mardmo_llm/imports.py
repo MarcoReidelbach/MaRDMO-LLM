@@ -6,12 +6,16 @@ for the import (``/api/v1/projects/projects/<id>/imports/<key>/``:
 :meth:`PaperImport.render` for GET, :meth:`PaperImport.submit` for POST) and
 checks the permission to import into the project.  The answers are HTML shown
 in RDMO's import step (:class:`~rdmo.core.plugins.PluginResponse`).  Steps:
-the paper (:class:`PaperForm`, or a PDF dropped on RDMO's upload:
-:meth:`PaperImport.check`, :meth:`PaperImport.upload`), the estimate and the
-note on the provider, then the start (:func:`mardmo_llm.jobs.start`), which
+the paper and its identifier (:class:`PaperForm`), the publication found
+(:mod:`mardmo_llm.paper`) with the estimate and the note on the provider,
+then the start (:func:`mardmo_llm.jobs.start`), which
 goes on to the page of the run (:mod:`mardmo_llm.views`).  A user who has a
 run for the project finds it here again: the page of the run instead of a
 new form.
+
+A PDF dropped on RDMO's own upload is not taken (the plugin has no
+``check`` and ``upload``): a paper is read by a language model only for who
+chose this import.
 '''
 from pathlib import Path
 
@@ -23,16 +27,16 @@ from django.utils.translation import gettext_lazy as _
 from rdmo.core.imports import handle_uploaded_file
 from rdmo.core.plugins import PluginResponse
 from rdmo.projects.imports import Import
-from rest_framework.exceptions import ValidationError as UploadError
 
-from . import jobs, runs
+from . import jobs, paper, runs
 from .config import settings as load_settings
 
 CATALOG = 'mardmo-model-catalog'
 '''The catalog the guide covers (models; algorithms and workflows later).'''
 
 SESSION_KEY = 'mardmo_llm_upload'
-'''The uploaded paper between the estimate and the start: ``{'project', 'file', 'name', 'model'}``.'''
+'''The uploaded paper between the estimate and the start: ``{'project', 'file', 'name', 'model', 'publication',
+'check'}`` (:func:`mardmo_llm.paper.look_up` and :func:`mardmo_llm.paper.compare`).'''
 
 WAY_IN = _('A paper is imported into an existing project of the model catalog whose questionnaire is still empty: '
            'create such a project, open it and choose "Paper (PDF)" under "Export / Import".')
@@ -86,8 +90,17 @@ def shown_run(project, user):
     return None
 
 
-class PaperForm(forms.Form):
-    '''The paper and the model of the run.'''
+class IdentifierForm(forms.Form):
+    '''The identifier of the paper; cleaned, it is ``(scheme, identifier)``.'''
+
+    identifier = forms.CharField(label=_('Identifier of the paper'), max_length=500)
+
+    def clean_identifier(self):
+        return paper.clean(self.cleaned_data['identifier'])
+
+
+class PaperForm(IdentifierForm):
+    '''The paper, its identifier and the model of the run.'''
 
     uploaded_file = forms.FileField(label=_('Paper (PDF)'))
 
@@ -108,7 +121,7 @@ class PaperForm(forms.Form):
             raise ValidationError(_('The file is no PDF.'))
         return uploaded
 
-    def model(self):
+    def chosen_model(self):
         return self.cleaned_data.get('model') or self.config.default
 
 
@@ -132,16 +145,14 @@ def provider():
 class PaperImport(Import):
     '''"Paper (PDF)" in RDMO's export and import area of a project whose questionnaire is empty.
 
-    The paper comes from the plugin's form, or as a PDF dropped on RDMO's
-    upload (:meth:`check`, :meth:`upload`); either way the estimate follows.
+    The paper and its identifier come from the plugin's form; the
+    publication found and the estimate follow.
     In the project list (no project) the import only shows the way in.
     '''
 
     label = _('Paper (PDF)')
     description = _('Import the models of a paper, read by a language model, into the project, whose '
                     'questionnaire must be empty.')
-
-    accept = {'application/pdf': ['.pdf']}
 
     @property
     def response(self):
@@ -153,33 +164,6 @@ class PaperImport(Import):
     def _refused(self, errors):
         return self._html('mardmo_llm/import_error.html', {'errors': errors})
 
-    # RDMO's upload of a file
-
-    def check(self):
-        try:
-            with open(self.tmp_file_name, 'rb') as file:
-                return is_pdf(file.read(5))
-        except (OSError, TypeError):
-            return False
-
-    def upload(self):
-        '''Keep RDMO's uploaded paper for the estimate; what cannot be imported is RDMO's error of the upload.'''
-        project = self.current_project
-        if project is not None and shown_run(project, self.request.user) is not None:
-            return self.response.json({'key': self.key})     # the import's step shows the run
-        problems = list(refusal(project))
-        if not problems:
-            config = load_settings()
-            if Path(self.tmp_file_name).stat().st_size > config.max_size:
-                problems = [_('The file is larger than %(size)d MB.') % {'size': config.max_size // 2 ** 20}]
-        if problems:
-            raise UploadError({'uploaded_file': [str(problem) for problem in problems]})
-        self._keep(self.tmp_file_name, self.file_name, load_settings().default)
-        return self.response.json({'key': self.key})
-
-    # the import's step shows the run
-        raise UploadError({'uploaded_file': [str(problem) for problem in problems]})
-
     # the import's step
 
     def _form(self, form):
@@ -188,18 +172,23 @@ class PaperImport(Import):
             'form': form, 'max_size': max(1, config.max_size // 2 ** 20),
         })
 
-    def _estimate(self, stored):
+    def _estimate(self, stored, form=None, unconfirmed=False):
         config = load_settings()
+        publication = stored['publication']
         return self._html('mardmo_llm/import_estimate.html', {
             'file_name': stored['name'], 'model': stored['model'],
             'models': config.models if len(config.models) > 1 else [],
             'estimate': estimate(stored['file'], stored['model']), 'provider': provider(),
+            'publication': publication, 'identifier': paper.text(publication), 'check': stored['check'],
+            'recognised': paper.recognised(stored['check']), 'unconfirmed': unconfirmed,
+            'form': form or IdentifierForm(initial={'identifier': paper.text(publication)}),
         })
 
     def _stored(self):
         '''The session's paper waiting for the start in this project, or ``None``.'''
         stored = self.request.session.get(SESSION_KEY)
-        if stored and stored.get('project') == self.current_project.id and Path(stored['file']).is_file():
+        if (stored and stored.get('project') == self.current_project.id and 'publication' in stored
+                and Path(stored['file']).is_file()):
             return stored
         return None
 
@@ -237,15 +226,31 @@ class PaperImport(Import):
                 stored['model'] = model
                 self.request.session[SESSION_KEY] = stored
             return self._estimate(stored)
+        if step == 'identifier':
+            stored = self._stored()
+            if stored is None:
+                return self._lost()
+            form = IdentifierForm(self.request.POST)
+            if not form.is_valid():
+                return self._estimate(stored, form)
+            stored.update(self._publication(stored['file'], form))
+            self.request.session[SESSION_KEY] = stored
+            return self._estimate(stored)
         form = PaperForm(self.request.POST, self.request.FILES)
         if not form.is_valid():
             return self._form(form)
         uploaded = form.cleaned_data['uploaded_file']
-        return self._estimate(self._keep(handle_uploaded_file(uploaded), uploaded.name, form.model()))
+        file = handle_uploaded_file(uploaded)
+        return self._estimate(self._keep(file, uploaded.name, form.chosen_model(), self._publication(file, form)))
 
-    def _keep(self, file, name, model):
+    def _publication(self, file, form):
+        '''The publication the user named in *form*, and whether the PDF *file* shows it.'''
+        publication = paper.look_up(*form.cleaned_data['identifier'], jobs.services(), CATALOG)
+        return {'publication': publication, 'check': paper.compare(file, publication)}
+
+    def _keep(self, file, name, model, publication):
         self._forget()
-        stored = {'project': self.current_project.id, 'file': file, 'name': name, 'model': model}
+        stored = {'project': self.current_project.id, 'file': file, 'name': name, 'model': model, **publication}
         self.request.session[SESSION_KEY] = stored
         return stored
 
@@ -263,10 +268,12 @@ class PaperImport(Import):
         stored = self._stored()
         if stored is None:
             return self._lost()
+        if not paper.recognised(stored['check']) and 'confirmed' not in self.request.POST:
+            return self._estimate(stored, unconfirmed=True)
         try:
             run = jobs.start(project.id, project.title, self.request.user, Path(stored['file']).read_bytes(),
                              CATALOG, model=stored['model'], language=translation.get_language() or 'en',
-                             file_name=stored['name'])
+                             file_name=stored['name'], publication=stored['publication'])
         except jobs.StartError as error:
             return self._refused([str(error)])
         finally:

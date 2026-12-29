@@ -37,7 +37,7 @@ from pathlib import Path
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
-from . import notify, pipeline, runs
+from . import notify, paper, pipeline, runs
 from .backends import AnthropicBackend, Cancelled, ReplayBackend, ResumingBackend
 from .benchmark import as_example, builtin_example
 from .config import settings as load_settings
@@ -116,18 +116,21 @@ def dispatch():
 
 # start, continue, cancel (the web process)
 
-def start(project_id, project_title, user, pdf, catalog, model=None, effort=None, language='en', file_name=None):
+def start(project_id, project_title, user, pdf, catalog, model=None, effort=None, language='en', file_name=None,
+          publication=None):
     '''Create a run of the paper *pdf* for the project and queue it; returns the run.
 
     A user has one run at a time (queued or running): another start is a
     :class:`StartError`.  *model* and *effort* must be allowed by the
-    settings (a ValueError otherwise).
+    settings (a ValueError otherwise).  *publication* is the paper as the
+    user named it (:func:`mardmo_llm.paper.look_up`).
     '''
     config = load_settings()
     model, effort = config.model(model), config.effort_level(effort)
     if runs.active_run(user.pk) is not None:
         raise StartError(_('You have a paper in progress already. Start the next one when it is done.'))
-    run = runs.create(project_id, project_title, user.pk, pdf, catalog, model, effort, language, file_name)
+    run = runs.create(project_id, project_title, user.pk, pdf, catalog, model, effort, language, file_name,
+                      publication)
     dispatch()
     if run.exists('state.json'):                # gone if its project was deleted while it ran (django-q in sync)
         run.reload()
@@ -266,6 +269,8 @@ def _execute(project_id, run_id):
             result = pipeline.run(pdf, run.state['catalog'], services(), backend, model=run.state['model'],
                                   effort=run.state['effort'], example=example(config),
                                   log=lambda text: logger.info('mardmo_llm %s: %s', run.id, text))
+        if run.state.get('publication'):        # none: a run started before the user named the paper
+            result = paper.with_publication(result, run.state['publication'], services(), run.state['catalog'])
     except Cancelled:
         return _project_deleted(run) if store.deleted else _cancelled(run)
     except Exception as error:                  # noqa: BLE001 (every failure ends the run as failed)

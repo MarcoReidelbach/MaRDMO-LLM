@@ -17,13 +17,14 @@ from MaRDMO.documents import import_key
 from rdmo.domain.models import Attribute
 from rdmo.projects.models import Value
 
-from mardmo_llm import checks, jobs, pipeline, runs
+from mardmo_llm import checks, jobs, paper, pipeline, runs
 from mardmo_llm.backends import ScriptedBackend
 
 from .. import fakes
 
 API = '/api/v1/projects/projects'
-PDF = b'%PDF-1.4\n1 0 obj << /Type /Page >> endobj\n2 0 obj << /Type /Page >> endobj\n'
+PDF = fakes.pdf('Logistic growth of populations\nA. Author', 'The population grows.')
+DOI = 'doi:10.1000/xyz'
 WHITE = Path(__file__).parents[2] / 'benchmark' / 'truth' / 'white_2006.json'
 
 pytestmark = pytest.mark.django_db
@@ -34,6 +35,7 @@ def claude(monkeypatch):
     from MaRDMO.exchange import preview
     monkeypatch.setattr(jobs, 'make_backend', lambda config: ScriptedBackend(fakes.claude()))
     monkeypatch.setattr(jobs, 'services', lambda: fakes.Services())
+    monkeypatch.setattr(paper, 'title_of', lambda scheme, identifier: 'Logistic growth of populations')
     monkeypatch.setattr(preview, 'labels', lambda identifiers: {})     # MaRDMO's summary asks no portal
 
 
@@ -60,8 +62,8 @@ def page(run):
 
 
 def upload(client, project, data=PDF, **fields):
-    '''The paper chosen in the form of the import's step.'''
-    return client.post(address(project), {'step': 'upload', 'uploaded_file': SimpleUploadedFile(
+    '''The paper chosen in the form of the import's step, with its identifier.'''
+    return client.post(address(project), {'step': 'upload', 'identifier': DOI, 'uploaded_file': SimpleUploadedFile(
         'logistic.pdf', data, content_type='application/pdf'), **fields})
 
 
@@ -107,10 +109,20 @@ def test_the_form_asks_for_the_paper_and_the_model(client, ada, make_project):
     assert response.status_code == 200
     text = html(response)
     assert 'enctype="multipart/form-data"' in text and 'name="uploaded_file"' in text
+    assert 'name="identifier"' in text and 'arxiv:2301.01234' in text and 'cannot be imported' in text
     assert 'accept=".pdf,application/pdf"' in text and 'class="form-control"' in text
     assert '<option value="claude-sonnet-5-5">' in text           # two models: the user chooses
     assert '<option value="claude-opus-5-5" selected>' in text    # the default first
     assert '{#' not in text and '<script' not in text             # no template comment, no script
+
+
+def test_a_site_with_one_model_asks_for_none(client, ada, make_project, settings):
+    settings.MARDMO_LLM = {**settings.MARDMO_LLM, 'models': ['claude-opus-5-5'], 'default': 'claude-opus-5-5'}
+    project = make_project(ada)
+    client.force_login(ada)
+    text = html(client.get(address(project)))
+    assert 'name="uploaded_file"' in text and 'name="model"' not in text
+    assert 'It is read by claude-opus-5-5' in html(upload(client, project))
 
 
 @pytest.mark.parametrize('case', ['catalog', 'answers'])
@@ -138,8 +150,7 @@ def test_the_upload_shows_the_estimate_and_the_provider(client, ada, make_projec
     assert '"logistic.pdf" has 2 pages.' in text and 'claude-sonnet-5-5' in text
     assert 'Cost (estimated)' in text and '$' in text
     assert 'sent to Anthropic (Claude API)' in text
-    # the notice that a language model reads the paper, in the yellow box, its last sentence in bold: here,
-    # since a PDF dropped on RDMO's upload skips the form
+    # the notice that a language model reads the paper, in the yellow box, its last sentence in bold
     assert re.search(r'<div class="alert alert-warning">\s*The paper is read by a language model.*?'
                      r'A language model can make mistakes\.\s*'
                      r'<strong>Check the result before exporting it to the MaRDI Portal!</strong>', text, re.S)
@@ -359,35 +370,104 @@ def test_one_run_at_a_time_is_said_on_the_page(client, ada, make_project):
     assert 'You have a paper in progress already' in html(started(client, project))
 
 
-def test_a_pdf_dropped_on_rdmos_upload_goes_to_the_estimate(client, ada, make_project):
+def test_rdmos_own_upload_takes_no_pdf(client, ada, make_project):
     project = make_project(ada)
     client.force_login(ada)
     response = dropped(client, project)
-    assert response.status_code == 200 and response.json() == {'key': 'mardmo-llm-paper'}
-    text = html(client.get(address(project)))
-    assert '"paper.pdf" has 2 pages.' in text and 'It is read by claude-opus-5-5' in text
+    assert response.status_code == 400 and 'cannot be imported' in response.content.decode()
+    assert 'mardmo_llm_upload' not in client.session and runs.every() == []
+
+
+@pytest.mark.parametrize('typed, scheme, identifier', [
+    ('doi:10.1007/BF01386390', 'doi', '10.1007/BF01386390'),
+    ('https://doi.org/10.1007/BF01386390', 'doi', '10.1007/BF01386390'),
+    ('10.1007/BF01386390', 'doi', '10.1007/BF01386390'),
+    ('arXiv:2301.01234v2', 'arxiv', '2301.01234'),
+    ('doi:10.48550/arXiv.2301.01234', 'arxiv', '2301.01234'),
+    ('zbmath:Zbl 0092.16002', 'zbmath', '0092.16002'),
+    ('zenodo:10720944', 'doi', '10.5281/zenodo.10720944'),
+])
+def test_the_identifier_is_kept_with_the_run(client, ada, make_project, typed, scheme, identifier):
+    project = make_project(ada)
+    client.force_login(ada)
+    text = html(upload(client, project, identifier=typed))
+    assert 'Logistic growth of populations' in text and f'{scheme}:{identifier}' in text
+    assert 'name="confirmed"' not in text                   # the title is on the PDF's first page
     going_on(client.post(address(project), {'step': 'start'}))
     [run] = runs.every()
-    assert run.state['file_name'] == 'paper.pdf'
+    assert (run.state['publication']['scheme'], run.state['publication']['identifier']) == (scheme, identifier)
+    [publication] = [item for item in run.result()['document']['items'] if item['section'] == 'Publication']
+    assert publication['id'] == f'new:{scheme}:{identifier}'
 
 
-def test_rdmos_upload_refuses_a_project_a_paper_cannot_go_into(client, ada, make_project):
+@pytest.mark.parametrize('typed, message', [
+    ('', 'required'),
+    ('Logistic growth', 'with its prefix'),
+    ('doi:logistic', '10.XXXX/suffix'),
+    ('arxiv:10.1007/BF01386390', 'type doi:10.1007/'),
+    ('zenodo:abc', 'must be a number'),
+])
+def test_a_wrong_identifier_is_refused_with_mardmos_message(client, ada, make_project, typed, message):
     project = make_project(ada)
-    answer(project)
     client.force_login(ada)
-    response = dropped(client, project)
-    assert response.status_code == 400 and 'has answers already' in response.content.decode()
+    text = html(upload(client, project, identifier=typed))
+    assert message in text and 'invalid-feedback' in text and 'name="uploaded_file"' in text
     assert 'mardmo_llm_upload' not in client.session
 
 
-def test_rdmos_upload_of_a_pdf_leads_to_a_run_in_progress(client, ada, make_project):
+def test_another_paper_must_be_confirmed(client, ada, make_project, monkeypatch):
+    monkeypatch.setattr(paper, 'title_of', lambda scheme, identifier: 'Heroin epidemics and ODE modelling')
     project = make_project(ada)
     client.force_login(ada)
-    started(client, project)
+    text = html(upload(client, project))
+    assert 'Heroin epidemics' in text and 'Is it the right paper?' in text and 'name="confirmed"' in text
+    text = html(client.post(address(project), {'step': 'start'}))
+    assert 'Confirm this, or change the identifier.' in text and runs.every() == []
+    going_on(client.post(address(project), {'step': 'start', 'confirmed': 'yes'}))
+    assert len(runs.every()) == 1
+
+
+def test_the_identifier_can_be_changed_on_the_estimate(client, ada, make_project, monkeypatch):
+    titles = {'10.1000/xyz': 'Heroin epidemics', '10.1000/right': 'Logistic growth of populations'}
+    monkeypatch.setattr(paper, 'title_of', lambda scheme, identifier: titles[identifier])
+    project = make_project(ada)
+    client.force_login(ada)
+    assert 'name="confirmed"' in html(upload(client, project))
+    text = html(client.post(address(project), {'step': 'identifier', 'identifier': 'nonsense'}))
+    assert 'with its prefix' in text and 'value="nonsense"' in text and 'Heroin epidemics' in text
+    text = html(client.post(address(project), {'step': 'identifier', 'identifier': 'doi:10.1000/right'}))
+    assert 'name="confirmed"' not in text and 'Heroin epidemics' not in text
+    going_on(client.post(address(project), {'step': 'start'}))
     [run] = runs.every()
-    assert dropped(client, project).json() == {'key': 'mardmo-llm-paper'}
-    assert going_on(client.get(address(project))) == page(run)
-    assert 'mardmo_llm_upload' not in client.session
+    assert run.state['publication']['identifier'] == '10.1000/right'
+
+
+def test_an_unreachable_portal_does_not_stop_the_import(client, ada, make_project, monkeypatch):
+    class Unreachable(fakes.Services):
+        def search(self, catalog, section, text):
+            if section == 'Publication':
+                return {'items': [{'id': f'new:{text}', 'label': text, 'description': '', 'source': 'new'}],
+                        'failed': ['mardi']}
+            return super().search(catalog, section, text)
+    monkeypatch.setattr(jobs, 'services', Unreachable)
+    project = make_project(ada)
+    client.force_login(ada)
+    assert 'did not answer' in html(upload(client, project))
+    going_on(client.post(address(project), {'step': 'start'}))
+    [run] = runs.every()
+    assert run.status == runs.DONE and run.result()['document']['items'][-1]['id'] == 'new:doi:10.1000/xyz'
+
+
+def test_the_new_texts_are_german_too(client, ada, make_project, monkeypatch):
+    monkeypatch.setattr(paper, 'title_of', lambda scheme, identifier: '')
+    project = make_project(ada)
+    client.force_login(ada)
+    german = {'HTTP_ACCEPT_LANGUAGE': 'de'}
+    assert 'Kennung des Papers' in html(client.get(address(project), **german))
+    with translation.override('de'):
+        upload(client, project)
+    text = html(client.get(address(project), **german))
+    assert 'Titel unbekannt' in text and 'Es wurde kein Titel' in text
 
 
 def test_the_checks_name_what_a_site_misses(settings, monkeypatch):

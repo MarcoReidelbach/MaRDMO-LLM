@@ -8,8 +8,8 @@ the MaRDI Portal or Wikidata, else a new publication) and its title;
 printed on its first page, or its title is.  Where neither is, the user
 confirms the paper before the start.  No language model takes part.
 
-The model still searches the publication itself; :func:`with_publication`
-puts the user's publication in its place in the finished result.
+The model gets the publication as it is and only links it to the models;
+:func:`with_publication` makes sure of it in the finished result.
 '''
 import html
 import logging
@@ -190,24 +190,31 @@ def has_title(title, page):
 # The result
 
 def with_publication(result, publication, services, catalog):
-    '''*result* of the pipeline with the user's *publication* in place of the one the model found.
+    '''*result* of the pipeline with the user's *publication* and no other.
 
     The relations to the models stay; the answers the model wrote for
     another publication go, with their claims, so that MaRDMO fills in the
     right ones.  If a source did not answer when the user named the paper,
-    it is asked again.
+    it is asked again.  Another publication is removed.
     '''
     identifier = publication['id']
     if publication.get('failed'):
         identifier = _search(publication, services, catalog)[0]['id']
     items = result['document'].get('items', [])
     found = [item for item in items if item.get('section') == SECTION]
-    if any(item['id'] == identifier for item in found):
+    own = next((item for item in found if item['id'] in (identifier, publication['id'])), None)
+    others = [item for item in found if item is not (own or found[0])]
+    if others:
+        gone = {item['id'] for item in others}
+        items = [item for item in items if not any(item is other for other in others)]
+        result = {**result, 'document': {**result['document'], 'items': items},
+                  'claims': [claim for claim in result['claims'] if claim.get('item') not in gone]}
+    if own and own['id'] == identifier:
         return result
     if not found:
         return {**result, 'document': {**result['document'], 'items': [*items, {'id': identifier, 'section': SECTION}]},
                 'unresolved': [*result['unresolved'], 'The publication is not linked to the models of the paper.']}
-    old = found[0]
+    old = own or found[0]
     blocks = old.get('blocks') or {}
     logger.info('mardmo_llm: the publication %s is replaced by the one of the user', old['id'])
     replaced = {key: value for key, value in old.items() if key != 'answers'}

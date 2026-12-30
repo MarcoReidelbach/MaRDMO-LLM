@@ -135,7 +135,7 @@ OLD = 'new:doi:10.1000/xyz'
 
 def result(*publications):
     document = copy.deepcopy(fakes.document())
-    document['items'] += publications
+    document['items'][-1:] = publications
     claims = [*fakes.CLAIMS,
               {'item': OLD, 'key': 'Name', 'basis': 'external', 'evidence': None, 'reason': 'Crossref'},
               {'item': OLD, 'key': 'publication-to-entity #1', 'basis': 'inferred', 'evidence': None, 'reason': 'new'}]
@@ -161,6 +161,14 @@ def test_the_users_publication_replaces_the_models():
 def test_the_same_publication_stays_as_it_is():
     before = result(FOUND)
     assert paper.with_publication(before, publication('10.1000/xyz'), Search(), fakes.CATALOG) == before
+
+
+def test_another_publication_beside_the_users_is_removed():
+    other = {'id': 'mardi:Q7', 'section': 'Publication'}
+    before = result(other, FOUND)
+    before['claims'].append({'item': 'mardi:Q7', 'key': 'Name', 'basis': 'external', 'evidence': None, 'reason': 'x'})
+    after = paper.with_publication(before, publication('10.1000/xyz'), Search(), fakes.CATALOG)
+    assert after['document'] == result(FOUND)['document'] and after['claims'] == result(FOUND)['claims']
 
 
 def test_a_missing_publication_is_added_and_said():

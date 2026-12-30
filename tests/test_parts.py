@@ -83,7 +83,7 @@ def test_the_tools():
             assert sorted(schema['required']) == sorted(schema['properties'])
     search = next(tool for tool in tools if tool['name'] == 'search')
     assert search['input_schema']['properties']['section']['enum'] == [
-        'Mathematical Model', 'Mathematical Formulation', 'Quantity', 'Publication']
+        'Mathematical Model', 'Mathematical Formulation', 'Quantity']
     put = next(tool for tool in tools if tool['name'] == 'put_items')
     assert put['input_schema']['properties']['items'] is fakes.SCHEMA['properties']['items']
 
@@ -92,8 +92,7 @@ def test_the_toolbox_keeps_the_ids_the_tools_returned():
     toolbox = Toolbox(fakes.Services(), fakes.CATALOG)
     text, error = toolbox.run('search', {'section': 'Quantity', 'text': 'time'})
     assert not error and json.loads(text)['items'][0]['id'] == fakes.TIME
-    toolbox.run('search', {'section': 'Publication', 'text': 'doi:10.1000/xyz'})
-    assert toolbox.seen == {fakes.TIME, 'new:doi:10.1000/xyz'}
+    assert toolbox.seen == {fakes.TIME} and toolbox.sections == {fakes.TIME: {'Quantity'}}
     assert toolbox.run('item', {'section': 'Quantity', 'id': 'mardi:Q1'}) == (
         "Error: 'mardi:Q1' is no item of the MaRDI Portal or Wikidata", True)
     assert toolbox.run('delete_everything', {}) == ("There is no tool 'delete_everything'.", True)

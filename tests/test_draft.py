@@ -8,6 +8,9 @@ from mardmo_llm.usage import Ledger
 
 from . import fakes
 
+PAPER = fakes.document()['items'][-1]
+'''The publication, linked to the model m1.'''
+
 
 def model(identifier='m1', name='logistic growth model'):
     return {'id': identifier, 'section': 'Mathematical Model', 'answers': {'Name': name}}
@@ -86,10 +89,11 @@ def test_the_draft_tools_belong_to_the_relate_pass():
 def test_an_empty_draft_is_sent_back():
     draft = Draft(fakes.SCHEMA)
     toolbox = Toolbox(fakes.Services(), fakes.CATALOG)
-    put = fakes.tool_use(2, 'put_items', {'items': [model()], 'claims': []})
+    put = fakes.tool_use(2, 'put_items', {'items': [model(), PAPER], 'claims': []})
     (result, problems, __), backend = _run(
         [[fakes.tool_use(1, 'finish_document', {})], [put, fakes.tool_use(3, 'finish_document', {})]],
-        toolbox=toolbox, judge=_document_problems(fakes.Services(), fakes.SCHEMA, toolbox, fakes.TRANSCRIPT),
+        toolbox=toolbox, judge=_document_problems(fakes.Services(), fakes.SCHEMA, toolbox, fakes.TRANSCRIPT,
+                                                  fakes.PUBLICATION),
         rounds=1, local={'put_items': draft.put, 'remove_items': draft.remove}, collect=lambda _: draft.result())
     assert backend.requests[1]['messages'][-1]['content'][0]['content'] == (
         "MaRDMO's checks found problems in the documentation. Correct the items concerned with put_items (each "
@@ -97,7 +101,7 @@ def test_an_empty_draft_is_sent_back():
         'that begins with "Question:" asks you to look again: change the item if the question shows a mistake, '
         'otherwise leave it as it is; a question is asked only once.\n'
         '- The draft has no items: write the documentation with put_items first.')
-    assert problems == [] and result['document']['items'] == [model()]
+    assert problems == [] and result['document']['items'] == [model(), PAPER]
 
 
 def test_a_wikidata_item_on_the_portal_is_sent_back_with_the_portal_id():
@@ -109,9 +113,12 @@ def test_a_wikidata_item_on_the_portal_is_sent_back_with_the_portal_id():
                 {'item': 'm1', 'number': 3, 'rule': 'label', 'portal': 'mardi:Q8', 'action': 'rename', 'reasons': []}]
     toolbox = Toolbox(fakes.Services(), fakes.CATALOG)
     toolbox.seen |= {'wikidata:Q736352', 'wikidata:Q42'}
-    judge = _document_problems(fakes.Services(duplicates=duplicates), fakes.SCHEMA, toolbox, fakes.TRANSCRIPT)
+    judge = _document_problems(fakes.Services(duplicates=duplicates), fakes.SCHEMA, toolbox, fakes.TRANSCRIPT,
+                               fakes.PUBLICATION)
     document = {'format': 'mardmo-documentation/1', 'catalog': fakes.CATALOG,
-                'items': [{'id': 'wikidata:Q736352', 'section': 'Mathematical Model'}]}
+                'items': [{'id': 'wikidata:Q736352', 'section': 'Mathematical Model'},
+                          {**PAPER, 'blocks': {'publication-to-entity': [
+                              {'P2ME': 'uses', 'ModelEntityRelatant': [{'id': 'wikidata:Q736352'}]}]}}]}
     assert judge({'document': document, 'claims': []}) == [
         'wikidata:Q736352 is on the MaRDI Portal as mardi:Q7283716: use mardi:Q7283716 in its place (look at it '
         'with the item tool), and change the references to it.']

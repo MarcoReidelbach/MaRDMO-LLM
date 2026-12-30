@@ -176,7 +176,7 @@ def as_example(document):
     return {**document, 'items': items}
 
 
-#: The worked example of the guide: a constructed paper (guide 0.5.0), written as the model should write it.
+#: The worked example of the guide: a constructed paper (since guide 0.5.0), written as the model should write it.
 BUILTIN_EXAMPLE = 'examples/harvested_fish_stock.json'
 
 

@@ -1,8 +1,8 @@
 '''The tools Claude is given: MaRDMO's services, one submit tool per pass, and the draft's tools.
 
 The services (``MaRDMO.services`` or a stand-in with the same functions)
-search the MaRDI Portal and Wikidata (publications by their DOI or arXiv
-ID too) and fill in an item.  :class:`Toolbox` runs them and keeps
+search the MaRDI Portal and Wikidata and fill in an item (not publications:
+the user names the paper).  :class:`Toolbox` runs them and keeps
 every item ID they returned: an ID in the result that no tool returned is
 rejected (:func:`mardmo_llm.provenance.foreign_ids`), so the model cannot
 invent one.
@@ -17,6 +17,7 @@ import json
 import jsonschema
 
 PORTAL_PREFIXES = ('mardi:', 'wikidata:')
+PUBLICATION = 'Publication'
 
 EVIDENCE = {
     'type': 'object',
@@ -51,7 +52,7 @@ def _strict(name, description, properties, required=None):
 
 def service_tools(sections):
     '''The tools of MaRDMO's services.'''
-    section = {'type': 'string', 'enum': list(sections)}
+    section = {'type': 'string', 'enum': [name for name in sections if name != PUBLICATION]}
     return [
         _strict('item', 'What MaRDMO fills in for an item of the MaRDI Portal or Wikidata (mardi:Q…, '
                 'wikidata:Q…): its answers and the items it refers to, as a document. Use it to compare '
@@ -60,15 +61,14 @@ def service_tools(sections):
                 {'section': section, 'id': {'type': 'string'}}),
         _strict('search', 'The options MaRDMO offers for a section for a search text (the MaRDI Portal '
                 'and Wikidata), with ID, label, description. Search before creating an item; search '
-                'with the name and with synonyms. For a Publication, search its identifier with prefix '
-                '(doi:10.…, arxiv:…): the portal or Wikidata item, else a new publication (ID new:…).',
+                'with the name and with synonyms.',
                 {'section': section, 'text': {'type': 'string'}}),
     ]
 
 
 def submit_tools(document_schema):
     '''The tools that end a pass, with its result, and those of the draft of the relate pass.'''
-    sections = sections_of(document_schema)
+    sections = [name for name in sections_of(document_schema) if name != PUBLICATION]
     candidate = {'type': 'object', 'properties': {'id': {'type': 'string'}, 'label': {'type': 'string'}},
                  'required': ['id', 'label'], 'additionalProperties': False}
     claim = {
@@ -114,6 +114,8 @@ def submit_tools(document_schema):
                 {'ids': {'type': 'array', 'items': {'type': 'string'}}}),
         _strict('submit_inventory', 'Ends the inventory pass: every item the paper documents, by section, and '
                 'what the paper has that is no item.', {
+            'system': {'type': 'string', 'description': 'The real system the models describe, in a few words; empty '
+                       'if the paper has no model of a system.'},
             'items': {'type': 'array', 'items': {
                 'type': 'object',
                 'properties': {
@@ -134,7 +136,7 @@ def submit_tools(document_schema):
                 'type': 'object',
                 'properties': {
                     'name': {'type': 'string'},
-                    'reason': {'type': 'string', 'enum': ['analysis', 'cited', 'other form']},
+                    'reason': {'type': 'string', 'enum': ['analysis', 'cited', 'other form', 'only proposed']},
                     'evidence': {'type': 'array', 'items': EVIDENCE},
                 },
                 'required': ['name', 'reason', 'evidence'],
@@ -202,7 +204,14 @@ class Toolbox:
         self.services = services
         self.catalog = catalog
         self.seen = set()
+        self.sections = {}
         self.calls = []
+
+    def _found_as(self, items, section=None):
+        '''Keep in which sections the tools gave an ID (the sections of :func:`wrong_sections`).'''
+        for item in items or ():
+            if isinstance(item, dict) and item.get('id') and (section or item.get('section')):
+                self.sections.setdefault(item['id'], set()).add(section or item['section'])
 
     def _note(self, value):
         '''Keep every portal or Wikidata ID (and new: ID) in *value*.'''
@@ -216,14 +225,26 @@ class Toolbox:
             for item in value:
                 self._note(item)
 
+    def wrong_sections(self, document):
+        '''The portal and Wikidata items of *document* the tools gave for other sections only.
+
+        Returns:
+            ``[(id, section in the document, [sections the tools gave it for])]``.
+        '''
+        return [(item['id'], item['section'], sorted(self.sections[item['id']])) for item in document.get('items') or []
+                if str(item.get('id')).startswith(PORTAL_PREFIXES)
+                and item.get('section') not in self.sections.get(item['id'], {item.get('section')})]
+
     def run(self, name, arguments):
         '''The result of the tool *name* as text, and whether it is an error.'''
         self.calls.append({'tool': name, 'input': arguments})
         try:
             if name == 'search':
                 result = self.services.search(self.catalog, arguments['section'], arguments['text'])
+                self._found_as(result.get('items'), arguments['section'])
             elif name == 'item':
                 result = self.services.item(self.catalog, arguments['section'], arguments['id'])
+                self._found_as(result.get('items'))
             else:
                 return f'There is no tool {name!r}.', True
         except (ValueError, KeyError) as error:

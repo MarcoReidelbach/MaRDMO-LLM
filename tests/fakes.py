@@ -1,4 +1,5 @@
 '''Stand-ins for MaRDMO's services and for Claude, so that the pipeline runs without RDMO and without a key.'''
+import json
 
 CATALOG = 'mardmo-model-catalog'
 
@@ -26,6 +27,12 @@ TRANSCRIPT = (
 )
 
 TIME = 'mardi:Q6534304'
+
+PUBLICATION = {'scheme': 'doi', 'identifier': '10.1000/xyz', 'id': 'new:doi:10.1000/xyz', 'title': 'Logistic growth',
+               'source': 'new', 'failed': []}
+'''The paper as the user named it (``paper.look_up``).'''
+
+SYMBOLS = {'N': 'q1', 'r': 'q2', 'K': 'q3'}
 
 
 class Services:
@@ -74,7 +81,7 @@ def response(*content, stop='tool_use', usage=None):
                                'cache_read_input_tokens': 900}}
 
 
-def document(quantity_id=TIME):
+def document(quantity_id=TIME, publication=PUBLICATION['id']):
     return {
         'format': 'mardmo-documentation/1', 'catalog': CATALOG,
         'items': [
@@ -83,8 +90,13 @@ def document(quantity_id=TIME):
              'blocks': {'model-to-formulation': [{'MM2MF': 'contains-governing-equation', 'MFRelatant': ['f1']}]}},
             {'id': 'f1', 'section': 'Mathematical Formulation',
              'answers': {'Name': 'logistic equation', 'Formula': ['\\frac{dN}{dt} = rN(1-\\frac{N}{K})']},
-             'blocks': {'element': [{'Element Symbol': 't', 'Element Quantity': {'id': quantity_id}}]}},
+             'blocks': {'element': [{'Element Symbol': symbol, 'Element Quantity': {'id': identifier}}
+                                    for symbol, identifier in (('t', quantity_id), *SYMBOLS.items())]}},
             {'id': quantity_id, 'section': 'Quantity'},
+            *({'id': identifier, 'section': 'Quantity', 'answers': {'Name': f'quantity {symbol}'}}
+              for symbol, identifier in SYMBOLS.items()),
+            {'id': publication, 'section': 'Publication', 'blocks': {'publication-to-entity': [
+                {'P2ME': 'invents', 'ModelEntityRelatant': [{'id': 'm1'}]}]}},
         ],
     }
 
@@ -104,6 +116,12 @@ def pass_of(request):
     if first[0].get('type') in ('document', 'image'):
         return 'transcribe'
     return first[1]['text'].split('"')[1]
+
+
+def publication_of(request):
+    '''The ID of the publication the relate pass is given.'''
+    given = request['messages'][0]['content'][1]['text'].split('Publication:\n', 1)[1]
+    return json.JSONDecoder().raw_decode(given)[0]['id']
 
 
 USER_IDS = {'m1': 'user:m1', 'f1': 'user:11111111-0000-4000-8000-000000000001'}
@@ -139,7 +157,8 @@ def claude(foreign_first=False, refuse=None, silent=None, user_ids=False):
                  'evidence': [CLAIMS[0]['evidence']]},
                 {'ref': 'q1', 'section': 'Quantity', 'name': 'time', 'description': 'time',
                  'decision': 'symbol t of the model', 'evidence': []},
-            ], 'not_items': [{'name': 'equilibrium N = K', 'reason': 'analysis', 'evidence': []}]}))
+            ], 'not_items': [{'name': 'equilibrium N = K', 'reason': 'analysis', 'evidence': []}],
+                'system': 'a growing population'}))
         if name == 'match':
             if turn == 1:
                 return response(tool_use(2, 'search', {'section': 'Quantity', 'text': 'time'}))
@@ -148,12 +167,11 @@ def claude(foreign_first=False, refuse=None, silent=None, user_ids=False):
                 {'ref': 'q1', 'status': 'matched', 'id': TIME, 'candidates': [], 'reason': 'same quantity'},
             ]}))
         if name == 'relate':
+            paper = publication_of(request)
             if turn == 1:
-                return response(tool_use(4, 'search', {'section': 'Publication', 'text': 'doi:10.1000/xyz'}))
-            if turn == 3:
                 # the whole documentation in two parts, then finished
                 identifier = 'mardi:Q999999' if foreign_first else TIME
-                items, claims = document(identifier)['items'], CLAIMS
+                items, claims = document(identifier, paper)['items'], CLAIMS
                 if user_ids:
                     items, claims = with_user_ids(items), with_user_ids(claims)
                 return response(tool_use(5, 'put_items', {'items': items[:1], 'claims': []}),
@@ -162,7 +180,7 @@ def claude(foreign_first=False, refuse=None, silent=None, user_ids=False):
             if foreign_first == 'always':
                 return response(tool_use(5 + turn, 'finish_document', {}))
             # a repair: only the items that change, and the invented one removed
-            uses = [tool_use(5 + turn, 'put_items', {'items': document()['items'][1:], 'claims': []})]
+            uses = [tool_use(5 + turn, 'put_items', {'items': document(publication=paper)['items'][1:], 'claims': []})]
             if foreign_first:
                 uses.append(tool_use(6 + turn, 'remove_items', {'ids': ['mardi:Q999999']}))
             return response(*uses, tool_use(7 + turn, 'finish_document', {}))

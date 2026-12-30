@@ -16,14 +16,14 @@ from pathlib import Path
 
 import jsonschema
 
-from . import lint, pages, prompts
+from . import lint, pages, paper, prompts
 from .backends import pdf_block
 from .config import settings as load_settings
 from .draft import Draft
 from .loop import PassError, run_pass
 from .provenance import check_claims, foreign_ids
 from .refs import own_refs
-from .tools import Toolbox, all_tools
+from .tools import PUBLICATION, Toolbox, all_tools
 from .usage import Ledger
 from .version import code
 
@@ -112,7 +112,29 @@ def _portal_twins(duplicates, toolbox):
     return problems
 
 
-def _document_problems(services, schema, toolbox, transcript):
+def _publication_problems(document, publication):
+    '''What is wrong with the publication of *document*: it is the user's, with links to every model only.'''
+    items = document.get('items', [])
+    found = [item for item in items if item.get('section') == PUBLICATION]
+    problems = [f'{item["id"]} is another publication than the paper: remove it (guide, section 7).'
+                for item in found if item['id'] != publication['id']]
+    own = next((item for item in found if item['id'] == publication['id']), None)
+    if own is None:
+        return [*problems, f'The publication is missing: write the item {publication["id"]} (Publication) with its '
+                           'links to the models (guide, section 7).']
+    if own.get('answers'):
+        problems.append(f'item {own["id"]} (Publication): write it with its links only, without answers; MaRDMO fills '
+                        'them in (guide, section 7).')
+    linked = {identifier for row in (own.get('blocks') or {}).get('publication-to-entity') or []
+              for identifier in lint._ids(row.get('ModelEntityRelatant'))}
+    missing = [item['id'] for item in items if item.get('section') == lint.MODEL and item['id'] not in linked]
+    if missing:
+        problems.append(f'item {own["id"]} (Publication): it is not linked to {", ".join(missing)}. Link every model '
+                        'with the verb that fits (guide, section 7).')
+    return problems
+
+
+def _document_problems(services, schema, toolbox, transcript, publication):
     '''The judge of the relate pass: what keeps a submitted documentation from being accepted.
 
     MaRDMO's problems and the errors of :mod:`mardmo_llm.lint` come back until
@@ -132,6 +154,10 @@ def _document_problems(services, schema, toolbox, transcript):
         problems = [f'{identifier} did not come from a tool in this run: search for the item and use an '
                     'ID the tools return, or create the item new.'
                     for identifier in foreign_ids(document, toolbox.seen)]
+        problems += [f'{identifier} was found as {" and ".join(sections)}, not as {section}: use it in that section, '
+                     f'or search for an item of the section {section}.'
+                     for identifier, section, sections in toolbox.wrong_sections(document)]
+        problems += _publication_problems(document, publication)
         found = services.check(document)
         for problem in found.get('problems', []):
             where = f'item {problem["item"]} ({problem["section"]}, {problem["field"]})' if problem.get('item') \
@@ -146,17 +172,22 @@ def _document_problems(services, schema, toolbox, transcript):
     return judge
 
 
-def run(pdf, catalog, services, backend, model=None, effort=None, example=None, overrides=None, log=print,
+def run(pdf, catalog, services, backend, publication, model=None, effort=None, example=None, overrides=None, log=print,
         read_pages=None):
     '''Import the paper *pdf* as a documentation of *catalog* (``mardmo-model-catalog``).
+
+    *publication* is the paper as the user named it (:func:`mardmo_llm.paper.look_up`).
 
     Returns:
         A dict: ``document`` (the exchange format), ``claims`` (with
         ``verified`` set by the pipeline), ``unresolved`` (problems left
         after the repair rounds), ``inventory``, ``matches``, ``usage``
-        (per pass), ``tool_calls``, ``paper`` (the PDF's hash), ``model``,
+        (per pass), ``tool_calls``, ``paper`` (the PDF's hash), ``system``
+        (what the models describe; empty: no model of a system), ``model``,
         ``effort``, ``guide`` (its version), ``seconds``.
     '''
+    if not publication:
+        raise ValueError('The paper has no identifier: start its import again.')
     config = load_settings(overrides)
     model, effort = config.model(model), config.effort_level(effort)
     start = time.monotonic()
@@ -164,6 +195,7 @@ def run(pdf, catalog, services, backend, model=None, effort=None, example=None, 
     schema = services.schema(catalog)
     tools = all_tools(schema)
     toolbox = Toolbox(services, catalog)
+    toolbox.seen.add(publication['id'])
 
     log('transcribe')
     transcript = transcribe(pdf, backend, ledger, model, config.transcribe_effort or effort, config.max_tokens,
@@ -181,13 +213,14 @@ def run(pdf, catalog, services, backend, model=None, effort=None, example=None, 
     log('relate, check and repair')
     draft = Draft(schema)
     result, unresolved, __ = run_pass(
-        'relate', request('relate', inventory=inventory, matches=matches), backend, toolbox, ledger,
-        'finish_document', judge=_document_problems(services, schema, toolbox, transcript),
+        'relate', request('relate', inventory=inventory, matches=matches,
+                          publication={key: publication.get(key) for key in ('id', 'title')}), backend, toolbox, ledger,
+        'finish_document', judge=_document_problems(services, schema, toolbox, transcript, publication),
         rounds=config.repair_rounds, turns=config.tool_turns,
         local={'put_items': draft.put, 'remove_items': draft.remove}, collect=lambda _: draft.result(), log=log)
     document, claims = own_refs(result.get('document'), result.get('claims'))
     claims, __ = check_claims(claims, transcript)
-    return {
+    return paper.with_publication({
         'document': document,
         'claims': claims,
         'unresolved': unresolved,
@@ -196,6 +229,7 @@ def run(pdf, catalog, services, backend, model=None, effort=None, example=None, 
         'usage': ledger.as_dict(),
         'tool_calls': toolbox.calls,
         'paper': paper_hash(pdf),
+        'system': (inventory.get('system') or '').strip(),
         'model': model,
         'effort': effort,
         'endpoint': config.base_url or 'Claude API',
@@ -203,7 +237,7 @@ def run(pdf, catalog, services, backend, model=None, effort=None, example=None, 
         'guide': prompts.GUIDE_VERSION,
         'code': code(schema),
         'seconds': time.monotonic() - start,
-    }
+    }, publication, services, catalog)
 
 
 def _made_by(code):

@@ -1,6 +1,10 @@
-'''What the management commands share: the choice of backend.'''
+'''What the management commands share: the choice of backend and the identifier of the paper.'''
 from pathlib import Path
 
+from django.core.exceptions import ValidationError
+from django.core.management.base import CommandError
+
+from . import paper
 from .backends import AnthropicBackend, RecordingBackend, ReplayBackend
 from .config import settings
 
@@ -22,3 +26,11 @@ def backend(options, name):
     if options.get('record'):
         return RecordingBackend(api, Path(options['record']) / f'{name}.json')
     return api
+
+
+def publication(text, services, catalog):
+    '''The publication with the identifier *text* (``doi:10.…``), as the pipeline takes it.'''
+    try:
+        return paper.look_up(*paper.clean(text), services, catalog)
+    except ValidationError as error:
+        raise CommandError(f'{text}: {" ".join(error.messages)}') from error

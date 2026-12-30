@@ -88,6 +88,14 @@ def _claim(claim):
     return converted
 
 
+def _notices(result):
+    '''What the user should know about the paper itself (``system``: since guide 0.5.1).'''
+    if result.get('system') == '':
+        return [_('The language model found no model of a real system in this paper. Check whether the paper has a '
+                  'mathematical model to document.')]
+    return []
+
+
 def _context(request, run, message=None):
     result, targets = None, []
     if run.status == runs.DONE:
@@ -106,7 +114,7 @@ def _context(request, run, message=None):
         'not_found': sum(1 for claim in claims if claim.get('basis') == 'stated' and not claim.get('verified')),
         'inferred': sum(1 for claim in claims if claim.get('basis') == 'inferred'),
         'external': sum(1 for claim in claims if claim.get('basis') == 'external'),
-        'unresolved': result['unresolved'] if result else [],
+        'unresolved': result['unresolved'] if result else [], 'notices': _notices(result) if result else [],
         'targets': targets, 'own_target': any(target.pk == run.project_id for target in targets),
         'charged': load_settings().charged, 'message': message,
     }
@@ -160,8 +168,9 @@ def _hand_over(request, run):
         return _page(request, run, _('Choose a project of the model catalog to import into.'))
     name = _('%(file)s (read by %(model)s)') % {'file': run.state.get('file_name') or 'paper.pdf',
                                                 'model': run.state['model']}
-    hints = [_('Left open by the import of the paper: %(problem)s') % {'problem': problem}
-             for problem in result['unresolved']]
+    hints = _notices(result)
+    hints += [_('Left open by the import of the paper: %(problem)s') % {'problem': problem}
+              for problem in result['unresolved']]
     run.update(handed_over=target.pk)           # from now on, answers in the project mean: imported
     document = {**result['document'], 'provenance': provenance(result, run.state)}
     return offer(request, target, document, name, hints, source=jobs.source(run))

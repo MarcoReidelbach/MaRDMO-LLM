@@ -1,4 +1,4 @@
-'''Import a paper with Claude: ``python manage.py mardmo_llm_extract paper.pdf``.
+'''Import a paper with Claude: ``python manage.py mardmo_llm_extract paper.pdf --identifier doi:10.…``.
 
 Writes the result (documentation, provenance, usage) as JSON; with
 ``--truth`` it is scored, with ``--owner`` it is written into a new
@@ -12,7 +12,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from mardmo_llm import pipeline
 from mardmo_llm.backends import BackendError
-from mardmo_llm.cli import add_backend_arguments, backend
+from mardmo_llm.cli import add_backend_arguments, backend, publication
 from mardmo_llm.loop import PassError
 
 
@@ -32,6 +32,8 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument('pdf')
+        parser.add_argument('--identifier', required=True, metavar='ID',
+                            help='the paper: doi:…, arxiv:…, zbmath:… or zenodo:…')
         parser.add_argument('--catalog', default='mardmo-model-catalog')
         add_backend_arguments(parser)
         parser.add_argument('--example', metavar='JSON', default='builtin',
@@ -52,8 +54,10 @@ class Command(BaseCommand):
         if not pdf.exists():
             raise CommandError(f'{pdf} does not exist')
         example = worked_example(options['example'])
+        named = publication(options['identifier'], services, options['catalog'])
+        self.stdout.write(f'{named["id"]}: {named["title"] or "(no title known)"}')
         try:
-            result = pipeline.run(pdf, options['catalog'], services, backend(options, pdf.stem),
+            result = pipeline.run(pdf, options['catalog'], services, backend(options, pdf.stem), named,
                                   model=options['model'], effort=options['effort'], example=example,
                                   log=lambda text: self.stdout.write(f'· {text}'))
         except (PassError, BackendError, ValueError) as error:

@@ -220,6 +220,21 @@ def test_the_page_of_a_done_run_hands_the_result_to_marmdos_import(client, ada, 
     assert run.state['handed_over'] == project.id
 
 
+def test_a_paper_without_a_model_of_a_system_is_said(client, ada, make_project):
+    project = make_project(ada)
+    client.force_login(ada)
+    started(client, project)
+    [run] = runs.every()
+    with_white(run)
+    notice = 'found no model of a real system'
+    assert notice not in html(client.get(page(run)))
+    run.write_result({**run.result(), 'system': ''})
+    assert notice in html(client.get(page(run)))
+    assert 'kein Modell eines realen Systems' in html(client.get(page(run), HTTP_ACCEPT_LANGUAGE='de'))
+    client.post(page(run), {'action': 'import', 'project': project.id})
+    assert notice in html(client.get(address(project, 'mardmo-document')))
+
+
 def test_the_claims_are_the_provenance_of_the_document():
     from mardmo_llm import __version__
     from mardmo_llm.views import provenance
@@ -231,10 +246,10 @@ def test_the_claims_are_the_provenance_of_the_document():
         {'item': MODEL, 'key': 'Name', 'basis': 'stated', 'reason': None, 'verified': True,
          'evidence': {'page': 1, 'locator': 'Abstract', 'quote': 'x' * 301}},
     ]
-    block = provenance({'claims': CLAIMS + rows, 'model': 'claude-x', 'guide': '0.5.0'},
+    block = provenance({'claims': CLAIMS + rows, 'model': 'claude-x', 'guide': '0.5.1'},
                        {'model': 'claude-x', 'finished': '2026-12-24T10:00:00+00:00'})
     assert block == {
-        'producer': {'name': 'mardmo-llm', 'version': __version__, 'model': 'claude-x', 'guide': '0.5.0'},
+        'producer': {'name': 'mardmo-llm', 'version': __version__, 'model': 'claude-x', 'guide': '0.5.1'},
         'date': '2026-12-24T10:00:00+00:00',
         'claims': [
             {'item': MODEL, 'key': 'Description', 'basis': 'stated', 'verified': False,
@@ -340,7 +355,7 @@ def test_cancel_continue_and_discard_on_the_page(client, ada, make_project):
     assert 'was cancelled' in client.get(page(run)).content.decode()
 
     failed = runs.create(project.id, project.title, ada.pk, PDF, 'mardmo-model-catalog', 'claude-opus-5-5',
-                         'high', 'en', 'logistic.pdf')
+                         'high', 'en', 'logistic.pdf', fakes.PUBLICATION)
     failed.update(status=runs.FAILED, error='BackendError: the connection broke off')
     text = client.get(page(failed)).content.decode()
     assert 'the connection broke off' in text and 'Continue' in text

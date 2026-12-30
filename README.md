@@ -13,10 +13,10 @@ benchmark. The review page in the interview (step 5) comes later.
 | Pass | Does | Ends with |
 |---|---|---|
 | transcribe | the PDF to Markdown with page markers and LaTeX (kept by the paper's hash); for a model that cannot read PDFs, page by page from an image and the text layer of each page | the transcript |
-| inventory | the models, formulas, quantities, tasks, … of the paper, with evidence and a one-sentence decision per item (own model, other form, specialized model; which figure or table a task comes from), and what is no item (analysis, cited models) | `submit_inventory` |
-| match | searches the MaRDI Portal and Wikidata (MaRDMO's `search` and `item`; the paper by its DOI or arXiv ID) | `submit_matches` |
+| inventory | the models, formulas, quantities, tasks, … of the paper, with evidence and a one-sentence decision per item (own model, other form, specialized model; which figure or table a task comes from), what is no item (analysis, cited models, models only proposed), and the system the models describe (none: the user is told) | `submit_inventory` |
+| match | searches the MaRDI Portal and Wikidata (MaRDMO's `search` and `item`; not for the paper, which the user names) | `submit_matches` |
 | relate | the documentation in the exchange format, with the provenance of every claim, written in parts into a draft (`put_items`, `remove_items`) | `finish_document` |
-| check and repair | MaRDMO's checks, the JSON Schema, IDs no tool returned, claims without evidence and the guide's own checks (`lint.py`: contains-definition, assumes on a task, self-relations, duplicate formulas, symbols without quantity, "integer" without a quoted claim) go back (3 rounds); the guide's questions (definitions, plain contains, a task with an equation and its own solution, conditions a specialized model lacks) are asked once; only the items that change are put again | `finish_document` |
+| check and repair | MaRDMO's checks, the JSON Schema, IDs no tool returned, claims without evidence and the guide's own checks (`lint.py`: contains-definition, assumes on a task, self-relations, duplicate formulas, several formulas in one formulation, formulas and tasks nothing links to, symbols without quantity, "integer" without a quoted claim), an item used in another section than it was found for, and a publication that is not the user's or lacks a model go back (3 rounds); the guide's questions (definitions, plain contains, a task with an equation and its own solution, conditions a specialized model lacks or that have no symbol of the model, symbols missing in the list, properties that contradict the quantities, …) are asked once; only the items that change are put again | `finish_document` |
 
 - Every request after the transcription starts with the same tools,
   system prompt (role, [annotation guide](mardmo_llm/guide/annotation-guide.md),
@@ -42,10 +42,12 @@ supported).
 python manage.py mardmo_llm_estimate paper.pdf --truth benchmark/truth
 
 # One paper; --truth scores it, --owner writes it into a new project of that user
-python manage.py mardmo_llm_extract paper.pdf --model claude-opus-5-5 --effort high \
-    --truth benchmark/truth/white_2006.json --record runs/recordings
+python manage.py mardmo_llm_extract white_2006.pdf --identifier doi:10.1016/j.mbs.2006.10.008 \
+    --model claude-opus-5-5 --effort high --truth benchmark/truth/white_2006.json \
+    --record runs/recordings
 
 # The benchmark: papers × models × efforts, table in runs/benchmark.csv
+# (the papers' identifiers are in benchmark/identifiers.json, or in the file of --identifiers)
 python manage.py mardmo_llm_benchmark --papers ~/papers --truth benchmark/truth --neutral benchmark/neutral --out runs \
     --models claude-sonnet-5-5,claude-opus-5-5 --efforts medium,high --record runs/recordings
 
@@ -140,8 +142,8 @@ on Wikidata, or new), the estimate and the note that the paper goes to
 the provider. If the first page of the PDF shows neither the identifier
 nor the title (compared as text, with poppler's `pdftotext`; without
 poppler always), the user must confirm that it is the right paper; then
-the run starts. The documentation gets this publication, whatever the
-language model found. If the portal or Wikidata did not answer, the
+the run starts. The language model gets this publication and
+only links it to the models; it searches for no other. If the portal or Wikidata did not answer, the
 publication is looked up again at the end of the run. A PDF dropped on
 RDMO's own upload is not taken. The run is a job: it takes 10–20
 minutes, nobody waits for it, and the user gets an email with a link
@@ -273,6 +275,9 @@ For the instance's privacy statement, what happens to a paper:
   quote a piece of the model's answer.
 
 ## Benchmark data
+
+`benchmark/identifiers.json` names the paper of each truth (`doi:…`,
+`arxiv:…`), as the user does in the interview.
 
 `benchmark/truth` holds the five documentations of MaRDMO's tests
 (`tests/data/projects`) in the exchange format. The PDFs are not in the

@@ -12,6 +12,12 @@ import unicodedata
 PAGE_MARKER = re.compile(r'<!--\s*page\s+(\d+)\s*-->')
 PORTAL_ID = re.compile(r'^(mardi|wikidata):Q\d+$')
 QUOTE_LIMIT = 300
+#: Letters and digits a quote needs to be looked for anywhere; a shorter one is compared sign by sign.
+LONG_QUOTE = 12
+#: Signs a short quote needs; fewer prove nothing.
+SHORT_QUOTE = 5
+#: What does not count when signs are compared: spaces, $ and the spacing and sizing commands of LaTeX.
+_NO_SIGN = r'(?:[\s$]|\\[,;:!]|\\q?quad(?![a-zA-Z])|\\(?:left|right)(?![a-zA-Z]))'
 
 
 def pages(transcript):
@@ -32,19 +38,32 @@ def normal(text):
     return ''.join(character for character in text if character.isalnum())
 
 
+def has_signs(quote, text):
+    '''Whether *quote* stands in *text* sign by sign (``N = S + U_1``), not as a part of a longer number or word.'''
+    signs = re.sub(_NO_SIGN, '', quote)
+    if len(signs) < SHORT_QUOTE:
+        return False
+    before = r'(?<![\w\\])' if signs[0].isalnum() else ''
+    after = r'(?!\w)' if signs[-1].isalnum() else ''
+    pattern = f'{_NO_SIGN}*'.join(re.escape(sign) for sign in signs)
+    return re.search(f'{before}{pattern}{after}', text) is not None
+
+
 def verify(evidence, transcript_pages):
     '''Whether the quote of *evidence* is in the transcript, and on which page: ``(verified, page)``.
 
     The quote is looked for on its page, then on every page (the page
     number of a quote found elsewhere is wrong, but the quote is the
     paper's), then across a page break.  The page returned is where the
-    quote is (where it starts, across a break).  Quotes shorter than 12
-    characters (after :func:`normal`) prove nothing and are not verified.
+    quote is (where it starts, across a break).  A quote shorter than 12
+    characters (after :func:`normal`), often a formula, could be found by
+    chance: it is looked for on its page only, with every sign.
     '''
     quote = normal((evidence or {}).get('quote') or '')
-    if len(quote) < 12:
-        return False, None
     page = (evidence or {}).get('page')
+    if len(quote) < LONG_QUOTE:
+        found = has_signs(evidence['quote'], transcript_pages.get(page, '')) if quote else False
+        return found, page if found else None
     texts = {number: normal(text) for number, text in sorted(transcript_pages.items())}
     if quote in texts.get(page, ''):
         return True, page

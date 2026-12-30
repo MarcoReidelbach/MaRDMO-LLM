@@ -83,7 +83,7 @@ def test_the_tools():
             assert sorted(schema['required']) == sorted(schema['properties'])
     search = next(tool for tool in tools if tool['name'] == 'search')
     assert search['input_schema']['properties']['section']['enum'] == [
-        'Mathematical Model', 'Mathematical Formulation', 'Quantity', 'Publication']
+        'Mathematical Model', 'Mathematical Formulation', 'Quantity']
     put = next(tool for tool in tools if tool['name'] == 'put_items')
     assert put['input_schema']['properties']['items'] is fakes.SCHEMA['properties']['items']
 
@@ -92,8 +92,7 @@ def test_the_toolbox_keeps_the_ids_the_tools_returned():
     toolbox = Toolbox(fakes.Services(), fakes.CATALOG)
     text, error = toolbox.run('search', {'section': 'Quantity', 'text': 'time'})
     assert not error and json.loads(text)['items'][0]['id'] == fakes.TIME
-    toolbox.run('search', {'section': 'Publication', 'text': 'doi:10.1000/xyz'})
-    assert toolbox.seen == {fakes.TIME, 'new:doi:10.1000/xyz'}
+    assert toolbox.seen == {fakes.TIME} and toolbox.sections == {fakes.TIME: {'Quantity'}}
     assert toolbox.run('item', {'section': 'Quantity', 'id': 'mardi:Q1'}) == (
         "Error: 'mardi:Q1' is no item of the MaRDI Portal or Wikidata", True)
     assert toolbox.run('delete_everything', {}) == ("There is no tool 'delete_everything'.", True)
@@ -263,3 +262,18 @@ def test_the_extract_command_shows_the_builtin_example_unless_told_otherwise(tmp
     other = tmp_path / 'other.json'
     other.write_text('{"items": [{"id": "wikidata:Q1", "section": "Research Problem", "answers": {"Name": "x"}}]}')
     assert worked_example(str(other))['items'] == [{'id': 'wikidata:Q1', 'section': 'Research Problem'}]
+
+
+@pytest.mark.parametrize('quote, page, verified', [
+    ('$N = S + U_1 + U_2$', 1, True),
+    ('N=S+U_1+U_2', 1, True),               # spaces and $ do not count
+    ('N = S + U_1 - U_2', 1, False),        # another sign
+    ('N = S + U_1 + U_2', 2, False),        # a short quote counts on its page only
+    ('D = 10', 2, False),                   # a part of a longer number
+    ('S + U_1', 1, True),
+    ('N_0', 2, False),                      # too short to prove anything
+    ('r(1 - x)', 2, True),                  # \left and \right do not count
+])
+def test_a_short_quote_is_compared_sign_by_sign(quote, page, verified):
+    pages = {1: 'The population is $N = S + U_1 + U_2$, S', 2: r'$D = 100$ and $N_0$, so $r \left( 1 - x \right)$'}
+    assert provenance.verify({'quote': quote, 'page': page}, pages) == (verified, page if verified else None)

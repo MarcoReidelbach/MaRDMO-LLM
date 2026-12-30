@@ -73,6 +73,10 @@
     </ul>
     {% if kept_until %}<p>{% blocktranslate with date=kept_until|date:"DATE_FORMAT" %}The result is kept until {{ date }}.{% endblocktranslate %}</p>{% endif %}
 
+    {% for notice in notices %}
+    <div class="alert alert-warning">{{ notice }}</div>
+    {% endfor %}
+
     {% if unresolved %}
     <div class="alert alert-warning">
         <p>{% translate 'Left open by the import; check these after importing:' %}</p>

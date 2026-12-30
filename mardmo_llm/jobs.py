@@ -37,7 +37,7 @@ from pathlib import Path
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
-from . import notify, paper, pipeline, runs
+from . import notify, pipeline, runs
 from .backends import AnthropicBackend, Cancelled, ReplayBackend, ResumingBackend
 from .benchmark import as_example, builtin_example
 from .config import settings as load_settings
@@ -266,11 +266,9 @@ def _execute(project_id, run_id):
         # The language model is talked to in English, as the documentation is written in English,
         # whatever the language of the page the run was started on (that one is for its email)
         with _Heartbeat(run), _local_copy(run) as pdf, translation.override('en'):
-            result = pipeline.run(pdf, run.state['catalog'], services(), backend, model=run.state['model'],
-                                  effort=run.state['effort'], example=example(config),
+            result = pipeline.run(pdf, run.state['catalog'], services(), backend, run.state.get('publication'),
+                                  model=run.state['model'], effort=run.state['effort'], example=example(config),
                                   log=lambda text: logger.info('mardmo_llm %s: %s', run.id, text))
-        if run.state.get('publication'):        # none: a run started before the user named the paper
-            result = paper.with_publication(result, run.state['publication'], services(), run.state['catalog'])
     except Cancelled:
         return _project_deleted(run) if store.deleted else _cancelled(run)
     except Exception as error:                  # noqa: BLE001 (every failure ends the run as failed)

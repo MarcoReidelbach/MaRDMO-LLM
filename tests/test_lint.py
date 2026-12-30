@@ -12,17 +12,21 @@ def doc(*items):
     return {'format': 'mardmo-documentation/1', 'catalog': fakes.CATALOG, 'items': list(items)}
 
 
-def formulation(identifier, formula, symbols=(('N', 'q1'),)):
+ODE_SYMBOLS = (('N', 'q1'), ('t', 'q4'), ('r', 'q5'), ('K', 'q6'))
+
+
+def formulation(identifier, formula, symbols=ODE_SYMBOLS):
     rows = [{'Element Symbol': s, 'Element Quantity': {'id': q, 'text': q}} for s, q in symbols]
     return {'id': identifier, 'section': 'Mathematical Formulation',
             'answers': {'Name': identifier, 'Formula': [formula]}, 'blocks': {'element': rows}}
 
 
-def model(identifier, links=(), relations=()):
+def model(identifier, links=(), relations=(), tasks=()):
     formulations = [{'MM2MF': role, 'MFRelatant': [{'id': f, 'text': f}]} for f, role in links]
     models = [{'IntraClassRelation': relation, 'IntraClassElement': [{'id': other, 'text': other}]}
               for relation, other in relations]
-    return {'id': identifier, 'section': 'Mathematical Model', 'answers': {'Name': identifier},
+    tasks = {'TRelatant': [{'id': task, 'text': task} for task in tasks]} if tasks else {}
+    return {'id': identifier, 'section': 'Mathematical Model', 'answers': {'Name': identifier, **tasks},
             'blocks': {'model-to-formulation': formulations, 'model-to-model': models}}
 
 
@@ -36,7 +40,7 @@ def quantity(identifier, formula=None, kinds=(), symbols=()):
 
 def test_a_clean_documentation_has_no_findings():
     document = doc(model('m1', [('f1', 'contains-governing-equation')]), formulation('f1', ODE),
-                   quantity('q2', r'\sigma \equiv \mu + d', symbols=(('\\sigma', 'q2'), ('\\mu', 'q3'))),
+                   quantity('q2', r'\sigma \equiv \mu + d', symbols=(('\\sigma', 'q2'), ('\\mu', 'q3'), ('d', 'q7'))),
                    {'id': fakes.TIME, 'section': 'Quantity'})
     assert lint.errors(document) == [] and lint.questions(document) == []
 
@@ -44,7 +48,7 @@ def test_a_clean_documentation_has_no_findings():
 def test_contains_definition_is_an_error_and_assumes_only_on_a_task():
     task = {'id': 't1', 'section': 'Task', 'answers': {'Name': 't1'}, 'blocks': {'task-to-formulation': [
         {'T2MF': 'assumes', 'MFRelatant': [{'id': 'f2', 'text': 'f2'}]}]}}
-    document = doc(model('m1', [('f1', 'contains-definition'), ('f2', 'assumes')]), task)
+    document = doc(model('m1', [('f1', 'contains-definition'), ('f2', 'assumes')], tasks=['t1']), task)
     assert lint.errors(document) == [
         'item m1 (Mathematical Model, model-to-formulation #1): the role contains-definition is not used here: a '
         'definition is the defining formula of its quantity (guide, section 3). Remove the link.',
@@ -58,14 +62,15 @@ def test_an_item_related_to_itself_is_an_error():
 
 
 def test_the_same_formula_twice_is_an_error_also_with_other_spacing():
-    document = doc(formulation('f1', ODE), formulation('f2', ODE.replace(' ', r'\,')))
+    document = doc(model('m1', [('f1', 'contains'), ('f2', 'contains')]), formulation('f1', ODE),
+                   formulation('f2', ODE.replace(' ', r'\,')))
     assert lint.errors(document) == [
         'item f2 (Mathematical Formulation): it has the same formula as f1. Keep one of them and change the '
         'references to the other.']
 
 
 def test_symbols_are_required_and_need_a_quantity_also_given_as_bare_id():
-    document = doc(formulation('f1', ODE, symbols=()),
+    document = doc(model('m1', [('f1', 'contains'), ('f3', 'contains')]), formulation('f1', ODE, symbols=()),
                    quantity('q2', r'k \equiv p q', symbols=(('k', 'q2'), ('p', ''))),
                    formulation('f3', 'x = y', symbols=(('x', 'q1'),)) | {'blocks': {'element': [
                        {'Element Symbol': 'x', 'Element Quantity': 'q1'}]}})
@@ -84,7 +89,9 @@ def test_integer_needs_a_stated_claim():
 
 
 def test_definitions_with_and_without_equiv_are_questions():
-    document = doc(quantity('q1', 'k = p q', symbols=(('k', 'q1'),)), formulation('f1', r'\sigma \equiv \mu + d'))
+    document = doc(quantity('q1', 'k = p q', symbols=(('k', 'q1'), ('p', 'q2'), ('q', 'q3'))),
+                   formulation('f1', r'\sigma \equiv \mu + d',
+                               symbols=((r'\sigma', 'q4'), (r'\mu', 'q5'), ('d', 'q6'))))
     assert [question[:60] for question in lint.questions(document)] == [
         'Question: item q1 (Quantity): its defining formula is writte',
         'Question: item f1 (Mathematical Formulation): its formula is']
@@ -124,9 +131,92 @@ def test_reused_items_are_not_checked():
 
 def test_the_judge_asks_a_question_once_and_sends_errors_back_until_corrected():
     toolbox = Toolbox(fakes.Services(), fakes.CATALOG)
-    judge = _document_problems(fakes.Services(), fakes.SCHEMA, toolbox, fakes.TRANSCRIPT)
+    judge = _document_problems(fakes.Services(), fakes.SCHEMA, toolbox, fakes.TRANSCRIPT, fakes.PUBLICATION)
     document = doc(model('m1', [('f1', 'contains-definition')]),
-                   quantity('q1', 'k = p q', symbols=(('k', 'q1'), ('p', 'q1'))))
+                   quantity('q1', 'k = p q', symbols=(('k', 'q1'), ('p', 'q2'), ('q', 'q3'))),
+                   formulation('f1', ODE), {**fakes.document()['items'][-1]})
     first, second = judge({'document': document, 'claims': []}), judge({'document': document, 'claims': []})
     assert [problem[:30] for problem in first] == ['item m1 (Mathematical Model, m', 'Question: item q1 (Quantity): ']
     assert [problem[:30] for problem in second] == ['item m1 (Mathematical Model, m']
+
+
+# The checks of guide 0.5.1
+
+def _starts(findings, *parts):
+    assert len(findings) == len(parts), findings
+    for finding, part in zip(findings, parts, strict=True):
+        assert part in finding
+
+
+def test_a_reused_item_is_written_whole_or_as_id_only():
+    half = {'id': 'mardi:Q1', 'section': 'Quantity', 'answers': {'Description': 'x'}}
+    _starts(lint.errors(doc(half)), 'item mardi:Q1 (Quantity): a reused item is written with its ID and section only')
+    assert lint.errors(doc({'id': 'mardi:Q1', 'section': 'Quantity'})) == []
+    assert lint.errors(doc({**half, 'answers': {'Name': 'time', 'Description': 'x'}})) == []
+
+
+def test_one_formula_per_formulation():
+    two = formulation('f1', ODE)
+    two['answers']['Formula'] = [ODE, 'N(0) = N_0']
+    _starts(lint.errors(doc(model('m1', [('f1', 'contains')]), two)), 'it has 2 formulas')
+
+
+def test_formulas_and_tasks_nothing_leads_to():
+    task = {'id': 't1', 'section': 'Task', 'answers': {'Name': 't1'}, 'blocks': {}}
+    _starts(lint.errors(doc(formulation('f1', ODE), task)),
+            'item f1 (Mathematical Formulation): no model, task or formula leads to it',
+            'item t1 (Task): no model has this task')
+    assert lint.errors(doc(model('m1', [('f1', 'contains')], tasks=['t1']), formulation('f1', ODE), task)) == []
+
+
+def test_symbols_missing_in_the_list_and_symbols_not_in_the_formula():
+    document = doc(formulation('f1', ODE, symbols=(*ODE_SYMBOLS[:3], ('Z', 'q9'))))
+    assert any('K in its formula is not in the list of symbols' in question for question in lint.questions(document))
+    assert any('Z' in question for question in lint.questions(document))
+    assert not lint.questions(doc(formulation('f1', ODE)))
+
+
+def test_conditions_belong_to_the_models_with_their_symbols():
+    def condition(symbol, quantity):
+        return formulation('f2', rf'{symbol} \geq 0', symbols=((symbol, quantity),))
+    linked = model('m1', [('f1', 'contains-governing-equation'), ('f2', 'contains-constraint-condition')])
+    _starts(lint.questions(doc(linked, formulation('f1', ODE), condition('Z', 'q9'))),
+            'item m1 (Mathematical Model): no quantity of its conditions f2 occurs in its equations')
+    assert lint.questions(doc(linked, formulation('f1', ODE), condition('K', 'q6'))) == []
+
+
+def test_an_inequality_is_no_governing_equation():
+    limit = formulation('f1', r'N \leq K', symbols=(('N', 'q1'), ('K', 'q6')))
+    _starts(lint.questions(doc(model('m1', [('f1', 'contains-governing-equation')]), limit)), 'it is an inequality')
+    assert lint.questions(doc(model('m1', [('f1', 'contains-constraint-condition')]), limit)) == []
+
+
+def test_a_form_put_into_the_equation_is_not_contained_in_it():
+    rows = [{'IntraClassRelation': 'contains', 'IntraClassElement': [{'id': 'f2'}]},
+            {'IntraClassRelation': 'specializes', 'IntraClassElement': [{'id': 'f3'}], 'Assumption': [{'id': 'f2'}]}]
+    equation = formulation('f1', ODE)
+    equation['blocks']['formulation-to-formulation'] = rows
+    _starts(lint.questions(doc(equation)), 'it contains f2 and has it as the assumption')
+    equation['blocks']['formulation-to-formulation'] = rows[1:]
+    assert lint.questions(doc(equation)) == []
+
+
+def test_an_initial_condition_is_a_formulation_of_its_own():
+    _starts(lint.questions(doc(formulation('f1', ODE + r', \quad N(0) = N_0'))),
+            'its formula has an equation and its initial condition')
+
+
+def test_the_properties_fit_the_quantities():
+    noise = quantity('q1')
+    noise['answers']['Properties'] = ['is-stochastic']
+    equation = formulation('f1', ODE)
+    equation['answers']['Properties'] = ['is-deterministic']
+    _starts(lint.questions(doc(noise, equation)), 'it is deterministic, but q1 in it is stochastic (guide, section 3)')
+
+
+def test_a_formula_that_states_nothing():
+    symbols = (('N', 'q1'), ('K', 'q6'))
+    _starts(lint.questions(doc(formulation('f1', r'\frac{N}{K}', symbols=symbols))),
+            'its formula is only an expression')
+    for statement in (r'N \ll K', 'N = K', r'N \xrightarrow{} K', r'N \to K', r'N \text{ is smaller than } K'):
+        assert lint.questions(doc(formulation('f1', statement, symbols=symbols))) == [], statement

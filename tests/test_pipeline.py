@@ -7,6 +7,7 @@ import mardmo_llm
 from mardmo_llm import pipeline, version
 from mardmo_llm.backends import BackendError, RecordingBackend, ReplayBackend, ScriptedBackend
 from mardmo_llm.loop import PassError
+from mardmo_llm.tools import Toolbox
 
 from . import fakes
 
@@ -20,8 +21,8 @@ def pdf(tmp_path):
 
 
 def run(pdf, backend, services=None, **overrides):
-    return pipeline.run(pdf, fakes.CATALOG, services or fakes.Services(), backend, overrides=overrides,
-                        log=lambda text: None)
+    return pipeline.run(pdf, fakes.CATALOG, services or fakes.Services(), backend, fakes.PUBLICATION,
+                        overrides=overrides, log=lambda text: None)
 
 
 def test_a_paper_becomes_a_documentation_with_provenance_and_usage(pdf):
@@ -33,11 +34,11 @@ def test_a_paper_becomes_a_documentation_with_provenance_and_usage(pdf):
     assert stated['verified'] is True and stated['page_found'] == 2
     assert inferred['verified'] is False
     assert set(result['usage']['passes']) == {'transcribe', 'inventory', 'match', 'relate'}
-    # transcribe, inventory, match (search, submit), relate (search the paper; two parts and finish)
-    assert result['usage']['total']['requests'] == len(backend.requests) == 6
+    # transcribe, inventory, match (search, submit), relate (two parts and finish)
+    assert result['usage']['total']['requests'] == len(backend.requests) == 5
     assert result['usage']['total']['cost'] > 0
-    assert [call['tool'] for call in result['tool_calls']] == ['search', 'search', 'put_items', 'put_items']
-    assert result['tool_calls'][2]['input'] == {'items': ['m1'], 'claims': 0}
+    assert [call['tool'] for call in result['tool_calls']] == ['search', 'put_items', 'put_items']
+    assert result['tool_calls'][1]['input'] == {'items': ['m1'], 'claims': 0}
 
 
 def test_made_up_user_ids_become_short_refs(pdf):
@@ -66,8 +67,9 @@ def test_an_invented_id_is_sent_back_and_corrected(pdf):
     backend = ScriptedBackend(fakes.claude(foreign_first=True))
     result = run(pdf, backend)
     assert result['unresolved'] == []
-    assert result['document'] == fakes.document()
-    repair = [request for request in backend.requests if len(request['messages']) == 5][0]
+    by_id = {item['id']: item for item in result['document']['items']}
+    assert by_id == {item['id']: item for item in fakes.document()['items']}
+    repair = [request for request in backend.requests if len(request['messages']) == 3][-1]
     sent_back = repair['messages'][-1]['content'][-1]
     assert sent_back['is_error'] is True and 'mardi:Q999999 did not come from a tool' in sent_back['content']
 
@@ -135,16 +137,62 @@ def test_a_changed_prompt_is_not_in_the_recording(pdf, tmp_path, monkeypatch):
 
 def test_only_allowed_models_and_efforts(pdf):
     with pytest.raises(ValueError, match='not among the allowed models'):
-        pipeline.run(pdf, fakes.CATALOG, fakes.Services(), ScriptedBackend(fakes.claude()), model='gpt-x',
-                     log=lambda text: None)
+        pipeline.run(pdf, fakes.CATALOG, fakes.Services(), ScriptedBackend(fakes.claude()), fakes.PUBLICATION,
+                     model='gpt-x', log=lambda text: None)
     with pytest.raises(ValueError, match='no effort level'):
-        pipeline.run(pdf, fakes.CATALOG, fakes.Services(), ScriptedBackend(fakes.claude()), effort='huge',
-                     log=lambda text: None)
+        pipeline.run(pdf, fakes.CATALOG, fakes.Services(), ScriptedBackend(fakes.claude()), fakes.PUBLICATION,
+                     effort='huge', log=lambda text: None)
+
+
+def test_a_run_needs_the_publication(pdf):
+    with pytest.raises(ValueError, match='no identifier'):
+        pipeline.run(pdf, fakes.CATALOG, fakes.Services(), ScriptedBackend(fakes.claude()), None, log=lambda text: None)
+
+
+def test_the_relate_pass_is_given_the_publication_and_the_result_the_system(pdf):
+    backend = ScriptedBackend(fakes.claude())
+    result = run(pdf, backend)
+    assert '"new:doi:10.1000/xyz"' in backend.requests[-1]['messages'][0]['content'][1]['text']
+    assert result['system'] == 'a growing population'
+
+
+def _publication_problems(*items):
+    return pipeline._publication_problems({'items': list(items)}, fakes.PUBLICATION)
+
+
+def test_the_publication_is_the_users_and_links_every_model():
+    model, other = {'id': 'm1', 'section': 'Mathematical Model'}, {'id': 'm2', 'section': 'Mathematical Model'}
+    own = fakes.document()['items'][-1]
+    assert _publication_problems(model, own) == []
+    assert _publication_problems(model, other, own) == [
+        'item new:doi:10.1000/xyz (Publication): it is not linked to m2. Link every model with the verb that fits '
+        '(guide, section 7).']
+    [missing] = _publication_problems(model)
+    assert missing.startswith('The publication is missing: write the item new:doi:10.1000/xyz')
+    another, answered = _publication_problems(model, {'id': 'mardi:Q7', 'section': 'Publication'},
+                                              {**own, 'answers': {'Name': 'Logistic growth'}})
+    assert another.startswith('mardi:Q7 is another publication than the paper: remove it')
+    assert 'links only, without answers' in answered
+
+
+def test_an_item_found_for_another_section_is_sent_back():
+    toolbox = Toolbox(fakes.Services(), fakes.CATALOG)
+    toolbox.run('search', {'section': 'Quantity', 'text': 'time'})
+    toolbox.seen.add('mardi:Q5')                    # only referred to by an item: its section is not known
+    judge = pipeline._document_problems(fakes.Services(), fakes.SCHEMA, toolbox, fakes.TRANSCRIPT, fakes.PUBLICATION)
+    document = fakes.document()
+    assert judge({'document': document, 'claims': []}) == []
+    document['items'] += [{'id': 'mardi:Q5', 'section': 'Quantity'}]
+    document['items'][2]['section'] = 'Mathematical Model'
+    problems = judge({'document': document, 'claims': []})
+    assert f'{fakes.TIME} was found as Quantity, not as Mathematical Model: use it in that section, or search for an ' \
+        'item of the section Mathematical Model.' in problems
+    assert not [problem for problem in problems if problem.startswith('mardi:Q5')]
 
 
 def test_the_summary(pdf):
     text = pipeline.summary(run(pdf, ScriptedBackend(fakes.claude())))
-    assert text.splitlines()[0] == '3 items, 2 claims (1 stated, 1 of them verified)'
+    assert text.splitlines()[0] == '7 items, 2 claims (1 stated, 1 of them verified)'
     assert json.dumps(text)
 
 

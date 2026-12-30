@@ -17,7 +17,7 @@ from mardmo_llm.backends import BackendError, Cancelled, ResumingBackend, Script
 from . import fakes
 
 PDF = b'%PDF-1.4\n1 0 obj << /Type /Page >> endobj\n'
-REQUESTS = 6
+REQUESTS = 5
 '''Requests of a whole run of the scripted Claude (see test_pipeline).'''
 
 pytestmark = pytest.mark.django_db
@@ -61,13 +61,14 @@ def failing_at(number):
 
 
 def start(user, **kwargs):
-    run = jobs.start(1, 'Logistic growth', user, PDF, fakes.CATALOG, **kwargs)
+    run = jobs.start(1, 'Logistic growth', user, PDF, fakes.CATALOG, publication=fakes.PUBLICATION, **kwargs)
     run.reload()
     return run
 
 
 def queued(user, project=1, title='Logistic growth'):
-    return runs.create(project, title, user.pk, PDF, fakes.CATALOG, 'claude-opus-5-5', 'high', 'en')
+    return runs.create(project, title, user.pk, PDF, fakes.CATALOG, 'claude-opus-5-5', 'high', 'en',
+                       publication=fakes.PUBLICATION)
 
 
 def test_a_run_ends_with_its_result_and_an_email(user, claude):
@@ -75,21 +76,21 @@ def test_a_run_ends_with_its_result_and_an_email(user, claude):
     assert run.status == runs.DONE
     assert run.result()['document'] == fakes.document()
     assert not run.exists('recording.json') and not run.exists('paper.pdf')
-    assert run.state['summary']['items'] == 3 and run.state['attempts'] == 1
+    assert run.state['summary']['items'] == 7 and run.state['attempts'] == 1
     assert run.kept_until - timezone.now() > timedelta(days=6)
     assert len(claude.made[0].requests) == REQUESTS
     [email] = mail.outbox
     assert email.to == ['ada@example.org']
     assert email.subject == 'Your paper for "Logistic growth" is imported'
     assert f'https://example.com/mardmo-llm/projects/1/runs/{run.id}/' in email.body
-    assert 'It documents 3 items.' in email.body
+    assert 'It documents 7 items.' in email.body
 
 
 def test_the_email_is_in_the_language_the_run_was_started_in(user, claude):
     start(user, language='de')
     [email] = mail.outbox
     assert email.subject == 'Ihr Paper für „Logistic growth“ ist importiert'
-    assert 'Es dokumentiert 3 Einträge.' in email.body
+    assert 'Es dokumentiert 7 Einträge.' in email.body
 
 
 def test_the_worked_example_is_the_builtin_one(user, claude):

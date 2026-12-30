@@ -13,6 +13,8 @@ Wikidata carry only ``id`` and ``section`` and are not checked.
 '''
 import re
 
+from .symbols import base, bound, different, foreign, unlisted
+
 MODEL, FORMULATION, QUANTITY, TASK = 'Mathematical Model', 'Mathematical Formulation', 'Quantity', 'Task'
 INTEGER = 'mardi:Q6673724'
 #: Roles between a model or task and a formulation that the guide does not use (sections 3 and 6), by block.
@@ -26,6 +28,15 @@ FORBIDDEN_ROLES = {
     },
 }
 CONDITIONS = ('contains-initial-condition', 'contains-boundary-condition', 'contains-constraint-condition')
+PORTAL = ('mardi:', 'wikidata:')
+_INEQUALITY = re.compile(r'\\(?:leqslant|geqslant|leq|geq|le|ge)(?![a-zA-Z])|[<>]')
+#: What makes a formula a statement: a relation, a membership, a mapping, a reaction, or words ("f is concave").
+_STATEMENT = re.compile(r'[=<>≤≥≡≈∈→]|\\(?:n?eq|equiv|n?leq?|n?geq?|[lg]eqslant|ll|gg|[lg]esssim|gtrsim|approx'
+                        r'|sim(?:eq)?|cong|propto|ne|in|notin|ni|(?:sub|sup)set(?:eq)?|perp|parallel|to|mapsto|gets|iff'
+                        r'|implies|triangleq|coloneqq|[a-zA-Z]*(?:arrow|harpoonup|harpoons)|text)(?![a-zA-Z])')
+_TIME_DERIVATIVE = re.compile(r'\\d?frac\s*\{\s*(?:\\mathrm\s*\{\s*d\s*\}|d|\\partial)\s*([^{}]*?)\}'
+                              r'|\\dot\s*\{?\s*(\\?[a-zA-Z]+)')
+_AT_START = re.compile(r'(\\?[a-zA-Z]+)(?:_\{?\w+\}?)?\s*\((?:0|0\s*,\s*[a-z]|[a-z]\s*,\s*0)\)\s*&?\s*=')
 _SPACES = re.compile(r'\s+|\\[,;:! ]|\\q?quad\b')
 
 
@@ -129,11 +140,46 @@ def _integers(items, claims):
                        'or give the quote.')
 
 
+def _without_name(document):
+    for item in document.get('items') or []:
+        if _own(item) and str(item.get('id')).startswith(PORTAL) and item.get('section') != 'Publication' \
+                and not (item.get('answers') or {}).get('Name'):
+            yield (f'{_where(item)}: a reused item is written with its ID and section only, or whole: this one has '
+                   'some answers or blocks but no name (guide, section 2).')
+
+
+def _several_formulas(items):
+    for item in items:
+        if item.get('section') == FORMULATION and len(_formulas(item)) > 1 \
+                and not str(item.get('id')).startswith(PORTAL):
+            yield (f'{_where(item)}: it has {len(_formulas(item))} formulas. One formula per formulation: write a '
+                   'formulation for each, or one block if the paper treats them as one system (guide, section 3).')
+
+
+def _unlinked(items):
+    '''Formulations and tasks nothing leads to: no model, task, formulation or relation.'''
+    formulas, tasks = set(), set()
+    for item in items:
+        for task in _ids((item.get('answers') or {}).get('TRelatant')):
+            tasks.add(task)
+        for block, key in (('model-to-formulation', 'MFRelatant'), ('task-to-formulation', 'MFRelatant'),
+                           ('formulation-to-formulation', 'IntraClassElement'),
+                           ('formulation-to-formulation', 'Assumption'), ('model-to-model', 'Assumption')):
+            for row in _rows(item, block):
+                formulas.update(_ids(row.get(key)))
+    for item in items:
+        if item.get('section') == FORMULATION and item.get('id') not in formulas:
+            yield (f'{_where(item)}: no model, task or formula leads to it. Link it to the model it belongs to, or '
+                   'remove it (guide, section 6).')
+        if item.get('section') == TASK and item.get('id') not in tasks:
+            yield f'{_where(item)}: no model has this task. Link it from the model it computes (guide, section 6).'
+
+
 def errors(document, claims=()):
     '''What breaks a rule of the guide, as sentences for the repair round (*claims*: for the integer check).'''
     items = [item for item in document.get('items') or [] if _own(item)]
     return [*_forbidden_roles(items), *_self_relations(items), *_duplicate_formulas(items), *_symbols(items),
-            *_integers(items, claims)]
+            *_integers(items, claims), *_without_name(document), *_several_formulas(items), *_unlinked(items)]
 
 
 def _definitions(items):
@@ -204,8 +250,147 @@ def _inherited_conditions(items):
                    'section 6).')
 
 
+def _elements(item):
+    '''``[(symbol, quantity ID)]`` of a formula's symbols.'''
+    return [(row.get('Element Symbol') or '', identifier) for row in _rows(item, 'element')
+            for identifier in _ids(row.get('Element Quantity'))[:1]]
+
+
+def _symbol_lists(items):
+    for item in items:
+        formula, elements = ' '.join(_formulas(item)), _elements(item)
+        if item.get('section') not in (FORMULATION, QUANTITY) or not formula or not elements:
+            continue
+        symbols = [symbol for symbol, _ in elements]
+        missing = unlisted(formula, symbols)
+        if missing:
+            yield (f'Question: {_where(item)}: {", ".join(missing)} in its formula is not in the list of symbols. Add '
+                   'what stands for a quantity (also time, position and the domain of an integral); running indices, '
+                   'standard functions, operators and number sets stay out (guide, section 3).')
+        extra = foreign(formula, symbols)
+        if extra:
+            yield (f'Question: {_where(item)}: the symbols {", ".join(extra)} are listed but not in its formula. '
+                   'Remove them, or correct the formula (guide, section 3).')
+        integrated, symbols_of = bound(formula), {}
+        for symbol, identifier in elements:
+            if not base(symbol) & integrated:
+                symbols_of.setdefault(identifier, []).append(symbol)
+        for identifier, own in symbols_of.items():
+            if len(different(own)) > 1:
+                yield (f'Question: {_where(item)}: the symbols {", ".join(different(own))} stand for the same quantity '
+                       f'{identifier}. Different symbols are different quantities (guide, section 3).')
+
+
+def _properties(item):
+    return set((item.get('answers') or {}).get('Properties') or [])
+
+
+def _formula_properties(items):
+    by_id = {item.get('id'): item for item in items}
+    for item in items:
+        if item.get('section') != FORMULATION or not _elements(item):
+            continue
+        identifiers = {identifier for _, identifier in _elements(item)}
+        quantities, properties = [by_id[i] for i in sorted(identifiers) if i in by_id], _properties(item)
+        if 'is-dimensional' in properties and len(quantities) == len(identifiers) \
+                and all('is-dimensionless' in _properties(quantity) for quantity in quantities):
+            yield (f'Question: {_where(item)}: it is dimensional, but all its quantities are dimensionless. Correct '
+                   'the formula or the quantities (guide, section 3).')
+        random = [quantity['id'] for quantity in quantities if 'is-stochastic' in _properties(quantity)]
+        if 'is-deterministic' in properties and random:
+            yield (f'Question: {_where(item)}: it is deterministic, but {", ".join(random)} in it is stochastic '
+                   '(guide, section 3).')
+
+
+def _reach(start, parts):
+    '''The formulations *start* and what they contain, and so on.'''
+    found, waiting = set(), list(start)
+    while waiting:
+        formula = waiting.pop()
+        if formula not in found:
+            found.add(formula)
+            waiting += parts.get(formula, ())
+    return found
+
+
+def _foreign_conditions(items):
+    '''Conditions linked to a model none of whose equations has a quantity of theirs.'''
+    by_id = {item.get('id'): item for item in items}
+    parts = {item.get('id'): {other for row in _rows(item, 'formulation-to-formulation')
+                              if row.get('IntraClassRelation') == 'contains'
+                              for other in _ids(row.get('IntraClassElement'))} for item in items}
+    quantities = {item.get('id'): {identifier for _, identifier in _elements(item)} for item in items}
+    for item in items:
+        if item.get('section') != MODEL:
+            continue
+        roles = _roles(item, 'model-to-formulation', 'MM2MF')
+        equations = _reach((f for f, role in roles.items() if role not in (*CONDITIONS, 'assumes')), parts)
+        if not equations or not equations <= set(by_id):        # a reused formula: its symbols are not known here
+            continue
+        known = set().union(*(quantities[formula] for formula in equations))
+        conditions = {f: quantities[f] for f, role in roles.items() if role in CONDITIONS and quantities.get(f)}
+        size = -1
+        while size != len(known):                               # through definitions, and data of joined conditions
+            size = len(known)
+            known |= {other for identifier in known for other in quantities.get(identifier, ())}
+            known |= {other for formula, own in conditions.items() if own & known
+                      and roles[formula] != 'contains-constraint-condition' for other in own}
+        far = sorted(formula for formula, own in conditions.items() if not own & known)
+        if far:
+            yield (f'Question: {_where(item)}: no quantity of its conditions {", ".join(far)} occurs in its equations. '
+                   'A condition is linked only to the models whose formulas have its symbols (guide, section 6).')
+
+
+def _constraints_as_equations(items):
+    blocks = (('model-to-formulation', 'MM2MF'), ('task-to-formulation', 'T2MF'))
+    equations = {f for item in items for block, key in blocks
+                 for f, role in _roles(item, block, key).items() if role == 'contains-governing-equation'}
+    for item in items:
+        text = ' '.join(_formulas(item))
+        if item.get('id') in equations and item.get('section') == FORMULATION and '=' not in text \
+                and _INEQUALITY.search(text):
+            yield (f'Question: {_where(item)}: it is an inequality, but linked as governing equation. A limit or '
+                   'condition is linked as constraint condition, from the model and from its tasks (guide, section 6).')
+
+
+def _expressions(items):
+    '''Formulations whose formula states nothing: an expression such as U/N.'''
+    for item in items:
+        text = ' '.join(_formulas(item))
+        if item.get('section') == FORMULATION and text and not _STATEMENT.search(text):
+            yield (f'Question: {_where(item)}: its formula is only an expression, it states nothing. Write the formula '
+                   'of the paper; if the paper says it only in words, remove the item and say it in the long '
+                   'description of the model (guide, section 1).')
+
+
+def _form_twice(items):
+    for item in items:
+        rows = _rows(item, 'formulation-to-formulation')
+        contained = {f for row in rows if row.get('IntraClassRelation') == 'contains'
+                     for f in _ids(row.get('IntraClassElement'))}
+        both = sorted({f for row in rows if row.get('IntraClassRelation') == 'specializes'
+                       for f in _ids(row.get('Assumption'))} & contained)
+        if both:
+            yield (f'Question: {_where(item)}: it contains {", ".join(both)} and has it as the assumption of a '
+                   'specialization. Where the form is put into the equation, it does not contain it (guide, section '
+                   '6).')
+
+
+def _start_in_block(items):
+    for item in items:
+        text = ' '.join(_formulas(item))
+        if item.get('section') != FORMULATION or not _TIME_DERIVATIVE.search(text):
+            continue
+        changing = {name for found in _TIME_DERIVATIVE.findall(text) for name in base(' '.join(found))}
+        if any(base(symbol) & changing for symbol in _AT_START.findall(text)):
+            yield (f'Question: {_where(item)}: its formula has an equation and its initial condition. The initial '
+                   'condition is a formulation of its own (guide, section 1).')
+
+
 def questions(document):
     '''What may be a mistake, as questions for one repair round.'''
     items = [item for item in document.get('items') or [] if _own(item)]
     return [*_definitions(items), *_plain_contains(items), *_solution_and_equation(items),
-            *_inherited_conditions(items)]
+            *_inherited_conditions(items), *_symbol_lists(items), *_formula_properties(items),
+            *_foreign_conditions(items), *_constraints_as_equations(items), *_form_twice(items), *_expressions(items),
+            *_start_in_block(items)]

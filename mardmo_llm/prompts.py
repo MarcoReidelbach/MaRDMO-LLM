@@ -12,7 +12,7 @@ import base64
 import json
 from importlib import resources
 
-GUIDE_VERSION = '0.5.0'
+GUIDE_VERSION = '0.5.1'
 
 ROLE = (
     'You document mathematical models from research papers in MaRDMO, the research data management '
@@ -53,28 +53,30 @@ PASSES = {
         '1. Models. Go through every system of formulas the paper writes down and decide what it is: a '
         'model of its own; another form of a model you already listed (a nondimensionalized or rescaled '
         'system, the same system in other variables), which is a formulation of that model; a '
-        'specialized model, with the function form or the value it fixes; a result of the analysis; or '
-        'a model the paper only cites. Results of the analysis and cited models are no items: list them '
-        'under not_items with the reason.\n'
+        'specialized model, with the function form or the value it fixes; a step of a derivation or a '
+        'result of the analysis; a model the paper only cites; or one it only proposes (discussion, future '
+        'work). The last three are no items: list them under not_items with the reason.\n'
         '2. Figures and tables. Go through every figure and table and say what it shows: a solution of '
         'which model computed, plotted or tabulated, or a fit of which model to data. Each of these is a '
-        'task or part of one. A figure of an analysis result is no task: list it under not_items.\n'
+        'task or part of one. A figure of an analysis result, a schematic drawing or data of others is no task: '
+        'list it under not_items.\n'
         '3. The rest. For every model: its formulas (governing equations, initial and boundary '
         'conditions, constraint conditions, also "all parameters are positive", the analytical '
         'solution), the quantities of all symbols with the defining formulas the paper gives for them, '
-        'its research problem and field. Then the paper itself as the publication.\n'
+        'its research problem and field. The paper itself is no item: the import names the publication.\n'
         'Give each item a short ref of your own (m1, f1, q1, …), its name and description as the guide '
         'says, the decision (one sentence why it is this item: for a model, own model, other form of '
         'which model, or specialized model of which model with which form; for a task, which figure or '
-        'table), and evidence for it. End with submit_inventory.'
+        'table), and evidence for it. Say which real system the models describe (system); leave it empty '
+        'if the paper has no model of a system, only a method such as a statistical test or a neural '
+        'network. End with submit_inventory.'
     ),
     'match': (
         'Pass "match". For every item of the inventory below, search the MaRDI Portal and Wikidata '
         'with the search tool (by its name and synonyms), look at promising candidates with the item '
         'tool, and decide: matched (the same item, give its ID), new (no candidate has the same '
-        'meaning), or ambiguous (give the candidates and say what speaks for each). For the paper, '
-        'search the section Publication with its DOI or arXiv ID (doi:…, arxiv:…) if the transcript '
-        'gives one. End with submit_matches.\n\nInventory:\n{inventory}'
+        'meaning), or ambiguous (give the candidates and say what speaks for each). End with '
+        'submit_matches.\n\nInventory:\n{inventory}'
     ),
     'relate': (
         'Pass "relate". Write the documentation in MaRDMO\'s exchange format into the draft with '
@@ -89,9 +91,12 @@ PASSES = {
         'for an open function is the assumption of a specialized model), systems (a system written as one '
         'block is the governing equation and contains its single equations), definitions (only as the '
         'defining formula of a quantity; never the role contains-definition) and assumptions (a model '
-        'assumes what it rests on, never a function form). '
+        'assumes what it rests on, never a function form). The publication is given below: write one item of '
+        'the section Publication with its ID and only the block that links it to every model (and the tasks '
+        'the paper introduces) with the verb the guide says; no name or other answer, and no other '
+        'publication. '
         'Give the provenance of every answer and block row as claims. End with finish_document.\n\n'
-        'Inventory:\n{inventory}\n\nMatches:\n{matches}'
+        'Publication:\n{publication}\n\nInventory:\n{inventory}\n\nMatches:\n{matches}'
     ),
 }
 
@@ -153,7 +158,7 @@ def page_request(model, effort, max_tokens, page, pages):
 
 
 def pass_request(name, model, effort, max_tokens, tools, transcript, example=None, **context):
-    '''The first request of the pass *name*, with *context* (inventory, matches) as JSON.'''
+    '''The first request of the pass *name*, with *context* (publication, inventory, matches) as JSON.'''
     values = {key: json.dumps(value, ensure_ascii=False, indent=1, sort_keys=True) for key, value in context.items()}
     return {
         **base_request(model, effort, max_tokens),

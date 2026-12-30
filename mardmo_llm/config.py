@@ -48,7 +48,7 @@ from urllib.parse import urlsplit
 
 EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
 TRANSCRIBE = ('pdf', 'pages')
-'''How the paper is transcribed: from the PDF (a document block), or page by page from an image and the text
+'''How the paper is transcribed: from the PDF (a document block), or page by page from images and the text
 layer of each page (for models that cannot read PDFs).'''
 SOCKS = ('socks5', 'socks5h')
 PROXIES = ('http', 'https', *SOCKS)

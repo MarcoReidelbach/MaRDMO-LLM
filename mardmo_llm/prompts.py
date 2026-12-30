@@ -35,10 +35,14 @@ TRANSCRIBE = (
 
 TRANSCRIBE_PAGE = (
     'Transcribe page {number} of {pages} of this paper to Markdown, completely and faithfully, as the basis for '
-    'documenting its models. The image is the page; below it is the text layer extracted from the PDF, which may '
-    'be garbled (especially formulas) but helps with words, names and numbers. Rules:\n'
-    '- Formulas in LaTeX, read from the image: inline $…$, displayed $$…$$; keep the equation numbers of the '
-    'paper as \\tag{{…}}.\n'
+    'documenting its models. The images are the page, in parts from top to bottom; they overlap a little: write what '
+    'is in two of them once. In a page with columns, a column runs through all images before the next one starts. '
+    'Below them is the text layer extracted from the PDF, which may be garbled (especially formulas) but helps with '
+    'words, names and numbers. Rules:\n'
+    '- Formulas in LaTeX, read from the images sign by sign, with every prime, hat, bar and index: inline $…$, '
+    'displayed $$…$$; keep the equation numbers of the paper as \\tag{{…}}.\n'
+    '- Copy a formula as printed, also where it looks wrong or writes a symbol differently from another formula of the '
+    'paper: misprints are looked for later, in your transcript.\n'
     '- Keep headings, tables (as Markdown tables), figure and table captions, footnotes, and references.\n'
     '- Do not summarise, correct or leave out anything; mark unreadable parts as [unreadable]. Do not continue '
     'into the next page and do not add a page marker.\n'
@@ -146,14 +150,15 @@ def transcribe_request(model, effort, max_tokens, pdf):
 
 
 def page_request(model, effort, max_tokens, page, pages):
-    '''The transcription of one page (:class:`~mardmo_llm.pages.Page`) of *pages*: its image and text layer.'''
-    image = {'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/png',
-                                         'data': base64.standard_b64encode(page.png).decode('ascii')}}
+    '''The transcription of one page (:class:`~mardmo_llm.pages.Page`) of *pages*: its images and text layer.'''
+    images = [{'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/png',
+                                           'data': base64.standard_b64encode(png).decode('ascii')}}
+              for png in page.images]
     text = TRANSCRIBE_PAGE.format(number=page.number, pages=pages, text=page.text.strip() or '(none)')
     return {
         **base_request(model, effort, max_tokens),
         'system': [{'type': 'text', 'text': ROLE}],
-        'messages': [{'role': 'user', 'content': [image, {'type': 'text', 'text': text}]}],
+        'messages': [{'role': 'user', 'content': [*images, {'type': 'text', 'text': text}]}],
     }
 
 

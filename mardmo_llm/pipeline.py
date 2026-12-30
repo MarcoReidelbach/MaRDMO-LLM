@@ -47,7 +47,7 @@ def _transcribe_pdf(pdf, backend, ledger, model, effort, max_tokens):
 
 
 def _transcribe_pages(pdf, backend, ledger, model, effort, max_tokens, read_pages, log):
-    """The transcript page by page, each from its image and text layer, with the page markers set here.
+    """The transcript page by page, each from its images and text layer, with the page markers set here.
 
     A page whose answer runs into ``max_tokens`` (a model that thinks too long
     on a page full of formulas) is tried once more with the effort ``low``.
@@ -77,10 +77,10 @@ def transcribe(pdf, backend, ledger, model, effort, max_tokens, cache_dir=None, 
     """The Markdown transcript of *pdf*, from *cache_dir* if it was made before (by the paper's hash and *mode*).
 
     *mode* ``pdf`` sends the PDF (a document block); ``pages`` sends every page
-    as an image with its text layer (:mod:`mardmo_llm.pages`), for models that
+    as images with its text layer (:mod:`mardmo_llm.pages`), for models that
     cannot read PDFs.
     """
-    suffix = '.md' if mode == 'pdf' else f'.{mode}.md'
+    suffix = '.md' if mode == 'pdf' else f'.{mode}-{pages.PARTS}.md'       # another way to read a page: another file
     cached = Path(cache_dir) / f'{paper_hash(pdf)}{suffix}' if cache_dir else None
     if cached and cached.exists():
         return cached.read_text(encoding='utf-8')

@@ -1,5 +1,6 @@
 '''Another endpoint of the Messages API: its key, its prices, page-by-page transcription, inputs checked here.'''
 import shutil
+import struct
 import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
@@ -176,7 +177,7 @@ def test_the_check_of_a_socks_proxy(monkeypatch, settings, setting, environment,
 
 # Transcription page by page
 
-PAGES = [Page(1, b'\x89PNG one', 'Logistic growth\nWe study'), Page(2, b'\x89PNG two', '')]
+PAGES = [Page(1, (b'\x89PNG one', b'\x89PNG one, below'), 'Logistic growth\nWe study'), Page(2, (b'\x89PNG two',), '')]
 
 
 def paged_claude(cut_off=()):
@@ -187,7 +188,7 @@ def paged_claude(cut_off=()):
         first = request['messages'][0]['content']
         if first[0]['type'] != 'image':
             return inner(request, number)
-        page = 1 if 'page 1 of 2' in first[1]['text'] else 2
+        page = 1 if 'page 1 of 2' in first[-1]['text'] else 2
         if page in cut_off and request['output_config']['effort'] != 'low':
             return fakes.response(stop='max_tokens')
         return fakes.response(fakes.text(fakes.TRANSCRIPT.split('<!-- page 2 -->\n')[page - 1]
@@ -200,10 +201,11 @@ def test_a_paper_transcribed_page_by_page(pdf):  # noqa: F811
     result = pipeline.run(pdf, fakes.CATALOG, fakes.Services(), backend, fakes.PUBLICATION,
                           overrides={**KONRAD, 'transcribe': 'pages'},
                           read_pages=lambda path: PAGES, log=lambda text: None)
-    image, text = backend.requests[0]['messages'][0]['content']
+    image, below, text = backend.requests[0]['messages'][0]['content']
+    assert below['type'] == 'image' and below != image                # the parts of the page, from top to bottom
     assert image['type'] == 'image' and image['source']['media_type'] == 'image/png'
     assert 'page 1 of 2' in text['text'] and '<text_layer>\nLogistic growth\nWe study\n</text_layer>' in text['text']
-    assert '<text_layer>\n(none)\n</text_layer>' in backend.requests[1]['messages'][0]['content'][1]['text']
+    assert '<text_layer>\n(none)\n</text_layer>' in backend.requests[1]['messages'][0]['content'][-1]['text']
     # the page markers come from the pipeline: the quote on page 2 is verified there
     assert result['claims'][0]['verified'] is True and result['claims'][0]['page_found'] == 2
     assert result['usage']['passes']['transcribe']['requests'] == 2
@@ -242,7 +244,7 @@ def test_transcripts_are_kept_by_mode(pdf, tmp_path):  # noqa: F811
     backend = ScriptedBackend(paged_claude())
     first = pipeline.transcribe(pdf, backend, Ledger('m'), 'm', 'low', 100, cache_dir=tmp_path, mode='pages',
                                 read_pages=lambda path: PAGES, log=lambda text: None)
-    assert (tmp_path / f'{pipeline.paper_hash(pdf)}.pages.md').read_text(encoding='utf-8') == first
+    assert (tmp_path / f'{pipeline.paper_hash(pdf)}.pages-3.md').read_text(encoding='utf-8') == first
     again = pipeline.transcribe(pdf, backend, Ledger('m'), 'm', 'low', 100, cache_dir=tmp_path, mode='pages',
                                 read_pages=lambda path: PAGES, log=lambda text: None)
     assert again == first and len(backend.requests) == 2
@@ -272,7 +274,11 @@ def test_the_pages_of_a_real_pdf(tmp_path):
     path.write_bytes(data)
     found = pages.read(path, resolution=30)
     assert [page.number for page in found] == [1, 2]
-    assert all(page.png.startswith(b'\x89PNG') for page in found)
+    assert all(len(page.images) == pages.PARTS for page in found)
+    sizes = [struct.unpack('>II', image[16:24]) for image in found[0].images]
+    assert all(image.startswith(b'\x89PNG') for page in found for image in page.images)
+    # 612 x 792 points at 30 dpi: a third of the height each, with the overlap (the first and last at one side only)
+    assert [width for width, _ in sizes] == [255] * 3 and [height for _, height in sizes] == [123, 136, 123]
     assert 'logistic growth' in found[0].text and 'carrying capacity' in found[1].text
 
 

@@ -1,11 +1,16 @@
 '''The pages of a PDF as images and text, for models that cannot read PDFs.
 
-Every page is rendered to a PNG (``pdftoppm``) and its text layer is
+Every page is rendered to PNGs (``pdftoppm``) and its text layer is
 extracted (``pdftotext``), both from poppler, which most systems have
 (Debian/Ubuntu: ``poppler-utils``).  The model reads the formulas from the
-image; the text layer helps with words and numbers.
+images; the text layer helps with words and numbers.
+
+A page is cut into parts from top to bottom, an image each: a model scales
+an image to a fixed size, and on a whole page small marks are lost then
+(the prime of ``k'_B``), whatever the resolution.
 '''
 import shutil
+import struct
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -13,6 +18,12 @@ from pathlib import Path
 
 RESOLUTION = 150
 '''Dots per inch of the page images: formulas stay legible, an A4 page stays under ~2 MB.'''
+
+PARTS = 3
+'''Images per page.'''
+
+OVERLAP = 0.04
+'''How far a part reaches into its neighbours, of the page's height: a line cut in one is whole in the other.'''
 
 TOOLS = ('pdftoppm', 'pdftotext', 'pdfinfo')
 
@@ -25,7 +36,8 @@ class PagesError(RuntimeError):
 class Page:
     number: int
     '''From 1, as in the PDF.'''
-    png: bytes
+    images: tuple
+    '''PNGs of its parts from top to bottom (:data:`PARTS`).'''
     text: str
     '''The text layer (may be empty for a scanned page).'''
 
@@ -52,6 +64,25 @@ def text_of(pdf, number):
     return _run('pdftotext', '-f', str(number), '-l', str(number), str(pdf), '-').decode(errors='replace')
 
 
+def _render(pdf, number, resolution, prefix, *crop):
+    _run('pdftoppm', '-r', str(resolution), '-png', '-singlefile', '-f', str(number), '-l', str(number), *crop,
+         str(pdf), str(prefix))
+    return prefix.with_suffix('.png').read_bytes()
+
+
+def _parts(pdf, number, resolution, folder):
+    '''The images of the page *number*, from top to bottom.'''
+    whole = _render(pdf, number, resolution, folder / f'page-{number}')
+    width, height = struct.unpack('>II', whole[16:24])          # the header of a PNG; as it is shown (rotated or not)
+    images = []
+    for part in range(PARTS):
+        top = max(0, round((part / PARTS - OVERLAP) * height))
+        bottom = min(height, round(((part + 1) / PARTS + OVERLAP) * height))
+        images.append(_render(pdf, number, resolution, folder / f'page-{number}-{part}',
+                              '-x', '0', '-y', str(top), '-W', str(width), '-H', str(bottom - top)))
+    return tuple(images)
+
+
 def read(pdf, resolution=RESOLUTION):
     '''The pages of *pdf*: a :class:`Page` each, in order.'''
     missing = [tool for tool in TOOLS if shutil.which(tool) is None]
@@ -61,9 +92,6 @@ def read(pdf, resolution=RESOLUTION):
     pages = []
     with tempfile.TemporaryDirectory() as folder:
         for number in range(1, count(pdf) + 1):
-            prefix = Path(folder) / f'page-{number}'
-            _run('pdftoppm', '-r', str(resolution), '-png', '-singlefile', '-f', str(number), '-l', str(number),
-                 str(pdf), str(prefix))
             text = _run('pdftotext', '-layout', '-f', str(number), '-l', str(number), str(pdf), '-')
-            pages.append(Page(number, prefix.with_suffix('.png').read_bytes(), text.decode(errors='replace')))
+            pages.append(Page(number, _parts(pdf, number, resolution, Path(folder)), text.decode(errors='replace')))
     return pages

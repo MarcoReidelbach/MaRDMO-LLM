@@ -12,7 +12,7 @@ benchmark. The review page in the interview (step 5) comes later.
 
 | Pass | Does | Ends with |
 |---|---|---|
-| transcribe | the PDF to Markdown with page markers and LaTeX (kept by the paper's hash); for a model that cannot read PDFs, page by page from an image and the text layer of each page | the transcript |
+| transcribe | the PDF to Markdown with page markers and LaTeX (kept by the paper's hash); for a model that cannot read PDFs, page by page from images and the text layer of each page | the transcript |
 | inventory | the models, formulas, quantities, tasks, … of the paper, with evidence and a one-sentence decision per item (own model, other form, specialized model; which figure or table a task comes from), what is no item (analysis, cited models, models only proposed), and the system the models describe (none: the user is told) | `submit_inventory` |
 | match | searches the MaRDI Portal and Wikidata (MaRDMO's `search` and `item`; not for the paper, which the user names) | `submit_matches` |
 | relate | the documentation in the exchange format, with the provenance of every claim, written in parts into a draft (`put_items`, `remove_items`) | `finish_document` |
@@ -117,7 +117,8 @@ MARDMO_LLM = {
 }
 ```
 
-- `transcribe: 'pages'` sends every page as an image with its text layer
+- `transcribe: 'pages'` sends every page as three images (its parts from
+  top to bottom; a whole page loses small marks) with its text layer
   and needs poppler (`pdftoppm`, `pdftotext`, `pdfinfo`; Debian:
   `poppler-utils`). A page whose answer runs into `max_tokens` is tried
   once more with the effort `low`; `transcribe_effort` sets the effort of

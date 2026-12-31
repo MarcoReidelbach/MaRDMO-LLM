@@ -218,8 +218,12 @@ PROJECT_IMPORTS.update({'mardmo-llm-paper': 'mardmo_llm.imports.PaperImport'})
 MaRDMO's JSON import must be enabled too (`mardmo-document` in
 `PROJECT_IMPORTS`), since the result is
 imported through it. `qcluster` runs as a service (`manage.py qcluster`)
-with the same environment as the web server (the API key). Once, when
-installing, the admin creates the nightly clean-up:
+with the same environment as the web server (the API key).
+
+Neither MaRDMO nor the add-on has database tables of its own, but django-q
+does: a site that did not use django-q before (for llm-views, for example)
+runs `python manage.py migrate` once to create them. Once, when
+installing, the admin also creates the nightly clean-up:
 
 ```bash
 python manage.py mardmo_llm_schedule

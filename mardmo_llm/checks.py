@@ -7,6 +7,7 @@ from urllib.request import getproxies
 
 from django.conf import settings
 from django.core.checks import Error, Tags, Warning, register
+from django.db import DatabaseError
 from django.urls import NoReverseMatch, reverse
 
 from .config import SOCKS
@@ -100,7 +101,10 @@ def check_schedule(app_configs, databases=None, **kwargs):
     from django_q.models import Schedule
 
     from .jobs import SCHEDULE
-    if Schedule.objects.filter(name=SCHEDULE).exists():
+    try:
+        if Schedule.objects.filter(name=SCHEDULE).exists():
+            return []
+    except DatabaseError:                       # manage.py migrate checks a new site before it makes the tables
         return []
     return [Warning(f"django-q has no schedule '{SCHEDULE}': results are not deleted after their 7 days, nor the "
                     'runs of deleted projects that were not running.',

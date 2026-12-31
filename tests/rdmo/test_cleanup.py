@@ -170,3 +170,17 @@ def test_the_admin_schedules_the_nightly_clean_up_for_this_sites_cluster_only(se
 
 def test_nothing_creates_the_schedule_by_itself():
     assert not Schedule.objects.filter(name=jobs.SCHEDULE).exists()     # the test database went through migrate
+
+
+def test_a_new_site_without_tables_can_be_migrated(monkeypatch):
+    '''manage.py migrate runs the checks of the database before it makes the tables.'''
+    from django.db import OperationalError
+    from django_q.models import Schedule
+
+    from mardmo_llm import checks
+
+    def missing(*args, **kwargs):
+        raise OperationalError('no such table: django_q_schedule')
+    assert [found.id for found in checks.check_schedule(None, databases=['default'])] == ['mardmo_llm.W009']
+    monkeypatch.setattr(Schedule.objects, 'filter', missing)
+    assert checks.check_schedule(None, databases=['default']) == []

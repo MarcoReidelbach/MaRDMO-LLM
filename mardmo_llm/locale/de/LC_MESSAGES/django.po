@@ -527,3 +527,191 @@ msgstr "Das PDF ist die oben genannte Publikation."
 #: mardmo_llm/templates/mardmo_llm/import_estimate.html
 msgid "Confirm this, or change the identifier."
 msgstr "Bestätigen Sie dies oder ändern Sie die Kennung."
+
+#: mardmo_llm/views.py
+msgid "Part of the paper's analysis, not of a model"
+msgstr "Teil der Analyse im Paper, nicht eines Modells"
+
+#: mardmo_llm/views.py
+msgid "Only cited or listed in the paper"
+msgstr "Im Paper nur zitiert oder aufgezählt"
+
+#: mardmo_llm/views.py
+msgid "Not computed in the paper"
+msgstr "Im Paper nicht berechnet"
+
+#: mardmo_llm/views.py
+msgid "Another form of a model that is documented already"
+msgstr "Andere Form eines schon dokumentierten Modells"
+
+#: mardmo_llm/views.py
+msgid "the formula differs from the paper"
+msgstr "die Formel weicht vom Paper ab"
+
+#: mardmo_llm/views.py
+msgid "the formula was corrected although the paper is right"
+msgstr "die Formel wurde korrigiert, obwohl das Paper richtig ist"
+
+#: mardmo_llm/views.py
+msgid "the paper seems to have a misprint in this formula"
+msgstr "das Paper hat in dieser Formel anscheinend einen Druckfehler"
+
+#: mardmo_llm/views.py
+msgid "the quantity has another meaning in the paper"
+msgstr "die Größe hat im Paper eine andere Bedeutung"
+
+#: mardmo_llm/views.py
+msgid "the item is too general for this quantity"
+msgstr "der Eintrag ist für diese Größe zu allgemein"
+
+#: mardmo_llm/views.py
+msgid "the item is not this quantity"
+msgstr "der Eintrag ist nicht diese Größe"
+
+#: mardmo_llm/views.py
+msgid "the defining formula is not the definition"
+msgstr "die definierende Formel ist nicht die Definition"
+
+#: mardmo_llm/views.py
+msgid "the paper defines this quantity by a formula"
+msgstr "das Paper definiert diese Größe durch eine Formel"
+
+#: mardmo_llm/views.py
+msgid "a property is wrong"
+msgstr "eine Eigenschaft ist falsch"
+
+#: mardmo_llm/views.py
+msgid "the formula is marked dimensional, but all its quantities are dimensionless"
+msgstr "die Formel ist als dimensionsbehaftet gekennzeichnet, aber alle ihre Größen sind dimensionslos"
+
+#: mardmo_llm/views.py
+msgid "mathematical model"
+msgstr "mathematisches Modell"
+
+#: mardmo_llm/views.py
+msgid "formula"
+msgstr "Formel"
+
+#: mardmo_llm/views.py
+msgid "quantity"
+msgstr "Größe"
+
+#: mardmo_llm/views.py
+msgid "task"
+msgstr "Aufgabe"
+
+#: mardmo_llm/review.py
+#, python-format
+msgid "Suggestion of the review, not decided: %(name)s: %(text)s"
+msgstr "Vorschlag der Prüfung, nicht entschieden: %(name)s: %(text)s"
+
+#: mardmo_llm/review.py
+#, python-format
+msgid "Add the symbols %(symbols)s to the formula \"%(name)s\"."
+msgstr "Ergänzen Sie bei der Formel „%(name)s“ die Symbole %(symbols)s."
+
+#: mardmo_llm/review.py
+#, python-format
+msgid "To change after the import: %(name)s: %(text)s"
+msgstr "Nach dem Import zu ändern: %(name)s: %(text)s"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "According to the review, none of the models belongs in the documentation, so nothing was removed. Check whether the paper has a mathematical model to document."
+msgstr "Nach der Prüfung gehört keines der Modelle in die Dokumentation, deshalb wurde nichts entfernt. Prüfen Sie, ob das Paper ein mathematisches Modell enthält, das dokumentiert werden soll."
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "Removed by the review"
+msgstr "Durch die Prüfung entfernt"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "The language model checked its result against the paper. It took these items out because they do not belong in the documentation; restore what should stay."
+msgstr "Das Sprachmodell hat sein Ergebnis mit dem Paper verglichen. Diese Einträge hat es entfernt, weil sie nicht in die Dokumentation gehören; stellen Sie wieder her, was bleiben soll."
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+#, python-format
+msgid "page %(page)s"
+msgstr "Seite %(page)s"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "restored"
+msgstr "wiederhergestellt"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "Remove again"
+msgstr "Wieder entfernen"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+#, python-format
+msgid "Its formulas and links are now part of \"%(name)s\"."
+msgstr "Seine Formeln und Verknüpfungen gehören jetzt zu „%(name)s“."
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "not found in the paper's text"
+msgstr "im Text des Papers nicht gefunden"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "Only used by these, so removed as well:"
+msgstr "Nur von diesen verwendet, deshalb auch entfernt:"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "Suggestions of the review"
+msgstr "Vorschläge der Prüfung"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "These are often right, but not always: compare them with the paper. Nothing changes until you accept a suggestion; what you do not decide is listed in the summary of the import."
+msgstr "Diese Vorschläge sind oft richtig, aber nicht immer: Vergleichen Sie sie mit dem Paper. Es ändert sich nichts, bis Sie einen Vorschlag annehmen; was Sie nicht entscheiden, steht in der Zusammenfassung des Imports."
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "accepted"
+msgstr "angenommen"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "rejected"
+msgstr "abgelehnt"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "Undo"
+msgstr "Zurücknehmen"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "Accept"
+msgstr "Annehmen"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "Reject"
+msgstr "Ablehnen"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "In the documentation:"
+msgstr "In der Dokumentation:"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "Suggested:"
+msgstr "Vorgeschlagen:"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+#, python-format
+msgid "Symbols to add after the import: %(symbols)s"
+msgstr "Nach dem Import zu ergänzende Symbole: %(symbols)s"
+
+#: mardmo_llm/templates/mardmo_llm/review.html
+msgid "Accepting this notes it in the summary of the import; the change itself is made in the questionnaire."
+msgstr "Wenn Sie annehmen, steht der Vorschlag in der Zusammenfassung des Imports; die Änderung selbst machen Sie im Fragebogen."
+
+#: mardmo_llm/templates/mardmo_llm/email/run_done.txt
+#, python-format
+msgid "The review of the result removed %(items)s item; you can restore it."
+msgid_plural "The review of the result removed %(items)s items; you can restore them."
+msgstr[0] "Die Prüfung des Ergebnisses hat %(items)s Eintrag entfernt; Sie können ihn wiederherstellen."
+msgstr[1] "Die Prüfung des Ergebnisses hat %(items)s Einträge entfernt; Sie können sie wiederherstellen."
+
+#: mardmo_llm/templates/mardmo_llm/email/run_done.txt
+#, python-format
+msgid "It makes %(suggestions)s suggestion for you to decide on."
+msgid_plural "It makes %(suggestions)s suggestions for you to decide on."
+msgstr[0] "Sie macht %(suggestions)s Vorschlag, über den Sie entscheiden."
+msgstr[1] "Sie macht %(suggestions)s Vorschläge, über die Sie entscheiden."

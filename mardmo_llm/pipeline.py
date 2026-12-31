@@ -1,4 +1,4 @@
-'''The import of a paper: transcribe, inventory, match, relate, check and repair.
+'''The import of a paper: transcribe, inventory, match, relate, check and repair, review.
 
 :func:`run` takes the PDF of a paper and returns the documentation in
 MaRDMO's exchange format with the provenance of its claims and the usage
@@ -17,6 +17,7 @@ from pathlib import Path
 import jsonschema
 
 from . import lint, pages, paper, prompts
+from . import review as reviews
 from .backends import pdf_block
 from .config import settings as load_settings
 from .draft import Draft
@@ -181,7 +182,9 @@ def run(pdf, catalog, services, backend, publication, model=None, effort=None, e
     Returns:
         A dict: ``document`` (the exchange format), ``claims`` (with
         ``verified`` set by the pipeline), ``unresolved`` (problems left
-        after the repair rounds), ``inventory``, ``matches``, ``usage``
+        after the repair rounds), ``review`` (what the model found wrong in
+        it, for :func:`mardmo_llm.review.applied`; ``None`` without the
+        setting ``review``), ``inventory``, ``matches``, ``usage``
         (per pass), ``tool_calls``, ``paper`` (the PDF's hash), ``system``
         (what the models describe; empty: no model of a system), ``model``,
         ``effort``, ``guide`` (its version), ``seconds``.
@@ -220,9 +223,12 @@ def run(pdf, catalog, services, backend, publication, model=None, effort=None, e
         local={'put_items': draft.put, 'remove_items': draft.remove}, collect=lambda _: draft.result(), log=log)
     document, claims = own_refs(result.get('document'), result.get('claims'))
     claims, __ = check_claims(claims, transcript)
+    found = reviews.review(document, claims, transcript, pdf, backend, ledger, model, effort, config, log) \
+        if config.review and (document or {}).get('items') else None
     return paper.with_publication({
         'document': document,
         'claims': claims,
+        'review': found,
         'unresolved': unresolved,
         'inventory': inventory,
         'matches': matches,
@@ -260,6 +266,9 @@ def summary(result):
         f'{usage["output_tokens"]} output tokens; {cost}; {result["seconds"]:.0f} s',
         _made_by(result.get('code') or {}),
     ]
+    if result.get('review'):
+        lines.append(f'review: {len(result["review"]["removed"])} items to remove, '
+                     f'{len(result["review"]["suggestions"])} suggestions')
     if result['unresolved']:
         first = json.dumps(result['unresolved'][:3], ensure_ascii=False)
         lines.append(f'{len(result["unresolved"])} problems left: {first}')

@@ -268,3 +268,23 @@ def test_no_email_without_an_address(django_user_model, claude):
 def test_without_rdmos_projects_every_project_exists():
     '''The add-on's own tests run without RDMO: no run is taken for one of a deleted project.'''
     assert jobs.existing_projects(['1', 2]) == {1, 2} and jobs.project_exists(3)
+
+
+def test_the_email_says_what_the_review_did(user, claude, monkeypatch):
+    real = jobs.pipeline.run
+
+    def with_review(*args, **kwargs):
+        result = real(*args, **kwargs)
+        removed = {'id': 'q2', 'question': 'D1', 'into': None, 'quote': '', 'verified': False, 'page': 1, 'reason': ''}
+        used = {**removed, 'id': 'f1'}
+        suggested = {'key': 'quantity-q1', 'kind': 'quantity', 'id': 'q1', 'verdict': 'wrong meaning', 'page': None,
+                     'place': None, 'reason': None, 'current': None, 'proposed': 'biomass', 'missing': [],
+                     'change': None}
+        return {**result, 'review': {'removed': [used, removed], 'suggestions': [suggested]}}
+    monkeypatch.setattr(jobs.pipeline, 'run', with_review)
+    run = start(user, language='de')
+    # f1 and q2 were named; the quantities only f1 had go with it
+    assert run.state['summary']['removed'] == 5 and run.state['summary']['items'] == 2
+    [email] = mail.outbox
+    assert 'hat 5 Einträge entfernt' in email.body and 'wiederherstellen' in email.body
+    assert len(run.result()['document']['items']) == 7

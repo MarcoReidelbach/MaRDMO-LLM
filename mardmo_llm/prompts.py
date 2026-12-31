@@ -119,6 +119,11 @@ def guide():
     return resources.files('mardmo_llm').joinpath('guide/annotation-guide.md').read_text(encoding='utf-8')
 
 
+def question(name):
+    '''A question of the review (:mod:`mardmo_llm.review`): delete, formulas, quantities, look.'''
+    return resources.files('mardmo_llm').joinpath(f'guide/review-{name}.md').read_text(encoding='utf-8')
+
+
 def system_blocks(example=None):
     '''The system prompt: the role, the guide and (if given) a worked example, cached after the last.'''
     blocks = [{'type': 'text', 'text': ROLE},

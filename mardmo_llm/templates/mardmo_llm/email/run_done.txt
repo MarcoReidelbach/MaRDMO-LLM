@@ -1,6 +1,8 @@
 {% load i18n %}{% autoescape off %}{% blocktranslate with title=state.project_title %}The import of your paper into the project "{{ title }}" is done.{% endblocktranslate %}
 {% if state.summary %}
-{% blocktranslate count items=state.summary.items %}It documents {{ items }} item.{% plural %}It documents {{ items }} items.{% endblocktranslate %}{% if state.summary.unresolved %} {% blocktranslate count problems=state.summary.unresolved %}{{ problems }} problem is left for you to look at.{% plural %}{{ problems }} problems are left for you to look at.{% endblocktranslate %}{% endif %}
+{% blocktranslate count items=state.summary.items %}It documents {{ items }} item.{% plural %}It documents {{ items }} items.{% endblocktranslate %}{% if state.summary.unresolved %} {% blocktranslate count problems=state.summary.unresolved %}{{ problems }} problem is left for you to look at.{% plural %}{{ problems }} problems are left for you to look at.{% endblocktranslate %}{% endif %}{% if state.summary.removed %}
+{% blocktranslate count items=state.summary.removed %}The review of the result removed {{ items }} item; you can restore it.{% plural %}The review of the result removed {{ items }} items; you can restore them.{% endblocktranslate %}{% endif %}{% if state.summary.suggestions %}
+{% blocktranslate count suggestions=state.summary.suggestions %}It makes {{ suggestions }} suggestion for you to decide on.{% plural %}It makes {{ suggestions }} suggestions for you to decide on.{% endblocktranslate %}{% endif %}
 {% endif %}
 {% if link %}{% translate "Check the result and import it into the project:" %}
 {{ link }}

@@ -147,12 +147,22 @@ def requests_of(formulas, quantities, passes):
     return passes * (1 + math.ceil(formulas / FORMULAS) + math.ceil(quantities / QUANTITIES))
 
 
+def _whole(text):
+    '''*text* (JSON) with every backslash of a TeX command doubled that the model wrote only once.
+
+    A single one is no JSON (``\\(``, ``\\}``), or it is read as something
+    else (``\\frac`` as a form feed and "rac").  Quotes, line breaks and
+    characters by their number (``\\u00e9``) stay.
+    '''
+    return re.sub(r'\\(["\\/n]|u[0-9a-fA-F]{4})|\\', lambda match: match[0] if match[1] else r'\\', text)
+
+
 def _parsed(response, key):
     '''The list *key* of the JSON in *response*, or ``None`` if it has none.'''
     text = ''.join(block['text'] for block in response.get('content', []) if block.get('type') == 'text')
     found = re.search(r'\{.*\}', text, re.DOTALL)
     try:
-        entries = json.loads(found[0], strict=False)[key]
+        entries = json.loads(_whole(found[0]), strict=False)[key]
     except (TypeError, ValueError, KeyError):
         return None
     return [entry for entry in entries if isinstance(entry, dict)] if isinstance(entries, list) else None

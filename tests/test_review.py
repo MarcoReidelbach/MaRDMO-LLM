@@ -17,6 +17,7 @@ from mardmo_llm.backends import (
     send_all,
 )
 from mardmo_llm.config import Settings
+from mardmo_llm.review import _parsed
 from mardmo_llm.usage import Ledger
 
 from . import fakes
@@ -174,6 +175,17 @@ def test_a_formula_that_differs_in_its_spacing_only_is_no_suggestion():
     {'id': 'f3', 'question': 'D4', 'into': 'm1'}])
 def test_a_finding_that_fits_no_item_is_left_out(fix):
     assert reviewed({'delete': {'fix': [fix]}})[0]['removed'] == []
+
+
+def test_a_single_backslash_does_not_lose_the_answer():
+    text = (r'{"checked": [{"id": "f1", "difference": "adds \(-2a\\dot{V}\)", '
+            r'"right": "\\left\{x\\right\}\frac{1}{2}\n"}]}')
+    assert _parsed({'content': [{'type': 'text', 'text': text}]}, 'checked') == [
+        {'id': 'f1', 'difference': r'adds \(-2a\dot{V}\)', 'right': '\\left\\{x\\right\\}\\frac{1}{2}\n'}]
+    right = [{'id': 'f1', 'right': '\\nu \\"é" \\\\ \\u_1 \n / \\underline{x}'}]
+    for ascii_only in (True, False):
+        text = json.dumps({'checked': right}, ensure_ascii=ascii_only)
+        assert _parsed({'content': [{'type': 'text', 'text': text}]}, 'checked') == right
 
 
 def test_an_answer_that_cannot_be_read_counts_as_one_without_findings():

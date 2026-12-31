@@ -3,6 +3,7 @@ from mardmo_llm.backends import ScriptedBackend
 from mardmo_llm.draft import Draft
 from mardmo_llm.loop import run_pass
 from mardmo_llm.pipeline import _document_problems
+from mardmo_llm.provenance import without_quotes
 from mardmo_llm.tools import Toolbox
 from mardmo_llm.usage import Ledger
 
@@ -124,3 +125,34 @@ def test_a_wikidata_item_on_the_portal_is_sent_back_with_the_portal_id():
         'with the item tool), and change the references to it.']
     # The portal ID counts as returned by a tool; a twin MaRDMO would not reuse is left alone
     assert 'mardi:Q7283716' in toolbox.seen and 'mardi:Q9' not in toolbox.seen
+
+
+def _quantities(number, quoted):
+    items = [{'id': f'q{n}', 'section': 'Quantity', 'answers': {'Name': f'quantity {n}'}} for n in range(number)]
+    evidence = {'page': 1, 'locator': 'Eq. (1)', 'quote': 'dN/dt = rN(1 - N/K)'}
+    claims = [{**claim(item['id']), 'basis': 'stated', 'evidence': evidence, 'reason': None} if n < quoted
+              else claim(item['id']) for n, item in enumerate(items)]
+    return {'items': [*items, {'id': 'mardi:Q1', 'section': 'Quantity'}, PAPER]}, claims
+
+
+def test_a_documentation_almost_without_quotes_is_asked_for_them():
+    assert without_quotes(*_quantities(12, 3)).startswith('Question: only 3 of the 12 new items have a claim')
+    assert without_quotes(*_quantities(12, 4)) is None
+    assert without_quotes(*_quantities(9, 0)) is None
+
+
+def test_the_quotes_are_asked_for_once():
+    document, claims = _quantities(12, 0)
+    judge = _document_problems(fakes.Services(), {}, Toolbox(fakes.Services(), fakes.CATALOG), fakes.TRANSCRIPT,
+                               fakes.PUBLICATION)
+    asked = [[problem for problem in judge({'document': document, 'claims': claims}) if 'claim with a quote' in problem]
+             for __ in range(2)]
+    assert len(asked[0]) == 1 and asked[1] == []
+
+
+def test_quotes_are_put_without_the_items():
+    draft = Draft(fakes.SCHEMA)
+    draft.put({'items': [model('m1')], 'claims': [claim('m1')]})
+    stated = {**claim('m1'), 'basis': 'stated'}
+    assert draft.put({'items': [], 'claims': [stated]})[1] is False
+    assert draft.result()['claims'] == [stated] and len(draft.result()['document']['items']) == 1

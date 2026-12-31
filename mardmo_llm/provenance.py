@@ -16,6 +16,10 @@ QUOTE_LIMIT = 300
 LONG_QUOTE = 12
 #: Signs a short quote needs; fewer prove nothing.
 SHORT_QUOTE = 5
+#: The share of new items with a quote below which the repair round asks for quotes, in documentations from this many
+#: new items on.
+QUOTED = 1 / 3
+QUOTES_FROM = 10
 #: What does not count when signs are compared: spaces, $ and the spacing and sizing commands of LaTeX.
 _NO_SIGN = r'(?:[\s$]|\\[,;:!]|\\q?quad(?![a-zA-Z])|\\(?:left|right)(?![a-zA-Z]))'
 
@@ -103,6 +107,25 @@ def check_claims(claims, transcript):
             problems.append(f'{where}: an inferred claim needs a reason.')
         checked.append(claim)
     return checked, problems
+
+
+def without_quotes(document, claims):
+    '''The question for the repair round when hardly any new item of *document* has a quote, or ``None``.
+
+    The user checks the import with the quotes.  In a long documentation a
+    model may call everything inferred (KONRAD did so for a paper of 67 pages);
+    in 72 runs before, 44 % of the new items or more had a quote.
+    '''
+    new = {item['id'] for item in document.get('items', [])
+           if not PORTAL_ID.match(item['id']) and item.get('section') != 'Publication'}
+    quoted = new & {claim.get('item') for claim in claims if claim.get('basis') == 'stated' and claim.get('evidence')}
+    if len(new) < QUOTES_FROM or len(quoted) >= QUOTED * len(new):
+        return None
+    return (f'Question: only {len(quoted)} of the {len(new)} new items have a claim with a quote of the paper; the '
+            'user needs the quotes to check the documentation. Where the paper says an answer or a relation (the '
+            'inventory has quotes of its items), give its claim again as stated, with page, locator and a verbatim '
+            'quote: put_items with an empty list of items and only these claims, in several calls. What you concluded '
+            'yourself stays inferred.')
 
 
 def references(value):

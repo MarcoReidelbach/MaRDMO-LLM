@@ -22,7 +22,7 @@ from .backends import pdf_block
 from .config import settings as load_settings
 from .draft import Draft
 from .loop import PassError, run_pass
-from .provenance import check_claims, foreign_ids
+from .provenance import check_claims, foreign_ids, without_quotes
 from .refs import own_refs
 from .tools import PUBLICATION, Toolbox, all_tools
 from .usage import Ledger
@@ -169,6 +169,10 @@ def _document_problems(services, schema, toolbox, transcript, publication):
         __, claim_problems = check_claims(claims, transcript)
         new = [question for question in lint.questions(document) if question not in asked]
         asked.update(new)
+        # its numbers change with every repair: asked once, whatever they are
+        if 'quotes' not in asked and (question := without_quotes(document, claims)):
+            asked.add('quotes')
+            new.append(question)
         return problems + claim_problems + new
     return judge
 

@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import prompts
 from .config import PRICES
+from .review import requests_of
 from .tools import all_tools
 
 CHARS_PER_TOKEN = 3.5
@@ -60,11 +61,16 @@ class Estimate:
                 + self.output_tokens * price.output) / 1e6
 
 
-def estimate(pdf, schema, effort='high', example=None, items=None):
+REVIEW_OUTPUT = 4000
+'''Output tokens of a request of the review, without thinking (measured: 4,900 to 12,000 with it).'''
+
+
+def estimate(pdf, schema, effort='high', example=None, items=None, review_passes=0):
     '''The tokens of a run on *pdf*: uncached input, cached input and output (with thinking).
 
     *items* is the number of items the paper documents (the five test
     documentations have 13 to 70); without it, five per page are assumed.
+    *review_passes* is how often the documentation is reviewed (0: not).
     '''
     pages = pdf_pages(pdf)
     items = items or 5 * pages
@@ -87,5 +93,10 @@ def estimate(pdf, schema, effort='high', example=None, items=None):
     # the document is written once, in parts; the repair rounds put about a third of it again (1.3 report: whole
     # resubmissions cost 15% of a run before)
     output_tokens += (items * 120 + items * TOOL_CALLS_PER_ITEM * 60 + 1.3 * document) * thinking
+    if review_passes:
+        # a quarter of the items are formulas, half of them quantities; each request reads the transcript
+        requests = requests_of(items // 4, items // 2, review_passes)
+        input_tokens += requests * (transcript + 8000) + review_passes * 3 * document
+        output_tokens += requests * REVIEW_OUTPUT * thinking
     prompt = prefix + match_context // 2
     return Estimate(pages, items, int(input_tokens), int(cached), int(output_tokens), int(prompt))

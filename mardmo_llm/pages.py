@@ -83,6 +83,17 @@ def _parts(pdf, number, resolution, folder):
     return tuple(images)
 
 
+def images_of(pdf, number, resolution=RESOLUTION):
+    '''The images of the page *number* of *pdf* alone, from top to bottom.'''
+    with tempfile.TemporaryDirectory() as folder:
+        return _parts(Path(pdf), number, resolution, Path(folder))
+
+
+def available():
+    '''Whether poppler is installed.'''
+    return all(shutil.which(tool) for tool in TOOLS)
+
+
 def read(pdf, resolution=RESOLUTION):
     '''The pages of *pdf*: a :class:`Page` each, in order.'''
     missing = [tool for tool in TOOLS if shutil.which(tool) is None]

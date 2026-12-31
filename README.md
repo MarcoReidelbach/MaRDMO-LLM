@@ -17,6 +17,7 @@ benchmark. The review page in the interview (step 5) comes later.
 | match | searches the MaRDI Portal and Wikidata (MaRDMO's `search` and `item`; not for the paper, which the user names) | `submit_matches` |
 | relate | the documentation in the exchange format, with the provenance of every claim, written in parts into a draft (`put_items`, `remove_items`) | `finish_document` |
 | check and repair | MaRDMO's checks, the JSON Schema, IDs no tool returned, claims without evidence and the guide's own checks (`lint.py`: contains-definition, assumes on a task, self-relations, duplicate formulas, several formulas in one formulation, formulas and tasks nothing links to, symbols without quantity, "integer" without a quoted claim), an item used in another section than it was found for, and a publication that is not the user's or lacks a model go back (3 rounds); the guide's questions (definitions, plain contains, a task with an equation and its own solution, conditions a specialized model lacks or that have no symbol of the model, symbols missing in the list, properties that contradict the quantities, …) are asked once; only the items that change are put again | `finish_document` |
+| review (off by default, see [The review](#the-review)) | the model compares the finished documentation with the paper: what does not belong in it, formulas that differ, wrong quantities | the user decides |
 
 - Every request after the transcription starts with the same tools,
   system prompt (role, [annotation guide](mardmo_llm/guide/annotation-guide.md),
@@ -30,6 +31,48 @@ benchmark. The review page in the interview (step 5) comes later.
 - Every result says which code made it: the add-on's version and git
   commit (and whether the checkout had changes), the installed MaRDMO and
   Anthropic SDK, and a fingerprint of the exchange schema.
+
+## The review
+
+With `'review': True` in `MARDMO_LLM` the model checks its own result at the
+end (`mardmo_llm/review.py`). Every check is made three times, and what at
+least two of them name counts:
+
+| Check | Finds | What happens |
+|---|---|---|
+| delete | results of the analysis, models only cited, tasks not computed, another form of a documented model | taken out at once; the run's page lists it with the reason and the quote, and every group (same reason, same page) has **"Restore"** |
+| formulas | formulas that differ from the paper, or copy a misprint of it | a suggestion, after a second look at the images of the page (which of two versions is printed there, without saying which is the documentation's) |
+| quantities | a wrong meaning, item, definition or property | a suggestion |
+
+- What only a removed item used goes with it. A quantity that a formula still
+  needs stays, and if no model would be left, nothing is removed.
+- A model that is another form of a documented one is merged into that one:
+  its formulas and links stay.
+- A suggestion changes nothing until the user accepts it. A formula, or a
+  property that is clearly named, is then changed (its provenance says so);
+  other changes are listed in MaRDMO's import summary, to be made in the
+  questionnaire, and so is every suggestion left undecided.
+- The result keeps the whole documentation; the page makes the reviewed one
+  from it and the user's decisions, so every decision can be taken back until
+  the import.
+- Measured with KONRAD on 48 documentations of 16 papers it was not developed
+  on: 71 of 97 items that do not belong were found, 7 of 14 wrong formulas and
+  44 of 115 wrong quantities. Half of the documentations have at most 3 or 4
+  findings, the longest list has 29.
+- It adds about 25 requests to a typical paper, `review_parallel` of them at
+  the same time: 8.5 minutes with KONRAD for a paper that takes 24 to read.
+  Raise `timeout` to 5400 seconds where the review is on (and
+  `Q_CLUSTER['retry']` above it). `manage.py mardmo_llm_extract` keeps the findings in the
+  result (`review`) and changes nothing.
+
+```python
+MARDMO_LLM = {
+    # …
+    'review': True,
+    'review_passes': 3,      # how often every check is made
+    'review_parallel': 4,    # its requests at the same time; mind the endpoint's limit, 'parallel' runs come on top
+}
+```
 
 ## Commands
 

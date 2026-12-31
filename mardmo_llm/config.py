@@ -42,6 +42,12 @@ The front end in RDMO takes PDFs up to ``max_size`` bytes.  ``charged``
 listed prices): costs show as "estimated, not charged".  ``replay``, a
 recording of :class:`~mardmo_llm.backends.RecordingBackend`, answers every
 run from it, without a key (tests and demonstrations).
+
+``review`` ``True`` lets the model check its own documentation at the end
+(:mod:`mardmo_llm.review`): every check is made ``review_passes`` times, and
+what most of them name counts; ``review_parallel`` is how many of its requests
+are sent at the same time (mind the endpoint's limit: a site's runs come on
+top, see ``parallel``).
 '''
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
@@ -74,6 +80,9 @@ DEFAULTS = {
     'max_size': 20 * 2 ** 20,
     'charged': True,
     'replay': None,
+    'review': False,
+    'review_passes': 3,
+    'review_parallel': 4,
 }
 
 
@@ -151,6 +160,12 @@ class Settings:
     '''Whether the costs are charged; ``False``: estimates at the site's prices of a free endpoint.'''
     replay: str | None = DEFAULTS['replay']
     '''A recording that answers every run (no key, no costs), for tests and demonstrations.'''
+    review: bool = DEFAULTS['review']
+    '''Whether the model reviews its documentation (:mod:`mardmo_llm.review`); more requests, off by default.'''
+    review_passes: int = DEFAULTS['review_passes']
+    '''How often every check of the review is made.'''
+    review_parallel: int = DEFAULTS['review_parallel']
+    '''Requests of the review at the same time.'''
 
     def __post_init__(self):
         if self.transcribe not in TRANSCRIBE:
@@ -158,6 +173,9 @@ class Settings:
         if self.proxy is not None and (urlsplit(self.proxy).scheme not in PROXIES or not urlsplit(self.proxy).hostname):
             # without the address: it may hold a password
             raise ValueError(f"'proxy' is no address of a proxy ({', '.join(f'{kind}://…' for kind in PROXIES)})")
+        for name in ('review_passes', 'review_parallel'):
+            if not isinstance(getattr(self, name), int) or getattr(self, name) < 1:
+                raise ValueError(f'{name!r} must be a whole number of at least 1')
         if self.transcribe_effort is not None:
             self.effort_level(self.transcribe_effort)
 

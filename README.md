@@ -27,6 +27,9 @@ benchmark. The review page in the interview (step 5) comes later.
 - Every tool call is checked against its tool's schema before it runs, so a
   model behind an endpoint that does not enforce `strict` schemas gets its
   wrong calls back as errors, and nothing is done with them.
+- A pass has at most 40 requests (`tool_turns`). A documentation that was
+  handed in before the limit is kept, with the problems still open listed;
+  only a pass that handed in nothing fails.
 - The usage (tokens, cost at list price, time) is recorded per pass.
 - Every result says which code made it: the add-on's version and git
   commit (and whether the checkout had changes), the installed MaRDMO and

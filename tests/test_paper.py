@@ -184,3 +184,17 @@ def test_a_source_that_did_not_answer_is_asked_again():
     # still no answer: the identifier as the user gave it
     after = paper.with_publication(result(FOUND), unanswered, Search(error=requests.Timeout()), fakes.CATALOG)
     assert after['document']['items'][-1]['id'] == f'new:doi:{DOI}'
+
+
+def test_the_answers_the_model_wrote_for_the_publication_go_with_their_claims():
+    links = {'publication-to-entity': [{'P2ME': 'invents', 'ModelEntityRelatant': [{'id': 'm1', 'text': 'm1'}]}]}
+    model = {'id': 'm1', 'section': 'Mathematical Model', 'answers': {'Name': 'growth model'}}
+    item = {'id': 'mardi:Q7', 'section': 'Publication', 'answers': {'Name': 'A paper'}, 'blocks': links}
+    claims = [{'item': 'm1', 'key': 'Name'}, {'item': 'mardi:Q7', 'key': 'Name'},
+              {'item': 'mardi:Q7', 'key': 'publication-to-entity #1'}]
+    result = {'document': {'items': [model, item]}, 'claims': claims}
+    assert paper.links_only(result, 'mardi:Q7') == {
+        'document': {'items': [model, {'id': 'mardi:Q7', 'section': 'Publication', 'blocks': links}]},
+        'claims': [claims[0], claims[2]]}
+    assert item['answers'] == {'Name': 'A paper'}               # the draft itself is not changed
+    assert paper.links_only(result, 'mardi:Q8') is result

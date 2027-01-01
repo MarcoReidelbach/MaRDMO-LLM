@@ -226,11 +226,11 @@ def test_a_paper_without_a_model_of_a_system_is_said(client, ada, make_project):
     started(client, project)
     [run] = runs.every()
     with_white(run)
-    notice = 'found no model of a real system'
+    notice = 'found no mathematical model in this paper'
     assert notice not in html(client.get(page(run)))
     run.write_result({**run.result(), 'system': ''})
     assert notice in html(client.get(page(run)))
-    assert 'kein Modell eines realen Systems' in html(client.get(page(run), HTTP_ACCEPT_LANGUAGE='de'))
+    assert 'kein mathematisches Modell gefunden' in html(client.get(page(run), HTTP_ACCEPT_LANGUAGE='de'))
     client.post(page(run), {'action': 'import', 'project': project.id})
     assert notice in html(client.get(address(project, 'mardmo-document')))
 
@@ -502,100 +502,3 @@ def test_the_checks_name_what_a_site_misses(settings, monkeypatch):
     del settings.Q_CLUSTER
     [error] = [found for found in checks.check_site(None) if found.id == 'mardmo_llm.E001']
     assert error.is_serious() and 'qcluster' in error.hint
-
-
-def with_review(run):
-    '''*run* with a review: a quantity and a formula to remove, a formula and a quantity to change.'''
-    with_white(run)
-    result = run.result()
-    items = result['document']['items']
-    formulas = [item for item in items if (item.get('answers') or {}).get('Formula')]
-    gone, changed = formulas[0], formulas[1]
-    quantity = next(item for item in items if item['section'] == 'Quantity' and item.get('answers'))
-    base = {'page': 3, 'place': None, 'reason': 'the sign of $x_1$ differs',
-            'current': changed['answers']['Formula'][0], 'missing': []}
-    result['review'] = {
-        'passes': 3, 'requests': 9, 'unanswered': 0,
-        'removed': [{'id': gone['id'], 'question': 'D1', 'into': None, 'quote': 'the <equilibrium>', 'verified': False,
-                     'page': 4, 'reason': 'It is a result of the analysis.'}],
-        'suggestions': [
-            {**base, 'key': 'formula-1', 'kind': 'formula', 'id': changed['id'], 'verdict': 'misprint',
-             'proposed': 'a = b < c', 'change': {'Formula': ['a = b < c']}},
-            {**base, 'key': 'quantity-1', 'kind': 'quantity', 'id': quantity['id'], 'verdict': 'wrong meaning',
-             'proposed': 'the rate per year', 'change': None}]}
-    run.write_result(result)
-    return gone, changed, quantity
-
-
-def test_what_the_review_removed_can_be_restored(client, ada, make_project):
-    project = make_project(ada)
-    client.force_login(ada)
-    started(client, project)
-    [run] = runs.every()
-    gone, __, __ = with_review(run)
-    text = html(client.get(page(run)))
-    assert 'Removed by the review' in text and gone['answers']['Name'] in text
-    assert 'the &lt;equilibrium&gt;' in text and '<equilibrium>' not in text
-    assert 'value="restore:D1-4"' in text and '21 items' not in text
-    response = client.post(page(run), {'action': 'restore:D1-4'})
-    assert response.status_code == 302 and response.url == f'{page(run)}#review-D1-4'
-    text = html(client.get(page(run)))
-    assert 'value="remove:D1-4"' in text and re.search(r'<li>21 items', text)
-    client.post(page(run), {'action': 'restore:D9-9'})                  # no group: nothing is kept
-    run.reload()
-    assert run.state['review'] == {'restored': ['D1-4'], 'suggestions': {}}
-    client.post(page(run), {'action': 'remove:D1-4'})
-    run.reload()
-    assert run.state['review']['restored'] == []
-
-
-def test_a_suggestion_of_the_review_is_accepted_or_rejected(client, ada, make_project, monkeypatch):
-    from MaRDMO import documents
-    offered = []
-    real = documents.offer
-    monkeypatch.setattr(documents, 'offer', lambda request, project, document, *args, **kwargs: (
-        offered.append(document), real(request, project, document, *args, **kwargs))[1])
-    project = make_project(ada)
-    client.force_login(ada)
-    started(client, project)
-    [run] = runs.every()
-    gone, changed, quantity = with_review(run)
-    text = html(client.get(page(run)))
-    assert r'the sign of \(x_1\) differs' in text and '$x_1$' not in text
-    assert 'the paper seems to have a misprint' in text and 'a = b &lt; c' in text and 'MathJax' in text
-    client.post(page(run), {'action': 'accept:formula-1'})
-    assert 'accepted' in html(client.get(page(run)))
-    client.post(page(run), {'action': 'reject:formula-1'})
-    client.post(page(run), {'action': 'undo:formula-1'})
-    client.post(page(run), {'action': 'accept:formula-1'})
-    client.post(page(run), {'action': 'accept:quantity-1'})
-    response = client.post(page(run), {'action': 'import', 'project': project.id})
-    assert response.status_code == 302
-    [document] = offered
-    items = {item['id']: item for item in document['items']}
-    assert gone['id'] not in items and items[changed['id']]['answers']['Formula'] == ['a = b < c']
-    text = html(client.get(address(project, 'mardmo-document')))
-    assert f'To change after the import: {quantity["answers"]["Name"]}: the rate per year' in text
-
-
-def test_the_page_of_the_review_is_german_too(client, ada, make_project):
-    project = make_project(ada)
-    client.force_login(ada)
-    started(client, project)
-    [run] = runs.every()
-    with_review(run)
-    text = html(client.get(page(run), HTTP_ACCEPT_LANGUAGE='de'))
-    for part in ('Durch die Prüfung entfernt', 'Wiederherstellen', 'Seite 4', 'Vorschläge der Prüfung', 'Annehmen',
-                 'Druckfehler', 'im Text des Papers nicht gefunden'):
-        assert part in text
-    for part in ('Restore', 'Accept', 'Suggested', 'page 4'):
-        assert part not in text
-
-
-def test_a_run_without_a_review_shows_none(client, ada, make_project):
-    project = make_project(ada)
-    client.force_login(ada)
-    started(client, project)
-    [run] = runs.every()
-    text = html(client.get(page(run)))
-    assert 'review' not in text and 'MathJax' not in text

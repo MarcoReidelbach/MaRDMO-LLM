@@ -214,6 +214,27 @@ def test_the_properties_fit_the_quantities():
     _starts(lint.questions(doc(noise, equation)), 'it is deterministic, but q1 in it is stochastic (guide, section 3)')
 
 
+def test_a_dimensional_formula_has_a_dimensional_quantity():
+    equation = formulation('f1', ODE, (('N', 'q1'), ('K', 'q2')))
+    equation['answers']['Properties'] = ['is-dimensional']
+    first, second = quantity('q1'), quantity('q2')
+    first['answers']['Properties'] = ['is-dimensionless']
+    told = 'it is dimensional, but all its quantities are dimensionless'
+    assert not any(told in finding for finding in lint.questions(doc(first, second, equation)))
+    second['answers']['Properties'] = ['is-dimensionless']
+    assert any(told in finding for finding in lint.questions(doc(first, second, equation)))
+
+
+def test_an_item_that_is_a_solution_is_no_quantity():
+    stress = quantity('q1')
+    stress['blocks']['quantity-to-quantity'] = [
+        {'Q2Q': 'specializes', 'QQRelatant': [
+            {'id': 'mardi:Q1', 'text': 'shear stress (analytic solution for the shear stress)'}]},
+        {'Q2Q': 'specializes', 'QQRelatant': [{'id': 'mardi:Q2', 'text': 'shear stress (force per area)'}]}]
+    told = [finding for finding in lint.questions(doc(stress)) if 'is a formula or a solution by its' in finding]
+    assert len(told) == 1 and 'mardi:Q1' in told[0]
+
+
 def test_a_formula_that_states_nothing():
     symbols = (('N', 'q1'), ('K', 'q6'))
     _starts(lint.questions(doc(formulation('f1', r'\frac{N}{K}', symbols=symbols))),

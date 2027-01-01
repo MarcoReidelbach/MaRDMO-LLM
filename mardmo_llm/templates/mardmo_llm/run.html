@@ -84,8 +84,6 @@
     </div>
     {% endif %}
 
-    {% if review %}{% include 'mardmo_llm/review.html' %}{% endif %}
-
     {% if own_target %}
     <input type="hidden" name="project" value="{{ run.project_id }}" />
     <button type="submit" name="action" value="import" class="btn btn-primary">{% translate 'Show summary' %}</button>

@@ -189,6 +189,24 @@ def has_title(title, page):
 
 # The result
 
+def links_only(result, identifier):
+    '''*result* without the answers the model wrote for the publication *identifier*, and without their claims.
+
+    Its links stay.  MaRDMO fills in the rest, so the model is not asked to
+    take the answers out.
+    '''
+    items, kept = [], None
+    for item in result['document'].get('items', []):
+        if item.get('id') == identifier and item.get('section') == SECTION and 'answers' in item:
+            item, kept = {key: value for key, value in item.items() if key != 'answers'}, item.get('blocks') or {}
+        items.append(item)
+    if kept is None:
+        return result
+    claims = [claim for claim in result['claims']
+              if claim.get('item') != identifier or (claim.get('key') or '').split(' #')[0] in kept]
+    return {**result, 'document': {**result['document'], 'items': items}, 'claims': claims}
+
+
 def with_publication(result, publication, services, catalog):
     '''*result* of the pipeline with the user's *publication* and no other.
 

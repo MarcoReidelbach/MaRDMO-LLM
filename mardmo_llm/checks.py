@@ -70,10 +70,6 @@ def check_site(app_configs, **kwargs):
     if config.transcribe == 'pages' and not shutil.which('pdftoppm'):
         found.append(Warning("MARDMO_LLM['transcribe'] is 'pages', but pdftoppm is not installed.",
                              hint='Install poppler (Debian: poppler-utils).', id='mardmo_llm.W005'))
-    if config.review and not all(shutil.which(tool) for tool in ('pdftoppm', 'pdfinfo', 'pdftotext')):
-        found.append(Warning("MARDMO_LLM['review'] is on, but poppler is not installed: formulas that differ from the "
-                             'paper are not reported, since they cannot be compared with its pages.',
-                             hint='Install poppler (Debian: poppler-utils).', id='mardmo_llm.W013'))
     try:
         reverse('mardmo_llm:run', kwargs={'project_id': 1, 'run_id': '0' * 32})
     except NoReverseMatch:

@@ -7,6 +7,9 @@ result (the repair rounds), and books the usage of every response.
 The relate pass writes its result into a draft (:mod:`mardmo_llm.draft`):
 its tools are run by the pass itself (*local*), and the submit tool only
 says that the draft is complete (*collect* gives the result).
+A pass that reaches its most requests while a submitted result is being
+repaired ends with that result and the problems left in it, as when the
+repair rounds are used up; without a submitted result it fails.
 Forcing a tool is refused by the newest models, so a pass that ends
 without its submit tool is reminded (twice at most).
 Every call is checked against its tool's schema before it runs
@@ -64,7 +67,7 @@ def run_pass(name, request, backend, toolbox, ledger, submit, judge=None, rounds
         judge:  A function of the submitted input that returns the problems
                 found in it (sentences); ``None`` accepts every result.
         rounds: How often a result with problems is sent back for repair.
-        turns:  The most requests of the pass.
+        turns:  The most requests of the pass.  A result submitted before is kept then, with its repairs so far.
         local:  Tools of this pass, run by the pass: ``{name: function of the input -> (text, is_error)}``.
         collect: A function of the submit tool's input that returns the result (default: the input).
         log:    Where a request asked again with less effort is told (default: nowhere).
@@ -73,11 +76,14 @@ def run_pass(name, request, backend, toolbox, ledger, submit, judge=None, rounds
         ``(result, problems, messages)``: the last submitted input, the
         problems the judge still finds in it (empty if it was accepted),
         and the conversation.
+
+    Raises:
+        PassError: The model declined, an answer was cut off, or no result was submitted.
     '''
     request = copy.deepcopy(request)
     messages = request['messages']
     checks = validators(request.get('tools') or [])
-    reminders = 0
+    reminders, last = 0, None
     for _turn in range(turns):
         response = _send(name, request, backend, ledger, log or (lambda text: None))
         stop = response.get('stop_reason')
@@ -121,7 +127,8 @@ def run_pass(name, request, backend, toolbox, ledger, submit, judge=None, rounds
             results.append({'type': 'tool_result', 'tool_use_id': use['id'], 'content': text,
                             **({'is_error': True} if error else {})})
         if submitted is not None:
-            result = collect(submitted.get('input') or {}) if collect else submitted.get('input') or {}
+            last = submitted.get('input') or {}
+            result = collect(last) if collect else last
             problems = judge(result) if judge else []
             if not problems or rounds <= 0:
                 results.append({'type': 'tool_result', 'tool_use_id': submitted['id'], 'content': 'Received.'})
@@ -131,4 +138,12 @@ def run_pass(name, request, backend, toolbox, ledger, submit, judge=None, rounds
             results.append({'type': 'tool_result', 'tool_use_id': submitted['id'], 'is_error': True,
                             'content': REPAIR.format(problems='\n'.join(f'- {problem}' for problem in problems))})
         messages.append({'role': 'user', 'content': results})
-    raise PassError(f'{name}: no result after {turns} requests.')
+    if last is None:
+        raise PassError(f'{name}: no result after {turns} requests.')
+    if not submitted:
+        # repaired since it was submitted: the draft as it is now, judged again
+        result = collect(last) if collect else last
+        problems = judge(result)
+    if log:
+        log(f'{name}: {turns} requests used up, the result is kept with {len(problems)} problems left')
+    return result, problems, messages

@@ -1,7 +1,9 @@
 '''The draft of the relate pass: the documentation written in parts and corrected by patches.'''
+import pytest
+
 from mardmo_llm.backends import ScriptedBackend
 from mardmo_llm.draft import Draft
-from mardmo_llm.loop import run_pass
+from mardmo_llm.loop import PassError, run_pass
 from mardmo_llm.pipeline import _document_problems
 from mardmo_llm.provenance import without_quotes
 from mardmo_llm.tools import Toolbox
@@ -156,3 +158,42 @@ def test_quotes_are_put_without_the_items():
     stated = {**claim('m1'), 'basis': 'stated'}
     assert draft.put({'items': [], 'claims': [stated]})[1] is False
     assert draft.result()['claims'] == [stated] and len(draft.result()['document']['items']) == 1
+
+
+# The most requests of the pass
+
+def _limited(answers, turns, judge, rounds=3):
+    '''The relate pass with at most *turns* requests; its result and what it logged.'''
+    draft, told = Draft(fakes.SCHEMA), []
+    (result, problems, __), __ = _run(
+        answers, judge=judge, rounds=rounds, turns=turns, log=told.append,
+        local={'put_items': draft.put, 'remove_items': draft.remove}, collect=lambda _: draft.result())
+    return result, problems, told
+
+
+def _named_well(result):
+    return [f'{item["id"]}: no good name' for item in result['document']['items']
+            if 'growth' not in item['answers']['Name']]
+
+
+def test_a_draft_submitted_with_the_last_request_is_kept():
+    put = fakes.tool_use(1, 'put_items', {'items': [model('m1'), model('m2', 'other')], 'claims': [claim('m1')]})
+    result, problems, told = _limited([[put], [fakes.tool_use(2, 'finish_document', {})]], 2, _named_well)
+    assert [item['id'] for item in result['document']['items']] == ['m1', 'm2']
+    assert result['claims'] == [claim('m1')]
+    assert problems == ['m2: no good name']
+    assert told == ['relate: 2 requests used up, the result is kept with 1 problems left']
+
+
+def test_a_draft_repaired_up_to_the_last_request_is_judged_again():
+    put = fakes.tool_use(3, 'put_items', {'items': [model('m1', 'one'), model('m2', 'other')], 'claims': []})
+    repair = fakes.tool_use(4, 'put_items', {'items': [model('m2', 'growth model')], 'claims': []})
+    result, problems, __ = _limited([[put], [fakes.tool_use(5, 'finish_document', {})], [repair]], 3, _named_well)
+    assert [item['answers']['Name'] for item in result['document']['items']] == ['one', 'growth model']
+    assert problems == ['m1: no good name']
+
+
+def test_a_draft_never_submitted_is_no_result():
+    put = fakes.tool_use(6, 'put_items', {'items': [model('m1')], 'claims': []})
+    with pytest.raises(PassError, match='relate: no result after 2 requests'):
+        _limited([[put], [put]], 2, _named_well)

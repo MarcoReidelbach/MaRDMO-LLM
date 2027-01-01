@@ -285,29 +285,19 @@ def _properties(item):
     return set((item.get('answers') or {}).get('Properties') or [])
 
 
-def dimensional_by_mistake(items):
-    '''The IDs of the formulations marked dimensional whose quantities are all here and all dimensionless.'''
-    by_id, found = {item.get('id'): item for item in items}, []
-    for item in items:
-        identifiers = {identifier for _, identifier in _elements(item)}
-        if item.get('section') == FORMULATION and identifiers and 'is-dimensional' in _properties(item) \
-                and all('is-dimensionless' in _properties(by_id.get(identifier, {})) for identifier in identifiers):
-            found.append(item.get('id'))
-    return found
-
-
 def _formula_properties(items):
     by_id = {item.get('id'): item for item in items}
-    mistaken = set(dimensional_by_mistake(items))
     for item in items:
         if item.get('section') != FORMULATION or not _elements(item):
             continue
-        quantities = [by_id[i] for i in sorted({identifier for _, identifier in _elements(item)}) if i in by_id]
-        if item.get('id') in mistaken:
+        identifiers = {identifier for _, identifier in _elements(item)}
+        quantities, properties = [by_id[i] for i in sorted(identifiers) if i in by_id], _properties(item)
+        if 'is-dimensional' in properties and len(quantities) == len(identifiers) \
+                and all('is-dimensionless' in _properties(quantity) for quantity in quantities):
             yield (f'Question: {_where(item)}: it is dimensional, but all its quantities are dimensionless. Correct '
                    'the formula or the quantities (guide, section 3).')
         random = [quantity['id'] for quantity in quantities if 'is-stochastic' in _properties(quantity)]
-        if 'is-deterministic' in _properties(item) and random:
+        if 'is-deterministic' in properties and random:
             yield (f'Question: {_where(item)}: it is deterministic, but {", ".join(random)} in it is stochastic '
                    '(guide, section 3).')
 

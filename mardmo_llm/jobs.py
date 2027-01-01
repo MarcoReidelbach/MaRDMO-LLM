@@ -38,7 +38,6 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
 from . import notify, pipeline, runs
-from . import review as reviews
 from .backends import AnthropicBackend, Cancelled, ReplayBackend, ResumingBackend
 from .benchmark import as_example, builtin_example
 from .config import settings as load_settings
@@ -281,12 +280,10 @@ def _execute(project_id, run_id):
     run.write_result(result)
     run.delete('recording.json')
     run.delete('paper.pdf')
-    usage, result = result['usage']['total'], reviews.applied(result)
-    reviewed = result.get('reviewed') or {}
+    usage = result['usage']['total']
     run.update(status=runs.DONE, finished=timezone.now().isoformat(), replayed=backend.replayed, summary={
         'items': len(result['document'].get('items', [])), 'claims': len(result['claims']),
-        'unresolved': len(result['unresolved']), 'removed': reviewed.get('count', 0),
-        'suggestions': len(reviewed.get('suggestions', ())), 'cost': usage['cost'], 'seconds': result['seconds']})
+        'unresolved': len(result['unresolved']), 'cost': usage['cost'], 'seconds': result['seconds']})
     notify.run_ended(run)
     return runs.DONE
 

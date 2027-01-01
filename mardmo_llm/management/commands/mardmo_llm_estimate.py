@@ -38,8 +38,7 @@ class Command(BaseCommand):
             if options['truth'] and truth.exists():
                 items = len(json.loads(truth.read_text(encoding='utf-8'))['items'])
             for effort in efforts:
-                guess = estimate(pdf, schema, effort, items=items,
-                                 review_passes=config.review_passes if config.review else 0)
+                guess = estimate(pdf, schema, effort, items=items)
                 costs = {model: guess.cost(model, config.price(model)) for model in config.models}
                 listed = ', '.join(f'{model} {_dollars(cost)}' for model, cost in costs.items())
                 self.stdout.write(f'{pdf.stem} ({guess.pages} pages, {guess.items} items) {effort}: {listed}')

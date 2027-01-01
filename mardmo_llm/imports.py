@@ -131,8 +131,7 @@ def estimate(path, model):
 
     from .estimate import estimate as rough
     config = load_settings()
-    found = rough(path, services.schema(CATALOG), config.effort_level(), jobs.example(config),
-                  review_passes=config.review_passes if config.review else 0)
+    found = rough(path, services.schema(CATALOG), config.effort_level(), jobs.example(config))
     return {'pages': found.pages, 'tokens': found.input_tokens + found.cached_tokens + found.output_tokens,
             'cost': found.cost(model, config.price(model)), 'charged': config.charged}
 

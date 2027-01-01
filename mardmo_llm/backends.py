@@ -11,7 +11,6 @@ import hashlib
 import json
 import os
 import time
-from concurrent import futures
 from pathlib import Path
 
 
@@ -61,47 +60,6 @@ def make_client(base_url=None, api_key_env=None, proxy=None):
                                **options)
 
 
-def finished(send, requests, workers):
-    '''Send *requests* with at most *workers* at the same time: ``(number, response)`` as each is answered.
-
-    Only *send* runs in other threads: the caller's code between two answers
-    (and :func:`next` on *requests*, before each of them is sent) runs in its
-    own.  An error is raised after the answers that were under way.
-    '''
-    waiting, running, error = enumerate(requests), {}, None
-    with futures.ThreadPoolExecutor(max(1, workers)) as pool:
-        while True:
-            while error is None and len(running) < max(1, workers):
-                try:
-                    number, request = next(waiting)
-                except StopIteration:
-                    break
-                except Exception as stop:           # noqa: BLE001 (raised below, after the answers under way)
-                    error = stop
-                    break
-                running[pool.submit(send, request)] = number
-            if not running:
-                break
-            for future in futures.wait(running, return_when=futures.FIRST_COMPLETED).done:
-                number = running.pop(future)
-                if future.exception() is None:
-                    yield number, future.result()
-                else:
-                    error = error or future.exception()
-    if error is not None:
-        raise error
-
-
-def send_all(backend, requests, workers=1):
-    '''The responses to *requests*, in their order; at most *workers* are sent at the same time.
-
-    A backend with a ``send_all`` of its own does it its way; one without
-    (a recording, a script) answers them one after the other.
-    '''
-    own = getattr(backend, 'send_all', None)
-    return own(requests, workers) if own else [backend.send(request) for request in requests]
-
-
 PASSING = ('overloaded_error', 'api_error')
 
 
@@ -149,10 +107,6 @@ class AnthropicBackend:
             response['seconds'] = time.monotonic() - start
             return response
 
-    def send_all(self, requests, workers=1):
-        responses = dict(finished(self.send, requests, workers))
-        return [responses[number] for number in range(len(requests))]
-
     def count_tokens(self, request):
         '''The input tokens of *request* (``messages.count_tokens``; free, but needs the key).'''
         fields = {key: request[key] for key in ('model', 'messages', 'system', 'tools', 'thinking') if key in request}
@@ -173,14 +127,6 @@ class RecordingBackend:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(self.entries, indent=1, ensure_ascii=False), encoding='utf-8')
         return response
-
-    def send_all(self, requests, workers=1):
-        responses = send_all(self.inner, requests, workers)
-        self.entries += [{'request': digest(request), 'response': response}
-                         for request, response in zip(requests, responses, strict=True)]
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(self.entries, indent=1, ensure_ascii=False), encoding='utf-8')
-        return responses
 
 
 class ReplayBackend:
@@ -240,40 +186,6 @@ class ResumingBackend:
         self.entries.append({'request': key, 'response': response})
         self.store.save(self.entries)
         return response
-
-    def send_all(self, requests, workers=1):
-        '''The responses to *requests*, sent through *inner* at most *workers* at a time.
-
-        Their answers are recorded as they come, so an interrupted batch
-        goes on with the requests that have none (in any order: the same
-        request may be in a batch several times).  The store is used by the
-        calling thread only.
-        '''
-        keys, responses = [digest(request) for request in requests], {}
-        while not self.live and self.position < len(self.entries) and len(responses) < len(keys):
-            entry = self.entries[self.position]
-            number = next((n for n, key in enumerate(keys) if n not in responses and key == entry['request']), None)
-            if number is None:
-                break
-            responses[number] = entry['response']
-            self.position += 1
-            self.replayed += 1
-        left = [number for number in range(len(keys)) if number not in responses]
-        if left and not self.live:
-            del self.entries[self.position:]
-            self.live = True
-
-        def asked():
-            for number in left:
-                if self.store.cancelled():
-                    raise Cancelled('the run was cancelled')
-                yield requests[number]
-
-        for index, response in finished(self.inner.send, asked(), workers):
-            responses[left[index]] = response
-            self.entries.append({'request': keys[left[index]], 'response': response})
-            self.store.save(self.entries)
-        return [responses[number] for number in range(len(keys))]
 
 
 class ScriptedBackend:

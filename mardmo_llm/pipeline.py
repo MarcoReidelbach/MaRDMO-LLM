@@ -122,9 +122,6 @@ def _publication_problems(document, publication):
     if own is None:
         return [*problems, f'The publication is missing: write the item {publication["id"]} (Publication) with its '
                            'links to the models (guide, section 7).']
-    if own.get('answers'):
-        problems.append(f'item {own["id"]} (Publication): write it with its links only, without answers; MaRDMO fills '
-                        'them in (guide, section 7).')
     linked = {identifier for row in (own.get('blocks') or {}).get('publication-to-entity') or []
               for identifier in lint._ids(row.get('ModelEntityRelatant'))}
     missing = [item['id'] for item in items if item.get('section') == lint.MODEL and item['id'] not in linked]
@@ -200,6 +197,8 @@ def run(pdf, catalog, services, backend, publication, model=None, effort=None, e
     tools = all_tools(schema)
     toolbox = Toolbox(services, catalog)
     toolbox.seen.add(publication['id'])
+    # a search for a model or a research problem may find the paper itself
+    toolbox.sections[publication['id']] = {PUBLICATION}
 
     log('transcribe')
     transcript = transcribe(pdf, backend, ledger, model, config.transcribe_effort or effort, config.max_tokens,
@@ -221,7 +220,8 @@ def run(pdf, catalog, services, backend, publication, model=None, effort=None, e
                           publication={key: publication.get(key) for key in ('id', 'title')}), backend, toolbox, ledger,
         'finish_document', judge=_document_problems(services, schema, toolbox, transcript, publication),
         rounds=config.repair_rounds, turns=config.tool_turns,
-        local={'put_items': draft.put, 'remove_items': draft.remove}, collect=lambda _: draft.result(), log=log)
+        local={'put_items': draft.put, 'remove_items': draft.remove},
+        collect=lambda _: paper.links_only(draft.result(), publication['id']), log=log)
     document, claims = own_refs(result.get('document'), result.get('claims'))
     claims, __ = check_claims(claims, transcript)
     return paper.with_publication({

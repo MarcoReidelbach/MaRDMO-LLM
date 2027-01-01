@@ -107,12 +107,11 @@ msgstr "%(file)s (gelesen von %(model)s)"
 
 #: mardmo_llm/views.py:94
 msgid ""
-"The language model found no model of a real system in this paper. Check "
-"whether the paper has a mathematical model to document."
+"The language model found no mathematical model in this paper. Check whether "
+"the paper has one to document."
 msgstr ""
-"Das Sprachmodell hat in diesem Paper kein Modell eines realen Systems "
-"gefunden. Prüfen Sie, ob das Paper ein mathematisches Modell enthält, das "
-"dokumentiert werden soll."
+"Das Sprachmodell hat in diesem Paper kein mathematisches Modell gefunden. "
+"Prüfen Sie, ob das Paper eines enthält, das dokumentiert werden soll."
 
 #: mardmo_llm/views.py:173
 #, python-format

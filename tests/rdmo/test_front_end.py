@@ -226,11 +226,11 @@ def test_a_paper_without_a_model_of_a_system_is_said(client, ada, make_project):
     started(client, project)
     [run] = runs.every()
     with_white(run)
-    notice = 'found no model of a real system'
+    notice = 'found no mathematical model in this paper'
     assert notice not in html(client.get(page(run)))
     run.write_result({**run.result(), 'system': ''})
     assert notice in html(client.get(page(run)))
-    assert 'kein Modell eines realen Systems' in html(client.get(page(run), HTTP_ACCEPT_LANGUAGE='de'))
+    assert 'kein mathematisches Modell gefunden' in html(client.get(page(run), HTTP_ACCEPT_LANGUAGE='de'))
     client.post(page(run), {'action': 'import', 'project': project.id})
     assert notice in html(client.get(address(project, 'mardmo-document')))
 

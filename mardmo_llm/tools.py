@@ -114,8 +114,8 @@ def submit_tools(document_schema):
                 {'ids': {'type': 'array', 'items': {'type': 'string'}}}),
         _strict('submit_inventory', 'Ends the inventory pass: every item the paper documents, by section, and '
                 'what the paper has that is no item.', {
-            'system': {'type': 'string', 'description': 'The real system the models describe, in a few words; empty '
-                       'if the paper has no model of a system.'},
+            'system': {'type': 'string', 'description': 'What the models describe, in a few words: the real system or '
+                       'what a machine learning or statistical model computes; empty if the paper has no model.'},
             'items': {'type': 'array', 'items': {
                 'type': 'object',
                 'properties': {

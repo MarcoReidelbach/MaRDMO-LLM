@@ -169,10 +169,33 @@ def test_the_publication_is_the_users_and_links_every_model():
         '(guide, section 7).']
     [missing] = _publication_problems(model)
     assert missing.startswith('The publication is missing: write the item new:doi:10.1000/xyz')
-    another, answered = _publication_problems(model, {'id': 'mardi:Q7', 'section': 'Publication'},
-                                              {**own, 'answers': {'Name': 'Logistic growth'}})
+    [another] = _publication_problems(model, {'id': 'mardi:Q7', 'section': 'Publication'}, own)
     assert another.startswith('mardi:Q7 is another publication than the paper: remove it')
-    assert 'links only, without answers' in answered
+
+
+def test_the_paper_itself_may_be_found_as_something_else(pdf):
+    '''A search for a model finds the paper's own item too: it stays the publication, and its answers are taken out.'''
+    found = {**fakes.PUBLICATION, 'id': 'mardi:Q7'}
+
+    class Services(fakes.Services):
+        def search(self, catalog, section, text):
+            answer = super().search(catalog, section, text)
+            return {**answer, 'items': [*answer['items'], {'id': 'mardi:Q7', 'text': 'Logistic growth'}]}
+
+    def claude(request, number):
+        answer = script(request, number)
+        for use in answer['content']:
+            for item in (use.get('input') or {}).get('items') or []:
+                if item.get('section') == 'Publication':
+                    item['answers'] = {'Name': 'Logistic growth'}
+        return answer
+    script = fakes.claude()
+    backend = ScriptedBackend(claude)
+    result = pipeline.run(pdf, fakes.CATALOG, Services(), backend, found, log=lambda text: None)
+    assert result['unresolved'] == []
+    [own] = [item for item in result['document']['items'] if item['section'] == 'Publication']
+    assert own['id'] == 'mardi:Q7' and 'answers' not in own and own['blocks']
+    assert len([request for request in backend.requests if 'Pass "relate"' in str(request['messages'][0])]) == 1
 
 
 def test_an_item_found_for_another_section_is_sent_back():

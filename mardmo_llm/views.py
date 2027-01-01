@@ -91,8 +91,8 @@ def _claim(claim):
 def _notices(result):
     '''What the user should know about the paper itself (``system``: since guide 0.5.1).'''
     if result.get('system') == '':
-        return [_('The language model found no model of a real system in this paper. Check whether the paper has a '
-                  'mathematical model to document.')]
+        return [_('The language model found no mathematical model in this paper. Check whether the paper has one to '
+                  'document.')]
     return []
 
 

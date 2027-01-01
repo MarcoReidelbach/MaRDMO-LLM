@@ -12,7 +12,7 @@ import base64
 import json
 from importlib import resources
 
-GUIDE_VERSION = '0.5.1'
+GUIDE_VERSION = '0.5.2'
 
 ROLE = (
     'You document mathematical models from research papers in MaRDMO, the research data management '
@@ -71,9 +71,9 @@ PASSES = {
         'Give each item a short ref of your own (m1, f1, q1, …), its name and description as the guide '
         'says, the decision (one sentence why it is this item: for a model, own model, other form of '
         'which model, or specialized model of which model with which form; for a task, which figure or '
-        'table), and evidence for it. Say which real system the models describe (system); leave it empty '
-        'if the paper has no model of a system, only a method such as a statistical test or a neural '
-        'network. End with submit_inventory.'
+        'table), and evidence for it. Say what the models describe (system): the real system or, for a '
+        'machine learning or statistical model, what it represents or computes; leave it empty only if the '
+        'paper has no model to document. End with submit_inventory.'
     ),
     'match': (
         'Pass "match". For every item of the inventory below, search the MaRDI Portal and Wikidata '

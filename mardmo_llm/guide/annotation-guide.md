@@ -1,4 +1,4 @@
-# Annotation Guide for MaRDMO Documentations (version 0.5.1)
+# Annotation Guide for MaRDMO Documentations (version 0.5.2)
 
 This guide says how a paper becomes a MaRDMO documentation of mathematical
 models. It is written for the LLM import and for people who annotate by
@@ -60,6 +60,12 @@ down and discusses as its subject.
 Every model the paper writes down is documented, also an intermediate step
 between two others (a model with one parameter set to zero, between the
 general model and a limit of that special model).
+
+**What a model describes does not matter.** A machine learning or
+statistical model that the paper introduces or studies and writes down as
+formulas (a diffusion model with its stochastic differential equations, a
+regression model) is a model like any other. The equations of the systems it
+is applied to are models beside it, not in its place.
 
 **One model, several forms.** Another form of the same equations is no
 model of its own: a nondimensionalized system, a rescaled time, a

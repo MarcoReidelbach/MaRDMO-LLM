@@ -147,12 +147,28 @@ class PaperImport(Import):
 
     The paper and its identifier come from the plugin's form; the
     publication found and the estimate follow.
-    In the project list (no project) the import only shows the way in.
+    RDMO offers it only where it can be used (:attr:`update`), and not in
+    the project list: a paper needs an existing project.
     '''
+
+    create = False
 
     label = _('Paper (PDF)')
     description = _('Import the models of a paper, read by a language model, into the project, whose '
                     'questionnaire must be empty.')
+
+    @property
+    def update(self):
+        '''Whether RDMO lists the import for the project: it is empty, of the model catalog, or has a run to show.
+
+        The import's own page (its address has the key) stays there for any
+        project: it says why, e.g. when answers were typed in meanwhile.
+        '''
+        match = getattr(self.request, 'resolver_match', None)
+        if match is not None and 'key' in match.kwargs:
+            return True
+        project = self.current_project
+        return project is not None and (not refusal(project) or shown_run(project, self.request.user) is not None)
 
     @property
     def response(self):

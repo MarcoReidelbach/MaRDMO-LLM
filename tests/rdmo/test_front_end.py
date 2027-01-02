@@ -136,6 +136,32 @@ def test_the_form_refuses_projects_a_paper_cannot_go_into(client, ada, make_proj
     assert expected in text and 'name="uploaded_file"' not in text
 
 
+def offered(client, project):
+    '''Whether RDMO lists "Paper (PDF)" among the imports of the project (`None`: of the project list).'''
+    response = client.get(f'{API}/{project.pk}/imports/' if project else f'{API}/imports/')
+    assert response.status_code == 200
+    entry = response.json()['mardmo-llm-paper']
+    return entry['update' if project else 'create']
+
+
+def test_the_import_is_offered_only_where_a_paper_can_go(client, ada, make_project):
+    client.force_login(ada)
+    empty, answered = make_project(ada), make_project(ada)
+    answer(answered)
+    assert offered(client, empty)
+    assert not offered(client, answered)
+    assert not offered(client, make_project(ada, catalog='mardmo-algorithm-catalog'))
+    assert not offered(client, None)
+
+
+def test_a_project_with_a_run_keeps_the_way_to_it(client, ada, make_project):
+    project = make_project(ada)
+    client.force_login(ada)
+    started(client, project)
+    answer(project)
+    assert offered(client, project)
+
+
 def test_only_who_may_import_sees_the_form(client, ada, make_project, django_user_model):
     project = make_project(ada)
     client.force_login(django_user_model.objects.create_user('eve'))

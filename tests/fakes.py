@@ -13,7 +13,7 @@ SCHEMA = {
              'properties': {'id': {'type': ['string', 'null']}, 'section': {'const': section},
                             'answers': {'type': 'object'}, 'blocks': {'type': 'object'}},
              'required': ['id', 'section'], 'additionalProperties': False}
-            for section in ('Mathematical Model', 'Mathematical Formulation', 'Quantity', 'Publication')
+            for section in ('mathematical-model', 'formula', 'quantity', 'publication')
         ]}},
     },
     'required': ['format', 'catalog', 'items'],
@@ -47,10 +47,10 @@ class Services:
         return SCHEMA
 
     def search(self, catalog, section, text):
-        if section == 'Publication' and text.startswith('doi:'):
+        if section == 'publication' and text.startswith('doi:'):
             return {'items': [{'id': f'new:{text}', 'label': 'A paper', 'description': '', 'source': 'new'}],
                     'failed': []}
-        if section == 'Quantity' and 'time' in text:
+        if section == 'quantity' and 'time' in text:
             return {'items': [{'id': TIME, 'label': 'time', 'description': 'physical quantity', 'source': 'mardi'}],
                     'failed': []}
         return {'items': [], 'failed': []}
@@ -59,7 +59,7 @@ class Services:
         if identifier != TIME:
             raise ValueError(f'{identifier!r} is no item of the MaRDI Portal or Wikidata')
         return {'format': 'mardmo-documentation/1', 'catalog': catalog,
-                'items': [{'id': TIME, 'section': 'Quantity', 'answers': {'Name': 'time'}}]}
+                'items': [{'id': TIME, 'section': 'quantity', 'answers': {'name': 'time'}}]}
 
     def check(self, document):
         self.checked.append(document)
@@ -85,27 +85,27 @@ def document(quantity_id=TIME, publication=PUBLICATION['id']):
     return {
         'format': 'mardmo-documentation/1', 'catalog': CATALOG,
         'items': [
-            {'id': 'm1', 'section': 'Mathematical Model',
-             'answers': {'Name': 'logistic growth model'},
-             'blocks': {'model-to-formulation': [{'MM2MF': 'contains-governing-equation', 'MFRelatant': ['f1']}]}},
-            {'id': 'f1', 'section': 'Mathematical Formulation',
-             'answers': {'Name': 'logistic equation', 'Formula': ['\\frac{dN}{dt} = rN(1-\\frac{N}{K})']},
-             'blocks': {'element': [{'Element Symbol': symbol, 'Element Quantity': {'id': identifier}}
+            {'id': 'm1', 'section': 'mathematical-model',
+             'answers': {'name': 'logistic growth model'},
+             'blocks': {'model-to-formula': [{'relation': 'contains-governing-equation', 'items': ['f1']}]}},
+            {'id': 'f1', 'section': 'formula',
+             'answers': {'name': 'logistic equation', 'defining-formulas': ['\\frac{dN}{dt} = rN(1-\\frac{N}{K})']},
+             'blocks': {'symbols': [{'symbol': symbol, 'quantity': {'id': identifier}}
                                     for symbol, identifier in (('t', quantity_id), *SYMBOLS.items())]}},
-            {'id': quantity_id, 'section': 'Quantity'},
-            *({'id': identifier, 'section': 'Quantity', 'answers': {'Name': f'quantity {symbol}'}}
+            {'id': quantity_id, 'section': 'quantity'},
+            *({'id': identifier, 'section': 'quantity', 'answers': {'name': f'quantity {symbol}'}}
               for symbol, identifier in SYMBOLS.items()),
-            {'id': publication, 'section': 'Publication', 'blocks': {'publication-to-entity': [
-                {'P2ME': 'invents', 'ModelEntityRelatant': [{'id': 'm1'}]}]}},
+            {'id': publication, 'section': 'publication', 'blocks': {'publication-to-item': [
+                {'relation': 'invents', 'items': [{'id': 'm1'}]}]}},
         ],
     }
 
 
 CLAIMS = [
-    {'item': 'f1', 'key': 'Formula', 'basis': 'stated', 'reason': None,
+    {'item': 'f1', 'key': 'defining-formulas', 'basis': 'stated', 'reason': None,
      'evidence': {'page': 2, 'locator': 'Eq. (1)',
                   'quote': 'where N is the population size and K the carrying capacity'}},
-    {'item': 'm1', 'key': 'Name', 'basis': 'inferred', 'evidence': None,
+    {'item': 'm1', 'key': 'name', 'basis': 'inferred', 'evidence': None,
      'reason': 'The paper calls it the logistic model.'},
 ]
 
@@ -152,16 +152,16 @@ def claude(foreign_first=False, refuse=None, silent=None, user_ids=False):
             return response(text('Here is what I found.'), stop='end_turn')
         if name == 'inventory':
             return response(tool_use(1, 'submit_inventory', {'items': [
-                {'ref': 'm1', 'section': 'Mathematical Model', 'name': 'logistic growth model',
+                {'ref': 'm1', 'section': 'mathematical-model', 'name': 'logistic growth model',
                  'description': 'population model', 'decision': 'own model of the paper',
                  'evidence': [CLAIMS[0]['evidence']]},
-                {'ref': 'q1', 'section': 'Quantity', 'name': 'time', 'description': 'time',
+                {'ref': 'q1', 'section': 'quantity', 'name': 'time', 'description': 'time',
                  'decision': 'symbol t of the model', 'evidence': []},
             ], 'not_items': [{'name': 'equilibrium N = K', 'reason': 'analysis', 'evidence': []}],
                 'system': 'a growing population'}))
         if name == 'match':
             if turn == 1:
-                return response(tool_use(2, 'search', {'section': 'Quantity', 'text': 'time'}))
+                return response(tool_use(2, 'search', {'section': 'quantity', 'text': 'time'}))
             return response(tool_use(3, 'submit_matches', {'matches': [
                 {'ref': 'm1', 'status': 'new', 'id': None, 'candidates': [], 'reason': 'not on the portal'},
                 {'ref': 'q1', 'status': 'matched', 'id': TIME, 'candidates': [], 'reason': 'same quantity'},

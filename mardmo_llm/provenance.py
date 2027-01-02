@@ -117,7 +117,7 @@ def without_quotes(document, claims):
     in 72 runs before, 44 % of the new items or more had a quote.
     '''
     new = {item['id'] for item in document.get('items', [])
-           if not PORTAL_ID.match(item['id']) and item.get('section') != 'Publication'}
+           if not PORTAL_ID.match(item['id']) and item.get('section') != 'publication'}
     quoted = new & {claim.get('item') for claim in claims if claim.get('basis') == 'stated' and claim.get('evidence')}
     if len(new) < QUOTES_FROM or len(quoted) >= QUOTED * len(new):
         return None

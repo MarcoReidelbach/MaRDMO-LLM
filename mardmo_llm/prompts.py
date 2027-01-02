@@ -96,7 +96,7 @@ PASSES = {
         'block is the governing equation and contains its single equations), definitions (only as the '
         'defining formula of a quantity; never the role contains-definition) and assumptions (a model '
         'assumes what it rests on, never a function form). The publication is given below: write one item of '
-        'the section Publication with its ID and only the block that links it to every model (and the tasks '
+        'the section publication with its ID and only the block that links it to every model (and the tasks '
         'the paper introduces) with the verb the guide says; no name or other answer, and no other '
         'publication. '
         'Give the provenance of every answer and block row as claims. End with finish_document.\n\n'

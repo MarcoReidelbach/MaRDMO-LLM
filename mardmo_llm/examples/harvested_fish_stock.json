@@ -4,23 +4,23 @@
  "items": [
   {
    "id": "mardi:Q60093",
-   "section": "Research Field"
+   "section": "academic-discipline"
   },
   {
    "id": "mardi:Q6534304",
-   "section": "Quantity"
+   "section": "quantity"
   },
   {
    "id": "mardi:Q6775778",
-   "section": "Quantity"
+   "section": "quantity"
   },
   {
    "id": "wikidata:Q1485804",
-   "section": "Research Problem",
+   "section": "research-problem",
    "answers": {
-    "Name": "sustainable fishery",
-    "Description": "fishing practices intended not to cause the fish population to decline",
-    "RFRelatant": [
+    "name": "sustainable fishery",
+    "description": "fishing practices intended not to cause the fish population to decline",
+    "academic-disciplines": [
      {
       "id": "mardi:Q60093",
       "text": "ecology (scientific study of the relationships between living organisms)"
@@ -30,20 +30,20 @@
   },
   {
    "id": "q1",
-   "section": "Quantity",
+   "section": "quantity",
    "answers": {
-    "Name": "biomass of the fish stock",
-    "Description": "N, total mass of the harvested fish stock",
-    "QorQK": "quantity",
-    "Properties": [
+    "name": "biomass of the fish stock",
+    "description": "N, total mass of the harvested fish stock",
+    "kind": "quantity",
+    "properties": [
      "is-dimensional"
     ]
    },
    "blocks": {
     "quantity-to-quantity-kind": [
      {
-      "Q2QK": "specializes",
-      "QQKRelatant": [
+      "relation": "specializes",
+      "items": [
        {
         "id": "mardi:Q6673705",
         "text": "mass (property of matter to resist changes of the state of motion and to attract other bodies)"
@@ -55,56 +55,56 @@
   },
   {
    "id": "q3",
-   "section": "Quantity",
+   "section": "quantity",
    "answers": {
-    "Name": "temperature-dependent growth rate of the fish stock",
-    "Description": "r(T), intrinsic growth rate of the stock at water temperature T",
-    "QorQK": "quantity",
-    "Properties": [
+    "name": "temperature-dependent growth rate of the fish stock",
+    "description": "r(T), intrinsic growth rate of the stock at water temperature T",
+    "kind": "quantity",
+    "properties": [
      "is-dimensional"
     ]
    }
   },
   {
    "id": "q4",
-   "section": "Quantity",
+   "section": "quantity",
    "answers": {
-    "Name": "reference growth rate of the fish stock",
-    "Description": "r_0, growth rate of the stock in the limit of high temperature",
-    "QorQK": "quantity",
-    "Properties": [
+    "name": "reference growth rate of the fish stock",
+    "description": "r_0, growth rate of the stock in the limit of high temperature",
+    "kind": "quantity",
+    "properties": [
      "is-dimensional"
     ]
    }
   },
   {
    "id": "q5",
-   "section": "Quantity",
+   "section": "quantity",
    "answers": {
-    "Name": "activation energy of the growth of the fish stock",
-    "Description": "E_a, activation energy in the temperature law of the growth rate",
-    "QorQK": "quantity",
-    "Properties": [
+    "name": "activation energy of the growth of the fish stock",
+    "description": "E_a, activation energy in the temperature law of the growth rate",
+    "kind": "quantity",
+    "properties": [
      "is-dimensional"
     ]
    }
   },
   {
    "id": "q6",
-   "section": "Quantity",
+   "section": "quantity",
    "answers": {
-    "Name": "water temperature",
-    "Description": "T, temperature of the water the stock lives in",
-    "QorQK": "quantity",
-    "Properties": [
+    "name": "water temperature",
+    "description": "T, temperature of the water the stock lives in",
+    "kind": "quantity",
+    "properties": [
      "is-dimensional"
     ]
    },
    "blocks": {
     "quantity-to-quantity-kind": [
      {
-      "Q2QK": "specializes",
-      "QQKRelatant": [
+      "relation": "specializes",
+      "items": [
        {
         "id": "mardi:Q6673697",
         "text": "temperature (physical property of matter that quantitatively expresses the common notions of hot and cold)"
@@ -116,109 +116,109 @@
   },
   {
    "id": "q8",
-   "section": "Quantity",
+   "section": "quantity",
    "answers": {
-    "Name": "carrying capacity of the fish stock",
-    "Description": "K, largest biomass the habitat sustains",
-    "QorQK": "quantity",
-    "Properties": [
+    "name": "carrying capacity of the fish stock",
+    "description": "K, largest biomass the habitat sustains",
+    "kind": "quantity",
+    "properties": [
      "is-dimensional"
     ]
    }
   },
   {
    "id": "q9",
-   "section": "Quantity",
+   "section": "quantity",
    "answers": {
-    "Name": "harvest rate",
-    "Description": "h(N), biomass taken from the stock per time, as a function of the biomass",
-    "QorQK": "quantity",
-    "Properties": [
+    "name": "harvest rate",
+    "description": "h(N), biomass taken from the stock per time, as a function of the biomass",
+    "kind": "quantity",
+    "properties": [
      "is-dimensional"
     ]
    }
   },
   {
    "id": "q10",
-   "section": "Quantity",
+   "section": "quantity",
    "answers": {
-    "Name": "catchability coefficient",
-    "Description": "q, fraction of the stock caught per unit of fishing effort and time",
-    "QorQK": "quantity",
-    "Properties": [
+    "name": "catchability coefficient",
+    "description": "q, fraction of the stock caught per unit of fishing effort and time",
+    "kind": "quantity",
+    "properties": [
      "is-dimensional"
     ]
    }
   },
   {
    "id": "q11",
-   "section": "Quantity",
+   "section": "quantity",
    "answers": {
-    "Name": "fishing effort",
-    "Description": "E, intensity of fishing (vessels at sea)",
-    "QorQK": "quantity",
-    "Properties": [
+    "name": "fishing effort",
+    "description": "E, intensity of fishing (vessels at sea)",
+    "kind": "quantity",
+    "properties": [
      "is-dimensional"
     ]
    }
   },
   {
    "id": "q12",
-   "section": "Quantity",
+   "section": "quantity",
    "answers": {
-    "Name": "constant catch rate",
-    "Description": "H, biomass caught per time independently of the stock",
-    "QorQK": "quantity",
-    "Properties": [
+    "name": "constant catch rate",
+    "description": "H, biomass caught per time independently of the stock",
+    "kind": "quantity",
+    "properties": [
      "is-dimensional"
     ]
    }
   },
   {
    "id": "q13",
-   "section": "Quantity",
+   "section": "quantity",
    "answers": {
-    "Name": "initial biomass of the fish stock",
-    "Description": "N_0, biomass of the stock at the start",
-    "QorQK": "quantity",
-    "Properties": [
+    "name": "initial biomass of the fish stock",
+    "description": "N_0, biomass of the stock at the start",
+    "kind": "quantity",
+    "properties": [
      "is-dimensional"
     ]
    }
   },
   {
    "id": "q14",
-   "section": "Quantity",
+   "section": "quantity",
    "answers": {
-    "Name": "scaled biomass of the fish stock",
-    "Description": "x, biomass in units of the carrying capacity",
-    "QorQK": "quantity",
-    "Properties": [
+    "name": "scaled biomass of the fish stock",
+    "description": "x, biomass in units of the carrying capacity",
+    "kind": "quantity",
+    "properties": [
      "is-dimensionless"
     ],
-    "Formula": [
+    "defining-formulas": [
      "x \\equiv \\frac{N}{K}"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "x",
-      "Element Quantity": {
+      "symbol": "x",
+      "quantity": {
        "id": "q14",
        "text": "scaled biomass of the fish stock (x, biomass in units of the carrying capacity)"
       }
      },
      {
-      "Element Symbol": "N",
-      "Element Quantity": {
+      "symbol": "N",
+      "quantity": {
        "id": "q1",
        "text": "biomass of the fish stock (N, total mass of the harvested fish stock)"
       }
      },
      {
-      "Element Symbol": "K",
-      "Element Quantity": {
+      "symbol": "K",
+      "quantity": {
        "id": "q8",
        "text": "carrying capacity of the fish stock (K, largest biomass the habitat sustains)"
       }
@@ -226,8 +226,8 @@
     ],
     "quantity-to-quantity": [
      {
-      "Q2Q": "nondimensionalizes",
-      "QQRelatant": [
+      "relation": "nondimensionalizes",
+      "items": [
        {
         "id": "q1",
         "text": "biomass of the fish stock (N, total mass of the harvested fish stock)"
@@ -239,37 +239,37 @@
   },
   {
    "id": "q15",
-   "section": "Quantity",
+   "section": "quantity",
    "answers": {
-    "Name": "scaled time",
-    "Description": "tau, time in units of the inverse reference growth rate",
-    "QorQK": "quantity",
-    "Properties": [
+    "name": "scaled time",
+    "description": "tau, time in units of the inverse reference growth rate",
+    "kind": "quantity",
+    "properties": [
      "is-dimensionless"
     ],
-    "Formula": [
+    "defining-formulas": [
      "\\tau \\equiv r_0 t"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "\\tau",
-      "Element Quantity": {
+      "symbol": "\\tau",
+      "quantity": {
        "id": "q15",
        "text": "scaled time (tau, time in units of the inverse reference growth rate)"
       }
      },
      {
-      "Element Symbol": "r_0",
-      "Element Quantity": {
+      "symbol": "r_0",
+      "quantity": {
        "id": "q4",
        "text": "reference growth rate of the fish stock (r_0, growth rate of the stock in the limit of high temperature)"
       }
      },
      {
-      "Element Symbol": "t",
-      "Element Quantity": {
+      "symbol": "t",
+      "quantity": {
        "id": "mardi:Q6534304",
        "text": "time (dimension in which events can be ordered from the past through the present into the future)"
       }
@@ -277,8 +277,8 @@
     ],
     "quantity-to-quantity": [
      {
-      "Q2Q": "nondimensionalizes",
-      "QQRelatant": [
+      "relation": "nondimensionalizes",
+      "items": [
        {
         "id": "mardi:Q6534304",
         "text": "time (dimension in which events can be ordered from the past through the present into the future)"
@@ -290,44 +290,44 @@
   },
   {
    "id": "q16",
-   "section": "Quantity",
+   "section": "quantity",
    "answers": {
-    "Name": "scaled growth rate of the fish stock",
-    "Description": "rho, growth rate in units of the reference growth rate",
-    "QorQK": "quantity",
-    "Properties": [
+    "name": "scaled growth rate of the fish stock",
+    "description": "rho, growth rate in units of the reference growth rate",
+    "kind": "quantity",
+    "properties": [
      "is-dimensionless"
     ],
-    "Formula": [
+    "defining-formulas": [
      "\\rho \\equiv \\frac{r(T)}{r_0}"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "\\rho",
-      "Element Quantity": {
+      "symbol": "\\rho",
+      "quantity": {
        "id": "q16",
        "text": "scaled growth rate of the fish stock (rho, growth rate in units of the reference growth rate)"
       }
      },
      {
-      "Element Symbol": "r",
-      "Element Quantity": {
+      "symbol": "r",
+      "quantity": {
        "id": "q3",
        "text": "temperature-dependent growth rate of the fish stock (r(T), intrinsic growth rate of the stock at water temperature T)"
       }
      },
      {
-      "Element Symbol": "T",
-      "Element Quantity": {
+      "symbol": "T",
+      "quantity": {
        "id": "q6",
        "text": "water temperature (T, temperature of the water the stock lives in)"
       }
      },
      {
-      "Element Symbol": "r_0",
-      "Element Quantity": {
+      "symbol": "r_0",
+      "quantity": {
        "id": "q4",
        "text": "reference growth rate of the fish stock (r_0, growth rate of the stock in the limit of high temperature)"
       }
@@ -335,8 +335,8 @@
     ],
     "quantity-to-quantity": [
      {
-      "Q2Q": "nondimensionalizes",
-      "QQRelatant": [
+      "relation": "nondimensionalizes",
+      "items": [
        {
         "id": "q3",
         "text": "temperature-dependent growth rate of the fish stock (r(T), intrinsic growth rate of the stock at water temperature T)"
@@ -348,51 +348,51 @@
   },
   {
    "id": "q17",
-   "section": "Quantity",
+   "section": "quantity",
    "answers": {
-    "Name": "scaled harvest rate",
-    "Description": "eta(x), harvest rate in units of r_0 K, as a function of the scaled biomass",
-    "QorQK": "quantity",
-    "Properties": [
+    "name": "scaled harvest rate",
+    "description": "eta(x), harvest rate in units of r_0 K, as a function of the scaled biomass",
+    "kind": "quantity",
+    "properties": [
      "is-dimensionless"
     ],
-    "Formula": [
+    "defining-formulas": [
      "\\eta(x) \\equiv \\frac{h(K x)}{r_0 K}"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "\\eta",
-      "Element Quantity": {
+      "symbol": "\\eta",
+      "quantity": {
        "id": "q17",
        "text": "scaled harvest rate (eta(x), harvest rate in units of r_0 K, as a function of the scaled biomass)"
       }
      },
      {
-      "Element Symbol": "h",
-      "Element Quantity": {
+      "symbol": "h",
+      "quantity": {
        "id": "q9",
        "text": "harvest rate (h(N), biomass taken from the stock per time, as a function of the biomass)"
       }
      },
      {
-      "Element Symbol": "K",
-      "Element Quantity": {
+      "symbol": "K",
+      "quantity": {
        "id": "q8",
        "text": "carrying capacity of the fish stock (K, largest biomass the habitat sustains)"
       }
      },
      {
-      "Element Symbol": "x",
-      "Element Quantity": {
+      "symbol": "x",
+      "quantity": {
        "id": "q14",
        "text": "scaled biomass of the fish stock (x, biomass in units of the carrying capacity)"
       }
      },
      {
-      "Element Symbol": "r_0",
-      "Element Quantity": {
+      "symbol": "r_0",
+      "quantity": {
        "id": "q4",
        "text": "reference growth rate of the fish stock (r_0, growth rate of the stock in the limit of high temperature)"
       }
@@ -400,8 +400,8 @@
     ],
     "quantity-to-quantity": [
      {
-      "Q2Q": "nondimensionalizes",
-      "QQRelatant": [
+      "relation": "nondimensionalizes",
+      "items": [
        {
         "id": "q9",
         "text": "harvest rate (h(N), biomass taken from the stock per time, as a function of the biomass)"
@@ -413,53 +413,53 @@
   },
   {
    "id": "f15",
-   "section": "Mathematical Formulation",
+   "section": "formula",
    "answers": {
-    "Name": "temperature law of the growth rate",
-    "Description": "Arrhenius-type dependence of the growth rate on the water temperature",
-    "Properties": [
+    "name": "temperature law of the growth rate",
+    "description": "Arrhenius-type dependence of the growth rate on the water temperature",
+    "properties": [
      "is-deterministic",
      "is-dimensional",
      "is-static",
      "is-not-linear"
     ],
-    "Formula": [
+    "defining-formulas": [
      "r(T) = r_0 \\, e^{-E_a/(R T)}"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "r",
-      "Element Quantity": {
+      "symbol": "r",
+      "quantity": {
        "id": "q3",
        "text": "temperature-dependent growth rate of the fish stock (r(T), intrinsic growth rate of the stock at water temperature T)"
       }
      },
      {
-      "Element Symbol": "r_0",
-      "Element Quantity": {
+      "symbol": "r_0",
+      "quantity": {
        "id": "q4",
        "text": "reference growth rate of the fish stock (r_0, growth rate of the stock in the limit of high temperature)"
       }
      },
      {
-      "Element Symbol": "E_a",
-      "Element Quantity": {
+      "symbol": "E_a",
+      "quantity": {
        "id": "q5",
        "text": "activation energy of the growth of the fish stock (E_a, activation energy in the temperature law of the growth rate)"
       }
      },
      {
-      "Element Symbol": "R",
-      "Element Quantity": {
+      "symbol": "R",
+      "quantity": {
        "id": "mardi:Q6775778",
        "text": "molar gas constant (physical constant; the molar equivalent to the Boltzmann constant)"
       }
      },
      {
-      "Element Symbol": "T",
-      "Element Quantity": {
+      "symbol": "T",
+      "quantity": {
        "id": "q6",
        "text": "water temperature (T, temperature of the water the stock lives in)"
       }
@@ -469,11 +469,11 @@
   },
   {
    "id": "f1",
-   "section": "Mathematical Formulation",
+   "section": "formula",
    "answers": {
-    "Name": "harvested logistic equation",
-    "Description": "logistic growth of the stock with temperature-dependent rate, minus an open harvest function",
-    "Properties": [
+    "name": "harvested logistic equation",
+    "description": "logistic growth of the stock with temperature-dependent rate, minus an open harvest function",
+    "properties": [
      "is-deterministic",
      "is-dimensional",
      "is-dynamic",
@@ -481,59 +481,59 @@
      "is-time-continuous",
      "is-ordinary-differential-equation"
     ],
-    "Formula": [
+    "defining-formulas": [
      "\\frac{dN}{dt} = r(T) \\, N \\left(1 - \\frac{N}{K}\\right) - h(N)"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "N",
-      "Element Quantity": {
+      "symbol": "N",
+      "quantity": {
        "id": "q1",
        "text": "biomass of the fish stock (N, total mass of the harvested fish stock)"
       }
      },
      {
-      "Element Symbol": "t",
-      "Element Quantity": {
+      "symbol": "t",
+      "quantity": {
        "id": "mardi:Q6534304",
        "text": "time (dimension in which events can be ordered from the past through the present into the future)"
       }
      },
      {
-      "Element Symbol": "r",
-      "Element Quantity": {
+      "symbol": "r",
+      "quantity": {
        "id": "q3",
        "text": "temperature-dependent growth rate of the fish stock (r(T), intrinsic growth rate of the stock at water temperature T)"
       }
      },
      {
-      "Element Symbol": "T",
-      "Element Quantity": {
+      "symbol": "T",
+      "quantity": {
        "id": "q6",
        "text": "water temperature (T, temperature of the water the stock lives in)"
       }
      },
      {
-      "Element Symbol": "K",
-      "Element Quantity": {
+      "symbol": "K",
+      "quantity": {
        "id": "q8",
        "text": "carrying capacity of the fish stock (K, largest biomass the habitat sustains)"
       }
      },
      {
-      "Element Symbol": "h",
-      "Element Quantity": {
+      "symbol": "h",
+      "quantity": {
        "id": "q9",
        "text": "harvest rate (h(N), biomass taken from the stock per time, as a function of the biomass)"
       }
      }
     ],
-    "formulation-to-formulation": [
+    "formula-to-formula": [
      {
-      "IntraClassRelation": "contains",
-      "IntraClassElement": [
+      "relation": "contains",
+      "items": [
        {
         "id": "f15",
         "text": "temperature law of the growth rate (Arrhenius-type dependence of the growth rate on the water temperature)"
@@ -545,11 +545,11 @@
   },
   {
    "id": "f2",
-   "section": "Mathematical Formulation",
+   "section": "formula",
    "answers": {
-    "Name": "nondimensionalized harvested logistic equation",
-    "Description": "the harvested logistic equation in scaled biomass and scaled time",
-    "Properties": [
+    "name": "nondimensionalized harvested logistic equation",
+    "description": "the harvested logistic equation in scaled biomass and scaled time",
+    "properties": [
      "is-deterministic",
      "is-dimensionless",
      "is-dynamic",
@@ -557,45 +557,45 @@
      "is-time-continuous",
      "is-ordinary-differential-equation"
     ],
-    "Formula": [
+    "defining-formulas": [
      "\\frac{dx}{d\\tau} = \\rho \\, x (1 - x) - \\eta(x)"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "x",
-      "Element Quantity": {
+      "symbol": "x",
+      "quantity": {
        "id": "q14",
        "text": "scaled biomass of the fish stock (x, biomass in units of the carrying capacity)"
       }
      },
      {
-      "Element Symbol": "\\tau",
-      "Element Quantity": {
+      "symbol": "\\tau",
+      "quantity": {
        "id": "q15",
        "text": "scaled time (tau, time in units of the inverse reference growth rate)"
       }
      },
      {
-      "Element Symbol": "\\rho",
-      "Element Quantity": {
+      "symbol": "\\rho",
+      "quantity": {
        "id": "q16",
        "text": "scaled growth rate of the fish stock (rho, growth rate in units of the reference growth rate)"
       }
      },
      {
-      "Element Symbol": "\\eta",
-      "Element Quantity": {
+      "symbol": "\\eta",
+      "quantity": {
        "id": "q17",
        "text": "scaled harvest rate (eta(x), harvest rate in units of r_0 K, as a function of the scaled biomass)"
       }
      }
     ],
-    "formulation-to-formulation": [
+    "formula-to-formula": [
      {
-      "IntraClassRelation": "nondimensionalizes",
-      "IntraClassElement": [
+      "relation": "nondimensionalizes",
+      "items": [
        {
         "id": "f1",
         "text": "harvested logistic equation (logistic growth of the stock with temperature-dependent rate, minus an open harvest function)"
@@ -607,30 +607,30 @@
   },
   {
    "id": "f3",
-   "section": "Mathematical Formulation",
+   "section": "formula",
    "answers": {
-    "Name": "initial biomass of the fish stock",
-    "Description": "the biomass of the stock at the start",
-    "Properties": [
+    "name": "initial biomass of the fish stock",
+    "description": "the biomass of the stock at the start",
+    "properties": [
      "is-deterministic",
      "is-dimensional"
     ],
-    "Formula": [
+    "defining-formulas": [
      "N(0) = N_0"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "N",
-      "Element Quantity": {
+      "symbol": "N",
+      "quantity": {
        "id": "q1",
        "text": "biomass of the fish stock (N, total mass of the harvested fish stock)"
       }
      },
      {
-      "Element Symbol": "N_0",
-      "Element Quantity": {
+      "symbol": "N_0",
+      "quantity": {
        "id": "q13",
        "text": "initial biomass of the fish stock (N_0, biomass of the stock at the start)"
       }
@@ -640,37 +640,37 @@
   },
   {
    "id": "f4",
-   "section": "Mathematical Formulation",
+   "section": "formula",
    "answers": {
-    "Name": "positivity of growth parameters and initial biomass",
-    "Description": "reference growth rate, carrying capacity and initial biomass are positive",
-    "Properties": [
+    "name": "positivity of growth parameters and initial biomass",
+    "description": "reference growth rate, carrying capacity and initial biomass are positive",
+    "properties": [
      "is-deterministic",
      "is-dimensional"
     ],
-    "Formula": [
+    "defining-formulas": [
      "r_0 > 0, \\quad K > 0, \\quad N_0 > 0"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "r_0",
-      "Element Quantity": {
+      "symbol": "r_0",
+      "quantity": {
        "id": "q4",
        "text": "reference growth rate of the fish stock (r_0, growth rate of the stock in the limit of high temperature)"
       }
      },
      {
-      "Element Symbol": "K",
-      "Element Quantity": {
+      "symbol": "K",
+      "quantity": {
        "id": "q8",
        "text": "carrying capacity of the fish stock (K, largest biomass the habitat sustains)"
       }
      },
      {
-      "Element Symbol": "N_0",
-      "Element Quantity": {
+      "symbol": "N_0",
+      "quantity": {
        "id": "q13",
        "text": "initial biomass of the fish stock (N_0, biomass of the stock at the start)"
       }
@@ -680,44 +680,44 @@
   },
   {
    "id": "f5",
-   "section": "Mathematical Formulation",
+   "section": "formula",
    "answers": {
-    "Name": "proportional harvesting",
-    "Description": "the harvest rate is proportional to effort and biomass",
-    "Properties": [
+    "name": "proportional harvesting",
+    "description": "the harvest rate is proportional to effort and biomass",
+    "properties": [
      "is-deterministic",
      "is-dimensional"
     ],
-    "Formula": [
+    "defining-formulas": [
      "h(N) = q E N"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "h",
-      "Element Quantity": {
+      "symbol": "h",
+      "quantity": {
        "id": "q9",
        "text": "harvest rate (h(N), biomass taken from the stock per time, as a function of the biomass)"
       }
      },
      {
-      "Element Symbol": "N",
-      "Element Quantity": {
+      "symbol": "N",
+      "quantity": {
        "id": "q1",
        "text": "biomass of the fish stock (N, total mass of the harvested fish stock)"
       }
      },
      {
-      "Element Symbol": "q",
-      "Element Quantity": {
+      "symbol": "q",
+      "quantity": {
        "id": "q10",
        "text": "catchability coefficient (q, fraction of the stock caught per unit of fishing effort and time)"
       }
      },
      {
-      "Element Symbol": "E",
-      "Element Quantity": {
+      "symbol": "E",
+      "quantity": {
        "id": "q11",
        "text": "fishing effort (E, intensity of fishing (vessels at sea))"
       }
@@ -727,37 +727,37 @@
   },
   {
    "id": "f6",
-   "section": "Mathematical Formulation",
+   "section": "formula",
    "answers": {
-    "Name": "constant harvesting",
-    "Description": "the harvest rate is a constant catch",
-    "Properties": [
+    "name": "constant harvesting",
+    "description": "the harvest rate is a constant catch",
+    "properties": [
      "is-deterministic",
      "is-dimensional"
     ],
-    "Formula": [
+    "defining-formulas": [
      "h(N) = H"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "h",
-      "Element Quantity": {
+      "symbol": "h",
+      "quantity": {
        "id": "q9",
        "text": "harvest rate (h(N), biomass taken from the stock per time, as a function of the biomass)"
       }
      },
      {
-      "Element Symbol": "N",
-      "Element Quantity": {
+      "symbol": "N",
+      "quantity": {
        "id": "q1",
        "text": "biomass of the fish stock (N, total mass of the harvested fish stock)"
       }
      },
      {
-      "Element Symbol": "H",
-      "Element Quantity": {
+      "symbol": "H",
+      "quantity": {
        "id": "q12",
        "text": "constant catch rate (H, biomass caught per time independently of the stock)"
       }
@@ -767,30 +767,30 @@
   },
   {
    "id": "f7",
-   "section": "Mathematical Formulation",
+   "section": "formula",
    "answers": {
-    "Name": "no harvesting",
-    "Description": "the harvest rate is zero",
-    "Properties": [
+    "name": "no harvesting",
+    "description": "the harvest rate is zero",
+    "properties": [
      "is-deterministic",
      "is-dimensional"
     ],
-    "Formula": [
+    "defining-formulas": [
      "h(N) = 0"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "h",
-      "Element Quantity": {
+      "symbol": "h",
+      "quantity": {
        "id": "q9",
        "text": "harvest rate (h(N), biomass taken from the stock per time, as a function of the biomass)"
       }
      },
      {
-      "Element Symbol": "N",
-      "Element Quantity": {
+      "symbol": "N",
+      "quantity": {
        "id": "q1",
        "text": "biomass of the fish stock (N, total mass of the harvested fish stock)"
       }
@@ -800,30 +800,30 @@
   },
   {
    "id": "f8",
-   "section": "Mathematical Formulation",
+   "section": "formula",
    "answers": {
-    "Name": "small fish stock",
-    "Description": "the biomass is far below the carrying capacity",
-    "Properties": [
+    "name": "small fish stock",
+    "description": "the biomass is far below the carrying capacity",
+    "properties": [
      "is-deterministic",
      "is-dimensional"
     ],
-    "Formula": [
+    "defining-formulas": [
      "N \\ll K"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "N",
-      "Element Quantity": {
+      "symbol": "N",
+      "quantity": {
        "id": "q1",
        "text": "biomass of the fish stock (N, total mass of the harvested fish stock)"
       }
      },
      {
-      "Element Symbol": "K",
-      "Element Quantity": {
+      "symbol": "K",
+      "quantity": {
        "id": "q8",
        "text": "carrying capacity of the fish stock (K, largest biomass the habitat sustains)"
       }
@@ -833,11 +833,11 @@
   },
   {
    "id": "f9",
-   "section": "Mathematical Formulation",
+   "section": "formula",
    "answers": {
-    "Name": "logistic equation with proportional harvesting",
-    "Description": "logistic growth of the stock minus a harvest proportional to effort and biomass",
-    "Properties": [
+    "name": "logistic equation with proportional harvesting",
+    "description": "logistic growth of the stock minus a harvest proportional to effort and biomass",
+    "properties": [
      "is-deterministic",
      "is-dimensional",
      "is-dynamic",
@@ -845,72 +845,72 @@
      "is-time-continuous",
      "is-ordinary-differential-equation"
     ],
-    "Formula": [
+    "defining-formulas": [
      "\\frac{dN}{dt} = r(T) \\, N \\left(1 - \\frac{N}{K}\\right) - q E N"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "N",
-      "Element Quantity": {
+      "symbol": "N",
+      "quantity": {
        "id": "q1",
        "text": "biomass of the fish stock (N, total mass of the harvested fish stock)"
       }
      },
      {
-      "Element Symbol": "t",
-      "Element Quantity": {
+      "symbol": "t",
+      "quantity": {
        "id": "mardi:Q6534304",
        "text": "time (dimension in which events can be ordered from the past through the present into the future)"
       }
      },
      {
-      "Element Symbol": "r",
-      "Element Quantity": {
+      "symbol": "r",
+      "quantity": {
        "id": "q3",
        "text": "temperature-dependent growth rate of the fish stock (r(T), intrinsic growth rate of the stock at water temperature T)"
       }
      },
      {
-      "Element Symbol": "T",
-      "Element Quantity": {
+      "symbol": "T",
+      "quantity": {
        "id": "q6",
        "text": "water temperature (T, temperature of the water the stock lives in)"
       }
      },
      {
-      "Element Symbol": "K",
-      "Element Quantity": {
+      "symbol": "K",
+      "quantity": {
        "id": "q8",
        "text": "carrying capacity of the fish stock (K, largest biomass the habitat sustains)"
       }
      },
      {
-      "Element Symbol": "q",
-      "Element Quantity": {
+      "symbol": "q",
+      "quantity": {
        "id": "q10",
        "text": "catchability coefficient (q, fraction of the stock caught per unit of fishing effort and time)"
       }
      },
      {
-      "Element Symbol": "E",
-      "Element Quantity": {
+      "symbol": "E",
+      "quantity": {
        "id": "q11",
        "text": "fishing effort (E, intensity of fishing (vessels at sea))"
       }
      }
     ],
-    "formulation-to-formulation": [
+    "formula-to-formula": [
      {
-      "IntraClassRelation": "specializes",
-      "IntraClassElement": [
+      "relation": "specializes",
+      "items": [
        {
         "id": "f1",
         "text": "harvested logistic equation (logistic growth of the stock with temperature-dependent rate, minus an open harvest function)"
        }
       ],
-      "Assumption": [
+      "assumptions": [
        {
         "id": "f5",
         "text": "proportional harvesting (the harvest rate is proportional to effort and biomass)"
@@ -918,8 +918,8 @@
       ]
      },
      {
-      "IntraClassRelation": "contains",
-      "IntraClassElement": [
+      "relation": "contains",
+      "items": [
        {
         "id": "f15",
         "text": "temperature law of the growth rate (Arrhenius-type dependence of the growth rate on the water temperature)"
@@ -931,11 +931,11 @@
   },
   {
    "id": "f10",
-   "section": "Mathematical Formulation",
+   "section": "formula",
    "answers": {
-    "Name": "logistic equation with constant harvesting",
-    "Description": "logistic growth of the stock minus a constant catch",
-    "Properties": [
+    "name": "logistic equation with constant harvesting",
+    "description": "logistic growth of the stock minus a constant catch",
+    "properties": [
      "is-deterministic",
      "is-dimensional",
      "is-dynamic",
@@ -943,65 +943,65 @@
      "is-time-continuous",
      "is-ordinary-differential-equation"
     ],
-    "Formula": [
+    "defining-formulas": [
      "\\frac{dN}{dt} = r(T) \\, N \\left(1 - \\frac{N}{K}\\right) - H"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "N",
-      "Element Quantity": {
+      "symbol": "N",
+      "quantity": {
        "id": "q1",
        "text": "biomass of the fish stock (N, total mass of the harvested fish stock)"
       }
      },
      {
-      "Element Symbol": "t",
-      "Element Quantity": {
+      "symbol": "t",
+      "quantity": {
        "id": "mardi:Q6534304",
        "text": "time (dimension in which events can be ordered from the past through the present into the future)"
       }
      },
      {
-      "Element Symbol": "r",
-      "Element Quantity": {
+      "symbol": "r",
+      "quantity": {
        "id": "q3",
        "text": "temperature-dependent growth rate of the fish stock (r(T), intrinsic growth rate of the stock at water temperature T)"
       }
      },
      {
-      "Element Symbol": "T",
-      "Element Quantity": {
+      "symbol": "T",
+      "quantity": {
        "id": "q6",
        "text": "water temperature (T, temperature of the water the stock lives in)"
       }
      },
      {
-      "Element Symbol": "K",
-      "Element Quantity": {
+      "symbol": "K",
+      "quantity": {
        "id": "q8",
        "text": "carrying capacity of the fish stock (K, largest biomass the habitat sustains)"
       }
      },
      {
-      "Element Symbol": "H",
-      "Element Quantity": {
+      "symbol": "H",
+      "quantity": {
        "id": "q12",
        "text": "constant catch rate (H, biomass caught per time independently of the stock)"
       }
      }
     ],
-    "formulation-to-formulation": [
+    "formula-to-formula": [
      {
-      "IntraClassRelation": "specializes",
-      "IntraClassElement": [
+      "relation": "specializes",
+      "items": [
        {
         "id": "f1",
         "text": "harvested logistic equation (logistic growth of the stock with temperature-dependent rate, minus an open harvest function)"
        }
       ],
-      "Assumption": [
+      "assumptions": [
        {
         "id": "f6",
         "text": "constant harvesting (the harvest rate is a constant catch)"
@@ -1009,8 +1009,8 @@
       ]
      },
      {
-      "IntraClassRelation": "contains",
-      "IntraClassElement": [
+      "relation": "contains",
+      "items": [
        {
         "id": "f15",
         "text": "temperature law of the growth rate (Arrhenius-type dependence of the growth rate on the water temperature)"
@@ -1022,11 +1022,11 @@
   },
   {
    "id": "f11",
-   "section": "Mathematical Formulation",
+   "section": "formula",
    "answers": {
-    "Name": "logistic equation with temperature-dependent rate",
-    "Description": "logistic growth of the stock without harvest",
-    "Properties": [
+    "name": "logistic equation with temperature-dependent rate",
+    "description": "logistic growth of the stock without harvest",
+    "properties": [
      "is-deterministic",
      "is-dimensional",
      "is-dynamic",
@@ -1034,58 +1034,58 @@
      "is-time-continuous",
      "is-ordinary-differential-equation"
     ],
-    "Formula": [
+    "defining-formulas": [
      "\\frac{dN}{dt} = r(T) \\, N \\left(1 - \\frac{N}{K}\\right)"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "N",
-      "Element Quantity": {
+      "symbol": "N",
+      "quantity": {
        "id": "q1",
        "text": "biomass of the fish stock (N, total mass of the harvested fish stock)"
       }
      },
      {
-      "Element Symbol": "t",
-      "Element Quantity": {
+      "symbol": "t",
+      "quantity": {
        "id": "mardi:Q6534304",
        "text": "time (dimension in which events can be ordered from the past through the present into the future)"
       }
      },
      {
-      "Element Symbol": "r",
-      "Element Quantity": {
+      "symbol": "r",
+      "quantity": {
        "id": "q3",
        "text": "temperature-dependent growth rate of the fish stock (r(T), intrinsic growth rate of the stock at water temperature T)"
       }
      },
      {
-      "Element Symbol": "T",
-      "Element Quantity": {
+      "symbol": "T",
+      "quantity": {
        "id": "q6",
        "text": "water temperature (T, temperature of the water the stock lives in)"
       }
      },
      {
-      "Element Symbol": "K",
-      "Element Quantity": {
+      "symbol": "K",
+      "quantity": {
        "id": "q8",
        "text": "carrying capacity of the fish stock (K, largest biomass the habitat sustains)"
       }
      }
     ],
-    "formulation-to-formulation": [
+    "formula-to-formula": [
      {
-      "IntraClassRelation": "specializes",
-      "IntraClassElement": [
+      "relation": "specializes",
+      "items": [
        {
         "id": "f1",
         "text": "harvested logistic equation (logistic growth of the stock with temperature-dependent rate, minus an open harvest function)"
        }
       ],
-      "Assumption": [
+      "assumptions": [
        {
         "id": "f7",
         "text": "no harvesting (the harvest rate is zero)"
@@ -1093,8 +1093,8 @@
       ]
      },
      {
-      "IntraClassRelation": "contains",
-      "IntraClassElement": [
+      "relation": "contains",
+      "items": [
        {
         "id": "f15",
         "text": "temperature law of the growth rate (Arrhenius-type dependence of the growth rate on the water temperature)"
@@ -1106,11 +1106,11 @@
   },
   {
    "id": "f12",
-   "section": "Mathematical Formulation",
+   "section": "formula",
    "answers": {
-    "Name": "exponential growth equation with temperature-dependent rate",
-    "Description": "unlimited growth of a small stock",
-    "Properties": [
+    "name": "exponential growth equation with temperature-dependent rate",
+    "description": "unlimited growth of a small stock",
+    "properties": [
      "is-deterministic",
      "is-dimensional",
      "is-dynamic",
@@ -1118,51 +1118,51 @@
      "is-time-continuous",
      "is-ordinary-differential-equation"
     ],
-    "Formula": [
+    "defining-formulas": [
      "\\frac{dN}{dt} = r(T) \\, N"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "N",
-      "Element Quantity": {
+      "symbol": "N",
+      "quantity": {
        "id": "q1",
        "text": "biomass of the fish stock (N, total mass of the harvested fish stock)"
       }
      },
      {
-      "Element Symbol": "t",
-      "Element Quantity": {
+      "symbol": "t",
+      "quantity": {
        "id": "mardi:Q6534304",
        "text": "time (dimension in which events can be ordered from the past through the present into the future)"
       }
      },
      {
-      "Element Symbol": "r",
-      "Element Quantity": {
+      "symbol": "r",
+      "quantity": {
        "id": "q3",
        "text": "temperature-dependent growth rate of the fish stock (r(T), intrinsic growth rate of the stock at water temperature T)"
       }
      },
      {
-      "Element Symbol": "T",
-      "Element Quantity": {
+      "symbol": "T",
+      "quantity": {
        "id": "q6",
        "text": "water temperature (T, temperature of the water the stock lives in)"
       }
      }
     ],
-    "formulation-to-formulation": [
+    "formula-to-formula": [
      {
-      "IntraClassRelation": "approximates",
-      "IntraClassElement": [
+      "relation": "approximates",
+      "items": [
        {
         "id": "f11",
         "text": "logistic equation with temperature-dependent rate (logistic growth of the stock without harvest)"
        }
       ],
-      "Assumption": [
+      "assumptions": [
        {
         "id": "f8",
         "text": "small fish stock (the biomass is far below the carrying capacity)"
@@ -1170,8 +1170,8 @@
       ]
      },
      {
-      "IntraClassRelation": "contains",
-      "IntraClassElement": [
+      "relation": "contains",
+      "items": [
        {
         "id": "f15",
         "text": "temperature law of the growth rate (Arrhenius-type dependence of the growth rate on the water temperature)"
@@ -1183,30 +1183,30 @@
   },
   {
    "id": "f13",
-   "section": "Mathematical Formulation",
+   "section": "formula",
    "answers": {
-    "Name": "positivity of catchability and effort",
-    "Description": "catchability and fishing effort are positive",
-    "Properties": [
+    "name": "positivity of catchability and effort",
+    "description": "catchability and fishing effort are positive",
+    "properties": [
      "is-deterministic",
      "is-dimensional"
     ],
-    "Formula": [
+    "defining-formulas": [
      "q > 0, \\quad E > 0"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "q",
-      "Element Quantity": {
+      "symbol": "q",
+      "quantity": {
        "id": "q10",
        "text": "catchability coefficient (q, fraction of the stock caught per unit of fishing effort and time)"
       }
      },
      {
-      "Element Symbol": "E",
-      "Element Quantity": {
+      "symbol": "E",
+      "quantity": {
        "id": "q11",
        "text": "fishing effort (E, intensity of fishing (vessels at sea))"
       }
@@ -1216,23 +1216,23 @@
   },
   {
    "id": "f14",
-   "section": "Mathematical Formulation",
+   "section": "formula",
    "answers": {
-    "Name": "positivity of the constant catch",
-    "Description": "the constant catch is positive",
-    "Properties": [
+    "name": "positivity of the constant catch",
+    "description": "the constant catch is positive",
+    "properties": [
      "is-deterministic",
      "is-dimensional"
     ],
-    "Formula": [
+    "defining-formulas": [
      "H > 0"
     ]
    },
    "blocks": {
-    "element": [
+    "symbols": [
      {
-      "Element Symbol": "H",
-      "Element Quantity": {
+      "symbol": "H",
+      "quantity": {
        "id": "q12",
        "text": "constant catch rate (H, biomass caught per time independently of the stock)"
       }
@@ -1242,21 +1242,21 @@
   },
   {
    "id": "m1",
-   "section": "Mathematical Model",
+   "section": "mathematical-model",
    "answers": {
-    "Name": "harvested logistic model",
-    "Description": "logistic growth of a fish stock with temperature-dependent growth rate and an open harvest function",
-    "Properties": [
+    "name": "harvested logistic model",
+    "description": "logistic growth of a fish stock with temperature-dependent growth rate and an open harvest function",
+    "properties": [
      "is-deterministic",
      "is-dimensional",
      "is-dynamic",
      "is-not-linear",
      "is-time-continuous"
     ],
-    "Long Description": [
+    "detailed-descriptions": [
      "The paper states the model for every harvest function h and also writes it in scaled biomass x = N/K and scaled time tau = r_0 t. Every solution with 0 < N_0 < K stays positive as long as h(N) < r(T) N (1 - N/K)."
     ],
-    "RPRelatant": [
+    "research-problems": [
      {
       "id": "wikidata:Q1485804",
       "text": "sustainable fishery (fishing practices intended not to cause the fish population to decline)"
@@ -1264,10 +1264,10 @@
     ]
    },
    "blocks": {
-    "model-to-formulation": [
+    "model-to-formula": [
      {
-      "MM2MF": "contains-governing-equation",
-      "MFRelatant": [
+      "relation": "contains-governing-equation",
+      "items": [
        {
         "id": "f1",
         "text": "harvested logistic equation (logistic growth of the stock with temperature-dependent rate, minus an open harvest function)"
@@ -1275,8 +1275,8 @@
       ]
      },
      {
-      "MM2MF": "contains-governing-equation",
-      "MFRelatant": [
+      "relation": "contains-governing-equation",
+      "items": [
        {
         "id": "f2",
         "text": "nondimensionalized harvested logistic equation (the harvested logistic equation in scaled biomass and scaled time)"
@@ -1284,8 +1284,8 @@
       ]
      },
      {
-      "MM2MF": "contains-initial-condition",
-      "MFRelatant": [
+      "relation": "contains-initial-condition",
+      "items": [
        {
         "id": "f3",
         "text": "initial biomass of the fish stock (the biomass of the stock at the start)"
@@ -1293,8 +1293,8 @@
       ]
      },
      {
-      "MM2MF": "contains-constraint-condition",
-      "MFRelatant": [
+      "relation": "contains-constraint-condition",
+      "items": [
        {
         "id": "f4",
         "text": "positivity of growth parameters and initial biomass (reference growth rate, carrying capacity and initial biomass are positive)"
@@ -1306,27 +1306,27 @@
   },
   {
    "id": "m2",
-   "section": "Mathematical Model",
+   "section": "mathematical-model",
    "answers": {
-    "Name": "logistic model with proportional harvesting",
-    "Description": "harvested logistic model whose harvest is proportional to fishing effort and biomass",
-    "Properties": [
+    "name": "logistic model with proportional harvesting",
+    "description": "harvested logistic model whose harvest is proportional to fishing effort and biomass",
+    "properties": [
      "is-deterministic",
      "is-dimensional",
      "is-dynamic",
      "is-not-linear",
      "is-time-continuous"
     ],
-    "Long Description": [
+    "detailed-descriptions": [
      "The stock has the equilibrium N* = K (1 - qE/r_0) at the reference temperature, which is stable for qE < r_0 (Fig. 4 shows it as a function of the effort)."
     ],
-    "RPRelatant": [
+    "research-problems": [
      {
       "id": "wikidata:Q1485804",
       "text": "sustainable fishery (fishing practices intended not to cause the fish population to decline)"
      }
     ],
-    "TRelatant": [
+    "computational-tasks": [
      {
       "id": "t1",
       "text": "simulation of the fish stock under proportional harvesting (numerical solution of the logistic model with proportional harvesting for three fishing efforts (Fig. 2))"
@@ -1338,10 +1338,10 @@
     ]
    },
    "blocks": {
-    "model-to-formulation": [
+    "model-to-formula": [
      {
-      "MM2MF": "contains-governing-equation",
-      "MFRelatant": [
+      "relation": "contains-governing-equation",
+      "items": [
        {
         "id": "f9",
         "text": "logistic equation with proportional harvesting (logistic growth of the stock minus a harvest proportional to effort and biomass)"
@@ -1349,8 +1349,8 @@
       ]
      },
      {
-      "MM2MF": "contains-initial-condition",
-      "MFRelatant": [
+      "relation": "contains-initial-condition",
+      "items": [
        {
         "id": "f3",
         "text": "initial biomass of the fish stock (the biomass of the stock at the start)"
@@ -1358,8 +1358,8 @@
       ]
      },
      {
-      "MM2MF": "contains-constraint-condition",
-      "MFRelatant": [
+      "relation": "contains-constraint-condition",
+      "items": [
        {
         "id": "f4",
         "text": "positivity of growth parameters and initial biomass (reference growth rate, carrying capacity and initial biomass are positive)"
@@ -1367,8 +1367,8 @@
       ]
      },
      {
-      "MM2MF": "contains-constraint-condition",
-      "MFRelatant": [
+      "relation": "contains-constraint-condition",
+      "items": [
        {
         "id": "f13",
         "text": "positivity of catchability and effort (catchability and fishing effort are positive)"
@@ -1378,14 +1378,14 @@
     ],
     "model-to-model": [
      {
-      "IntraClassRelation": "specializes",
-      "IntraClassElement": [
+      "relation": "specializes",
+      "items": [
        {
         "id": "m1",
         "text": "harvested logistic model (logistic growth of a fish stock with temperature-dependent growth rate and an open harvest function)"
        }
       ],
-      "Assumption": [
+      "assumptions": [
        {
         "id": "f5",
         "text": "proportional harvesting (the harvest rate is proportional to effort and biomass)"
@@ -1397,21 +1397,21 @@
   },
   {
    "id": "m3",
-   "section": "Mathematical Model",
+   "section": "mathematical-model",
    "answers": {
-    "Name": "logistic model with constant harvesting",
-    "Description": "harvested logistic model whose harvest is a constant catch",
-    "Properties": [
+    "name": "logistic model with constant harvesting",
+    "description": "harvested logistic model whose harvest is a constant catch",
+    "properties": [
      "is-deterministic",
      "is-dimensional",
      "is-dynamic",
      "is-not-linear",
      "is-time-continuous"
     ],
-    "Long Description": [
+    "detailed-descriptions": [
      "The largest constant catch the stock sustains, the maximum sustainable yield H = r_0 K / 4 at the reference temperature, separates survival from collapse of the stock (saddle-node bifurcation)."
     ],
-    "RPRelatant": [
+    "research-problems": [
      {
       "id": "wikidata:Q1485804",
       "text": "sustainable fishery (fishing practices intended not to cause the fish population to decline)"
@@ -1419,10 +1419,10 @@
     ]
    },
    "blocks": {
-    "model-to-formulation": [
+    "model-to-formula": [
      {
-      "MM2MF": "contains-governing-equation",
-      "MFRelatant": [
+      "relation": "contains-governing-equation",
+      "items": [
        {
         "id": "f10",
         "text": "logistic equation with constant harvesting (logistic growth of the stock minus a constant catch)"
@@ -1430,8 +1430,8 @@
       ]
      },
      {
-      "MM2MF": "contains-initial-condition",
-      "MFRelatant": [
+      "relation": "contains-initial-condition",
+      "items": [
        {
         "id": "f3",
         "text": "initial biomass of the fish stock (the biomass of the stock at the start)"
@@ -1439,8 +1439,8 @@
       ]
      },
      {
-      "MM2MF": "contains-constraint-condition",
-      "MFRelatant": [
+      "relation": "contains-constraint-condition",
+      "items": [
        {
         "id": "f4",
         "text": "positivity of growth parameters and initial biomass (reference growth rate, carrying capacity and initial biomass are positive)"
@@ -1448,8 +1448,8 @@
       ]
      },
      {
-      "MM2MF": "contains-constraint-condition",
-      "MFRelatant": [
+      "relation": "contains-constraint-condition",
+      "items": [
        {
         "id": "f14",
         "text": "positivity of the constant catch (the constant catch is positive)"
@@ -1459,14 +1459,14 @@
     ],
     "model-to-model": [
      {
-      "IntraClassRelation": "specializes",
-      "IntraClassElement": [
+      "relation": "specializes",
+      "items": [
        {
         "id": "m1",
         "text": "harvested logistic model (logistic growth of a fish stock with temperature-dependent growth rate and an open harvest function)"
        }
       ],
-      "Assumption": [
+      "assumptions": [
        {
         "id": "f6",
         "text": "constant harvesting (the harvest rate is a constant catch)"
@@ -1478,21 +1478,21 @@
   },
   {
    "id": "m4",
-   "section": "Mathematical Model",
+   "section": "mathematical-model",
    "answers": {
-    "Name": "logistic growth model with temperature-dependent rate",
-    "Description": "logistic growth of an unharvested stock with temperature-dependent growth rate",
-    "Properties": [
+    "name": "logistic growth model with temperature-dependent rate",
+    "description": "logistic growth of an unharvested stock with temperature-dependent growth rate",
+    "properties": [
      "is-deterministic",
      "is-dimensional",
      "is-dynamic",
      "is-not-linear",
      "is-time-continuous"
     ],
-    "Long Description": [
+    "detailed-descriptions": [
      "Taken by the paper from earlier work on temperature effects in fish populations."
     ],
-    "RPRelatant": [
+    "research-problems": [
      {
       "id": "wikidata:Q1485804",
       "text": "sustainable fishery (fishing practices intended not to cause the fish population to decline)"
@@ -1500,10 +1500,10 @@
     ]
    },
    "blocks": {
-    "model-to-formulation": [
+    "model-to-formula": [
      {
-      "MM2MF": "contains-governing-equation",
-      "MFRelatant": [
+      "relation": "contains-governing-equation",
+      "items": [
        {
         "id": "f11",
         "text": "logistic equation with temperature-dependent rate (logistic growth of the stock without harvest)"
@@ -1511,8 +1511,8 @@
       ]
      },
      {
-      "MM2MF": "contains-initial-condition",
-      "MFRelatant": [
+      "relation": "contains-initial-condition",
+      "items": [
        {
         "id": "f3",
         "text": "initial biomass of the fish stock (the biomass of the stock at the start)"
@@ -1520,8 +1520,8 @@
       ]
      },
      {
-      "MM2MF": "contains-constraint-condition",
-      "MFRelatant": [
+      "relation": "contains-constraint-condition",
+      "items": [
        {
         "id": "f4",
         "text": "positivity of growth parameters and initial biomass (reference growth rate, carrying capacity and initial biomass are positive)"
@@ -1531,14 +1531,14 @@
     ],
     "model-to-model": [
      {
-      "IntraClassRelation": "specializes",
-      "IntraClassElement": [
+      "relation": "specializes",
+      "items": [
        {
         "id": "m1",
         "text": "harvested logistic model (logistic growth of a fish stock with temperature-dependent growth rate and an open harvest function)"
        }
       ],
-      "Assumption": [
+      "assumptions": [
        {
         "id": "f7",
         "text": "no harvesting (the harvest rate is zero)"
@@ -1550,21 +1550,21 @@
   },
   {
    "id": "m5",
-   "section": "Mathematical Model",
+   "section": "mathematical-model",
    "answers": {
-    "Name": "exponential growth model with temperature-dependent rate",
-    "Description": "unlimited growth of a small unharvested stock with temperature-dependent growth rate",
-    "Properties": [
+    "name": "exponential growth model with temperature-dependent rate",
+    "description": "unlimited growth of a small unharvested stock with temperature-dependent growth rate",
+    "properties": [
      "is-deterministic",
      "is-dimensional",
      "is-dynamic",
      "is-linear",
      "is-time-continuous"
     ],
-    "Long Description": [
+    "detailed-descriptions": [
      "Holds while the stock is far below the carrying capacity."
     ],
-    "RPRelatant": [
+    "research-problems": [
      {
       "id": "wikidata:Q1485804",
       "text": "sustainable fishery (fishing practices intended not to cause the fish population to decline)"
@@ -1572,10 +1572,10 @@
     ]
    },
    "blocks": {
-    "model-to-formulation": [
+    "model-to-formula": [
      {
-      "MM2MF": "contains-governing-equation",
-      "MFRelatant": [
+      "relation": "contains-governing-equation",
+      "items": [
        {
         "id": "f12",
         "text": "exponential growth equation with temperature-dependent rate (unlimited growth of a small stock)"
@@ -1583,8 +1583,8 @@
       ]
      },
      {
-      "MM2MF": "contains-initial-condition",
-      "MFRelatant": [
+      "relation": "contains-initial-condition",
+      "items": [
        {
         "id": "f3",
         "text": "initial biomass of the fish stock (the biomass of the stock at the start)"
@@ -1592,8 +1592,8 @@
       ]
      },
      {
-      "MM2MF": "contains-constraint-condition",
-      "MFRelatant": [
+      "relation": "contains-constraint-condition",
+      "items": [
        {
         "id": "f4",
         "text": "positivity of growth parameters and initial biomass (reference growth rate, carrying capacity and initial biomass are positive)"
@@ -1601,8 +1601,8 @@
       ]
      },
      {
-      "MM2MF": "assumes",
-      "MFRelatant": [
+      "relation": "assumes",
+      "items": [
        {
         "id": "f8",
         "text": "small fish stock (the biomass is far below the carrying capacity)"
@@ -1612,14 +1612,14 @@
     ],
     "model-to-model": [
      {
-      "IntraClassRelation": "approximates",
-      "IntraClassElement": [
+      "relation": "approximates",
+      "items": [
        {
         "id": "m4",
         "text": "logistic growth model with temperature-dependent rate (logistic growth of an unharvested stock with temperature-dependent growth rate)"
        }
       ],
-      "Assumption": [
+      "assumptions": [
        {
         "id": "f8",
         "text": "small fish stock (the biomass is far below the carrying capacity)"
@@ -1631,23 +1631,23 @@
   },
   {
    "id": "t1",
-   "section": "Task",
+   "section": "computational-task",
    "answers": {
-    "Name": "simulation of the fish stock under proportional harvesting",
-    "Description": "numerical solution of the logistic model with proportional harvesting for three fishing efforts (Fig. 2)",
-    "Properties": [
+    "name": "simulation of the fish stock under proportional harvesting",
+    "description": "numerical solution of the logistic model with proportional harvesting for three fishing efforts (Fig. 2)",
+    "properties": [
      "is-not-linear",
      "is-time-continuous"
     ],
-    "Long Description": [
+    "detailed-descriptions": [
      "The efforts E = 0.2, 0.5 and 0.8 per year of Fig. 2 are one task: other parameter values make no other model."
     ]
    },
    "blocks": {
-    "task-to-formulation": [
+    "task-to-formula": [
      {
-      "T2MF": "contains-governing-equation",
-      "MFRelatant": [
+      "relation": "contains-governing-equation",
+      "items": [
        {
         "id": "f9",
         "text": "logistic equation with proportional harvesting (logistic growth of the stock minus a harvest proportional to effort and biomass)"
@@ -1655,8 +1655,8 @@
       ]
      },
      {
-      "T2MF": "contains-initial-condition",
-      "MFRelatant": [
+      "relation": "contains-initial-condition",
+      "items": [
        {
         "id": "f3",
         "text": "initial biomass of the fish stock (the biomass of the stock at the start)"
@@ -1666,8 +1666,8 @@
     ],
     "task-to-quantity": [
      {
-      "T2Q": "contains-output",
-      "QRelatant": [
+      "relation": "contains-output",
+      "items": [
        {
         "id": "q1",
         "text": "biomass of the fish stock (N, total mass of the harvested fish stock)"
@@ -1675,8 +1675,8 @@
       ]
      },
      {
-      "T2Q": "contains-input",
-      "QRelatant": [
+      "relation": "contains-input",
+      "items": [
        {
         "id": "mardi:Q6534304",
         "text": "time (dimension in which events can be ordered from the past through the present into the future)"
@@ -1684,8 +1684,8 @@
       ]
      },
      {
-      "T2Q": "contains-input",
-      "QRelatant": [
+      "relation": "contains-input",
+      "items": [
        {
         "id": "q13",
         "text": "initial biomass of the fish stock (N_0, biomass of the stock at the start)"
@@ -1693,8 +1693,8 @@
       ]
      },
      {
-      "T2Q": "contains-parameter",
-      "QRelatant": [
+      "relation": "contains-parameter",
+      "items": [
        {
         "id": "q4",
         "text": "reference growth rate of the fish stock (r_0, growth rate of the stock in the limit of high temperature)"
@@ -1702,8 +1702,8 @@
       ]
      },
      {
-      "T2Q": "contains-parameter",
-      "QRelatant": [
+      "relation": "contains-parameter",
+      "items": [
        {
         "id": "q5",
         "text": "activation energy of the growth of the fish stock (E_a, activation energy in the temperature law of the growth rate)"
@@ -1711,8 +1711,8 @@
       ]
      },
      {
-      "T2Q": "contains-parameter",
-      "QRelatant": [
+      "relation": "contains-parameter",
+      "items": [
        {
         "id": "q6",
         "text": "water temperature (T, temperature of the water the stock lives in)"
@@ -1720,8 +1720,8 @@
       ]
      },
      {
-      "T2Q": "contains-parameter",
-      "QRelatant": [
+      "relation": "contains-parameter",
+      "items": [
        {
         "id": "q8",
         "text": "carrying capacity of the fish stock (K, largest biomass the habitat sustains)"
@@ -1729,8 +1729,8 @@
       ]
      },
      {
-      "T2Q": "contains-parameter",
-      "QRelatant": [
+      "relation": "contains-parameter",
+      "items": [
        {
         "id": "q10",
         "text": "catchability coefficient (q, fraction of the stock caught per unit of fishing effort and time)"
@@ -1738,8 +1738,8 @@
       ]
      },
      {
-      "T2Q": "contains-parameter",
-      "QRelatant": [
+      "relation": "contains-parameter",
+      "items": [
        {
         "id": "q11",
         "text": "fishing effort (E, intensity of fishing (vessels at sea))"
@@ -1747,8 +1747,8 @@
       ]
      },
      {
-      "T2Q": "contains-constant",
-      "QRelatant": [
+      "relation": "contains-constant",
+      "items": [
        {
         "id": "mardi:Q6775778",
         "text": "molar gas constant (physical constant; the molar equivalent to the Boltzmann constant)"
@@ -1760,23 +1760,23 @@
   },
   {
    "id": "t2",
-   "section": "Task",
+   "section": "computational-task",
    "answers": {
-    "Name": "fit of the proportionally harvested model to catch data",
-    "Description": "estimation of catchability and reference growth rate from annual biomass and effort data (Fig. 3)",
-    "Properties": [
+    "name": "fit of the proportionally harvested model to catch data",
+    "description": "estimation of catchability and reference growth rate from annual biomass and effort data (Fig. 3)",
+    "properties": [
      "is-not-linear",
      "is-time-discrete"
     ],
-    "Long Description": [
+    "detailed-descriptions": [
      "Least-squares fit of the numerical solution to 20 years of annual survey data."
     ]
    },
    "blocks": {
-    "task-to-formulation": [
+    "task-to-formula": [
      {
-      "T2MF": "contains-governing-equation",
-      "MFRelatant": [
+      "relation": "contains-governing-equation",
+      "items": [
        {
         "id": "f9",
         "text": "logistic equation with proportional harvesting (logistic growth of the stock minus a harvest proportional to effort and biomass)"
@@ -1784,8 +1784,8 @@
       ]
      },
      {
-      "T2MF": "contains-initial-condition",
-      "MFRelatant": [
+      "relation": "contains-initial-condition",
+      "items": [
        {
         "id": "f3",
         "text": "initial biomass of the fish stock (the biomass of the stock at the start)"
@@ -1795,8 +1795,8 @@
     ],
     "task-to-quantity": [
      {
-      "T2Q": "contains-output",
-      "QRelatant": [
+      "relation": "contains-output",
+      "items": [
        {
         "id": "q10",
         "text": "catchability coefficient (q, fraction of the stock caught per unit of fishing effort and time)"
@@ -1804,8 +1804,8 @@
       ]
      },
      {
-      "T2Q": "contains-output",
-      "QRelatant": [
+      "relation": "contains-output",
+      "items": [
        {
         "id": "q4",
         "text": "reference growth rate of the fish stock (r_0, growth rate of the stock in the limit of high temperature)"
@@ -1813,8 +1813,8 @@
       ]
      },
      {
-      "T2Q": "contains-input",
-      "QRelatant": [
+      "relation": "contains-input",
+      "items": [
        {
         "id": "q1",
         "text": "biomass of the fish stock (N, total mass of the harvested fish stock)"
@@ -1822,8 +1822,8 @@
       ]
      },
      {
-      "T2Q": "contains-input",
-      "QRelatant": [
+      "relation": "contains-input",
+      "items": [
        {
         "id": "q11",
         "text": "fishing effort (E, intensity of fishing (vessels at sea))"
@@ -1831,8 +1831,8 @@
       ]
      },
      {
-      "T2Q": "contains-parameter",
-      "QRelatant": [
+      "relation": "contains-parameter",
+      "items": [
        {
         "id": "q5",
         "text": "activation energy of the growth of the fish stock (E_a, activation energy in the temperature law of the growth rate)"
@@ -1840,8 +1840,8 @@
       ]
      },
      {
-      "T2Q": "contains-parameter",
-      "QRelatant": [
+      "relation": "contains-parameter",
+      "items": [
        {
         "id": "q6",
         "text": "water temperature (T, temperature of the water the stock lives in)"
@@ -1849,8 +1849,8 @@
       ]
      },
      {
-      "T2Q": "contains-parameter",
-      "QRelatant": [
+      "relation": "contains-parameter",
+      "items": [
        {
         "id": "q8",
         "text": "carrying capacity of the fish stock (K, largest biomass the habitat sustains)"
@@ -1858,8 +1858,8 @@
       ]
      },
      {
-      "T2Q": "contains-constant",
-      "QRelatant": [
+      "relation": "contains-constant",
+      "items": [
        {
         "id": "mardi:Q6775778",
         "text": "molar gas constant (physical constant; the molar equivalent to the Boltzmann constant)"
@@ -1871,12 +1871,12 @@
   },
   {
    "id": "new:doi:10.5555/harvested-fish-stock",
-   "section": "Publication",
+   "section": "publication",
    "blocks": {
-    "publication-to-entity": [
+    "publication-to-item": [
      {
-      "P2ME": "invents",
-      "ModelEntityRelatant": [
+      "relation": "invents",
+      "items": [
        {
         "id": "m1",
         "text": "harvested logistic model (logistic growth of a fish stock with temperature-dependent growth rate and an open harvest function)"
@@ -1900,8 +1900,8 @@
       ]
      },
      {
-      "P2ME": "uses",
-      "ModelEntityRelatant": [
+      "relation": "uses",
+      "items": [
        {
         "id": "m4",
         "text": "logistic growth model with temperature-dependent rate (logistic growth of an unharvested stock with temperature-dependent growth rate)"

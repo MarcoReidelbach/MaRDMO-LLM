@@ -86,14 +86,14 @@ def test_the_problems_of_mardmos_checks_go_back(pdf):
     def problems(document):
         seen.append(document)
         if len(seen) == 1:
-            return [{'item': 'f1', 'number': 2, 'section': 'Mathematical Formulation', 'field': 'Formula',
+            return [{'item': 'f1', 'number': 2, 'section': 'Formula', 'field': 'Formula',
                      'message': 'The formula is not valid TeX.'}]
         return []
     services = fakes.Services(problems)
     backend = ScriptedBackend(fakes.claude())
     result = run(pdf, backend, services)
     assert result['unresolved'] == [] and len(services.checked) == 2
-    assert 'item f1 (Mathematical Formulation, Formula): The formula is not valid TeX.' in \
+    assert 'item f1 (Formula, Formula): The formula is not valid TeX.' in \
         backend.requests[-1]['messages'][-1]['content'][-1]['content']
 
 
@@ -161,15 +161,15 @@ def _publication_problems(*items):
 
 
 def test_the_publication_is_the_users_and_links_every_model():
-    model, other = {'id': 'm1', 'section': 'Mathematical Model'}, {'id': 'm2', 'section': 'Mathematical Model'}
+    model, other = {'id': 'm1', 'section': 'mathematical-model'}, {'id': 'm2', 'section': 'mathematical-model'}
     own = fakes.document()['items'][-1]
     assert _publication_problems(model, own) == []
     assert _publication_problems(model, other, own) == [
-        'item new:doi:10.1000/xyz (Publication): it is not linked to m2. Link every model with the verb that fits '
+        'item new:doi:10.1000/xyz (publication): it is not linked to m2. Link every model with the verb that fits '
         '(guide, section 7).']
     [missing] = _publication_problems(model)
     assert missing.startswith('The publication is missing: write the item new:doi:10.1000/xyz')
-    [another] = _publication_problems(model, {'id': 'mardi:Q7', 'section': 'Publication'}, own)
+    [another] = _publication_problems(model, {'id': 'mardi:Q7', 'section': 'publication'}, own)
     assert another.startswith('mardi:Q7 is another publication than the paper: remove it')
 
 
@@ -186,30 +186,30 @@ def test_the_paper_itself_may_be_found_as_something_else(pdf):
         answer = script(request, number)
         for use in answer['content']:
             for item in (use.get('input') or {}).get('items') or []:
-                if item.get('section') == 'Publication':
-                    item['answers'] = {'Name': 'Logistic growth'}
+                if item.get('section') == 'publication':
+                    item['answers'] = {'name': 'Logistic growth'}
         return answer
     script = fakes.claude()
     backend = ScriptedBackend(claude)
     result = pipeline.run(pdf, fakes.CATALOG, Services(), backend, found, log=lambda text: None)
     assert result['unresolved'] == []
-    [own] = [item for item in result['document']['items'] if item['section'] == 'Publication']
+    [own] = [item for item in result['document']['items'] if item['section'] == 'publication']
     assert own['id'] == 'mardi:Q7' and 'answers' not in own and own['blocks']
     assert len([request for request in backend.requests if 'Pass "relate"' in str(request['messages'][0])]) == 1
 
 
 def test_an_item_found_for_another_section_is_sent_back():
     toolbox = Toolbox(fakes.Services(), fakes.CATALOG)
-    toolbox.run('search', {'section': 'Quantity', 'text': 'time'})
+    toolbox.run('search', {'section': 'quantity', 'text': 'time'})
     toolbox.seen.add('mardi:Q5')                    # only referred to by an item: its section is not known
     judge = pipeline._document_problems(fakes.Services(), fakes.SCHEMA, toolbox, fakes.TRANSCRIPT, fakes.PUBLICATION)
     document = fakes.document()
     assert judge({'document': document, 'claims': []}) == []
-    document['items'] += [{'id': 'mardi:Q5', 'section': 'Quantity'}]
-    document['items'][2]['section'] = 'Mathematical Model'
+    document['items'] += [{'id': 'mardi:Q5', 'section': 'quantity'}]
+    document['items'][2]['section'] = 'mathematical-model'
     problems = judge({'document': document, 'claims': []})
-    assert f'{fakes.TIME} was found as Quantity, not as Mathematical Model: use it in that section, or search for an ' \
-        'item of the section Mathematical Model.' in problems
+    assert f'{fakes.TIME} was found as quantity, not as mathematical-model: use it in that section, or search for an ' \
+        'item of the section mathematical-model.' in problems
     assert not [problem for problem in problems if problem.startswith('mardi:Q5')]
 
 

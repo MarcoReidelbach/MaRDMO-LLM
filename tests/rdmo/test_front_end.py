@@ -84,11 +84,11 @@ def started(client, project):
 
 MODEL = 'user:d5953f06-0c6f-53d7-b8ff-9c6f4f665212'
 CLAIMS = [
-    {'item': MODEL, 'key': 'Description', 'basis': 'stated', 'reason': None, 'verified': False,
+    {'item': MODEL, 'key': 'description', 'basis': 'stated', 'reason': None, 'verified': False,
      'evidence': {'page': 3, 'locator': 'Section 2.2', 'quote': 'each compartment is a stage of the career'}},
-    {'item': MODEL, 'key': 'Properties', 'basis': 'inferred', 'evidence': None, 'verified': False,
+    {'item': MODEL, 'key': 'properties', 'basis': 'inferred', 'evidence': None, 'verified': False,
      'reason': 'The equations are ordinary differential equations in time.'},
-    {'item': 'wikidata:Q3378593', 'key': 'Name', 'basis': 'external', 'evidence': None, 'verified': False,
+    {'item': 'wikidata:Q3378593', 'key': 'name', 'basis': 'external', 'evidence': None, 'verified': False,
      'reason': 'Taken from the Wikidata item.'},
 ]
 
@@ -239,11 +239,11 @@ def test_the_claims_are_the_provenance_of_the_document():
     from mardmo_llm import __version__
     from mardmo_llm.views import provenance
     rows = [
-        {'item': MODEL, 'key': 'model-to-formulation #2', 'basis': 'inferred', 'evidence': None, 'verified': False,
+        {'item': MODEL, 'key': 'model-to-formula #2', 'basis': 'inferred', 'evidence': None, 'verified': False,
          'reason': 'Eq. (1) governs the model.'},
         # MaRDMO would refuse these: a stated claim without evidence, a quote too long
-        {'item': MODEL, 'key': 'Name', 'basis': 'stated', 'evidence': None, 'reason': None, 'verified': False},
-        {'item': MODEL, 'key': 'Name', 'basis': 'stated', 'reason': None, 'verified': True,
+        {'item': MODEL, 'key': 'name', 'basis': 'stated', 'evidence': None, 'reason': None, 'verified': False},
+        {'item': MODEL, 'key': 'name', 'basis': 'stated', 'reason': None, 'verified': True,
          'evidence': {'page': 1, 'locator': 'Abstract', 'quote': 'x' * 301}},
     ]
     block = provenance({'claims': CLAIMS + rows, 'model': 'claude-x', 'guide': '0.5.1'},
@@ -252,13 +252,13 @@ def test_the_claims_are_the_provenance_of_the_document():
         'producer': {'name': 'mardmo-llm', 'version': __version__, 'model': 'claude-x', 'guide': '0.5.1'},
         'date': '2026-12-24T10:00:00+00:00',
         'claims': [
-            {'item': MODEL, 'key': 'Description', 'basis': 'stated', 'verified': False,
+            {'item': MODEL, 'key': 'description', 'basis': 'stated', 'verified': False,
              'evidence': {'page': 3, 'locator': 'Section 2.2', 'quote': 'each compartment is a stage of the career'}},
-            {'item': MODEL, 'key': 'Properties', 'basis': 'inferred', 'verified': False,
+            {'item': MODEL, 'key': 'properties', 'basis': 'inferred', 'verified': False,
              'reason': 'The equations are ordinary differential equations in time.'},
-            {'item': 'wikidata:Q3378593', 'key': 'Name', 'basis': 'external', 'verified': False,
+            {'item': 'wikidata:Q3378593', 'key': 'name', 'basis': 'external', 'verified': False,
              'reason': 'Taken from the Wikidata item.'},
-            {'item': MODEL, 'key': 'model-to-formulation', 'row': 2, 'basis': 'inferred', 'verified': False,
+            {'item': MODEL, 'key': 'model-to-formula', 'row': 2, 'basis': 'inferred', 'verified': False,
              'reason': 'Eq. (1) governs the model.'},
         ]}
     # Without a finished run there is no date
@@ -411,7 +411,7 @@ def test_the_identifier_is_kept_with_the_run(client, ada, make_project, typed, s
     going_on(client.post(address(project), {'step': 'start'}))
     [run] = runs.every()
     assert (run.state['publication']['scheme'], run.state['publication']['identifier']) == (scheme, identifier)
-    [publication] = [item for item in run.result()['document']['items'] if item['section'] == 'Publication']
+    [publication] = [item for item in run.result()['document']['items'] if item['section'] == 'publication']
     assert publication['id'] == f'new:{scheme}:{identifier}'
 
 
@@ -460,7 +460,7 @@ def test_the_identifier_can_be_changed_on_the_estimate(client, ada, make_project
 def test_an_unreachable_portal_does_not_stop_the_import(client, ada, make_project, monkeypatch):
     class Unreachable(fakes.Services):
         def search(self, catalog, section, text):
-            if section == 'Publication':
+            if section == 'publication':
                 return {'items': [{'id': f'new:{text}', 'label': text, 'description': '', 'source': 'new'}],
                         'failed': ['mardi']}
             return super().search(catalog, section, text)

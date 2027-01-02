@@ -27,7 +27,7 @@ from .refs import with_ids
 
 logger = logging.getLogger(__name__)
 
-SECTION = 'Publication'
+SECTION = 'publication'
 
 IDENTIFIER, TITLE = 'identifier', 'title'
 '''What of the publication the PDF's first page shows.'''

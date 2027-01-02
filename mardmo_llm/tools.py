@@ -17,7 +17,7 @@ import json
 import jsonschema
 
 PORTAL_PREFIXES = ('mardi:', 'wikidata:')
-PUBLICATION = 'Publication'
+PUBLICATION = 'publication'
 
 EVIDENCE = {
     'type': 'object',

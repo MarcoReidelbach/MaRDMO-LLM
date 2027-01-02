@@ -16,10 +16,10 @@ PAPER = fakes.document()['items'][-1]
 
 
 def model(identifier='m1', name='logistic growth model'):
-    return {'id': identifier, 'section': 'Mathematical Model', 'answers': {'Name': name}}
+    return {'id': identifier, 'section': 'mathematical-model', 'answers': {'name': name}}
 
 
-def claim(item, key='Name'):
+def claim(item, key='name'):
     return {'item': item, 'key': key, 'basis': 'inferred', 'evidence': None, 'reason': 'Named so in the paper.'}
 
 
@@ -38,22 +38,23 @@ def test_an_item_put_again_replaces_it_in_its_place():
     draft.put({'items': [model('m1'), model('m2', 'other model')], 'claims': [claim('m1')]})
     text, error = draft.put({'items': [model('m1', 'logistic model')], 'claims': [claim('m1')]})
     assert not error and '1 of them replaced' in text
-    assert [item['answers']['Name'] for item in draft.result()['document']['items']] == [
+    assert [item['answers']['name'] for item in draft.result()['document']['items']] == [
         'logistic model', 'other model']
     assert draft.result()['claims'] == [claim('m1')]
 
 
 def test_a_call_with_a_problem_is_not_taken_at_all():
     draft = Draft(fakes.SCHEMA)
-    text, error = draft.put({'items': [model('m1'), {'section': 'Quantity'}, {'id': 'x', 'section': 'Task'},
-                                       {'id': 'f1', 'section': 'Mathematical Formulation', 'colour': 'red'}],
+    text, error = draft.put({'items': [model('m1'), {'section': 'quantity'},
+                                       {'id': 'x', 'section': 'computational-task'},
+                                       {'id': 'f1', 'section': 'formula', 'colour': 'red'}],
                              'claims': [claim('q9'), 'stated']})
     assert error
     assert text.splitlines() == [
         'Nothing was put into the draft:',
         '- item 2: give every item its ID (the portal or Wikidata ID, or a ref of yours).',
-        "- x: 'Task' is no section; the sections are Mathematical Model, Mathematical Formulation, Quantity, "
-        'Publication.',
+        "- x: 'computational-task' is no section; the sections are mathematical-model, formula, quantity, "
+        'publication.',
         "- f1: Additional properties are not allowed ('colour' was unexpected) (at the item).",
         "- claim 1: 'q9' is no item of the draft or of this call.",
         '- claim 2: a claim is an object with item, key, basis, evidence and reason.',
@@ -119,9 +120,9 @@ def test_a_wikidata_item_on_the_portal_is_sent_back_with_the_portal_id():
     judge = _document_problems(fakes.Services(duplicates=duplicates), fakes.SCHEMA, toolbox, fakes.TRANSCRIPT,
                                fakes.PUBLICATION)
     document = {'format': 'mardmo-documentation/1', 'catalog': fakes.CATALOG,
-                'items': [{'id': 'wikidata:Q736352', 'section': 'Mathematical Model'},
-                          {**PAPER, 'blocks': {'publication-to-entity': [
-                              {'P2ME': 'uses', 'ModelEntityRelatant': [{'id': 'wikidata:Q736352'}]}]}}]}
+                'items': [{'id': 'wikidata:Q736352', 'section': 'mathematical-model'},
+                          {**PAPER, 'blocks': {'publication-to-item': [
+                              {'relation': 'uses', 'items': [{'id': 'wikidata:Q736352'}]}]}}]}
     assert judge({'document': document, 'claims': []}) == [
         'wikidata:Q736352 is on the MaRDI Portal as mardi:Q7283716: use mardi:Q7283716 in its place (look at it '
         'with the item tool), and change the references to it.']
@@ -130,11 +131,11 @@ def test_a_wikidata_item_on_the_portal_is_sent_back_with_the_portal_id():
 
 
 def _quantities(number, quoted):
-    items = [{'id': f'q{n}', 'section': 'Quantity', 'answers': {'Name': f'quantity {n}'}} for n in range(number)]
+    items = [{'id': f'q{n}', 'section': 'quantity', 'answers': {'name': f'quantity {n}'}} for n in range(number)]
     evidence = {'page': 1, 'locator': 'Eq. (1)', 'quote': 'dN/dt = rN(1 - N/K)'}
     claims = [{**claim(item['id']), 'basis': 'stated', 'evidence': evidence, 'reason': None} if n < quoted
               else claim(item['id']) for n, item in enumerate(items)]
-    return {'items': [*items, {'id': 'mardi:Q1', 'section': 'Quantity'}, PAPER]}, claims
+    return {'items': [*items, {'id': 'mardi:Q1', 'section': 'quantity'}, PAPER]}, claims
 
 
 def test_a_documentation_almost_without_quotes_is_asked_for_them():
@@ -173,7 +174,7 @@ def _limited(answers, turns, judge, rounds=3):
 
 def _named_well(result):
     return [f'{item["id"]}: no good name' for item in result['document']['items']
-            if 'growth' not in item['answers']['Name']]
+            if 'growth' not in item['answers']['name']]
 
 
 def test_a_draft_submitted_with_the_last_request_is_kept():
@@ -189,7 +190,7 @@ def test_a_draft_repaired_up_to_the_last_request_is_judged_again():
     put = fakes.tool_use(3, 'put_items', {'items': [model('m1', 'one'), model('m2', 'other')], 'claims': []})
     repair = fakes.tool_use(4, 'put_items', {'items': [model('m2', 'growth model')], 'claims': []})
     result, problems, __ = _limited([[put], [fakes.tool_use(5, 'finish_document', {})], [repair]], 3, _named_well)
-    assert [item['answers']['Name'] for item in result['document']['items']] == ['one', 'growth model']
+    assert [item['answers']['name'] for item in result['document']['items']] == ['one', 'growth model']
     assert problems == ['m1: no good name']
 
 

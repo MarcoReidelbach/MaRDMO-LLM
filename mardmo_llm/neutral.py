@@ -19,7 +19,7 @@ import re
 from copy import deepcopy
 from pathlib import Path
 
-ROOTS = ('Publication', 'Mathematical Model')
+ROOTS = ('publication', 'mathematical-model')
 
 
 def _plain(text):
@@ -112,8 +112,8 @@ def set_aside(document, neutral):
     '''
     names = {_plain(name) for name in (neutral or {}).get('models', [])}
     items = {item['id']: item for item in document.get('items', []) if item.get('id')}
-    roots = {identifier for identifier, item in items.items() if item.get('section') == 'Mathematical Model'
-             and _plain((item.get('answers') or {}).get('Name')) in names}
+    roots = {identifier for identifier, item in items.items() if item.get('section') == 'mathematical-model'
+             and _plain((item.get('answers') or {}).get('name')) in names}
     if not roots:
         return document, []
     others = {identifier for identifier, item in items.items() if item.get('section') in ROOTS} - roots

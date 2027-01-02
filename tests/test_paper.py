@@ -78,7 +78,7 @@ class Search:
         self.found, self.error = {'items': list(items), 'failed': list(failed)}, error
 
     def search(self, catalog, section, text):
-        assert section == 'Publication'
+        assert section == 'publication'
         if self.error:
             raise self.error
         return self.found
@@ -137,13 +137,13 @@ def result(*publications):
     document = copy.deepcopy(fakes.document())
     document['items'][-1:] = publications
     claims = [*fakes.CLAIMS,
-              {'item': OLD, 'key': 'Name', 'basis': 'external', 'evidence': None, 'reason': 'Crossref'},
-              {'item': OLD, 'key': 'publication-to-entity #1', 'basis': 'inferred', 'evidence': None, 'reason': 'new'}]
+              {'item': OLD, 'key': 'name', 'basis': 'external', 'evidence': None, 'reason': 'Crossref'},
+              {'item': OLD, 'key': 'publication-to-item #1', 'basis': 'inferred', 'evidence': None, 'reason': 'new'}]
     return {'document': document, 'claims': claims, 'unresolved': []}
 
 
-FOUND = {'id': OLD, 'section': 'Publication', 'answers': {'Name': 'Another paper'},
-         'blocks': {'publication-to-entity': [{'P2ME': 'invents', 'ModelEntityRelatant': [{'id': 'm1'}]}]}}
+FOUND = {'id': OLD, 'section': 'publication', 'answers': {'name': 'Another paper'},
+         'blocks': {'publication-to-item': [{'relation': 'invents', 'items': [{'id': 'm1'}]}]}}
 
 
 def test_the_users_publication_replaces_the_models():
@@ -151,9 +151,9 @@ def test_the_users_publication_replaces_the_models():
     after = paper.with_publication(before, publication(), Search(), fakes.CATALOG)
     new = f'new:doi:{DOI}'
     # the relation to the model stays, the answers of the other publication go with their claim
-    assert after['document']['items'][-1] == {'id': new, 'section': 'Publication', 'blocks': FOUND['blocks']}
+    assert after['document']['items'][-1] == {'id': new, 'section': 'publication', 'blocks': FOUND['blocks']}
     assert after['document']['items'][:-1] == before['document']['items'][:-1]
-    assert [claim['key'] for claim in after['claims'] if claim['item'] == new] == ['publication-to-entity #1']
+    assert [claim['key'] for claim in after['claims'] if claim['item'] == new] == ['publication-to-item #1']
     assert not [claim for claim in after['claims'] if claim['item'] == OLD]
     assert after['claims'][:2] == fakes.CLAIMS and after['unresolved'] == []
 
@@ -164,16 +164,16 @@ def test_the_same_publication_stays_as_it_is():
 
 
 def test_another_publication_beside_the_users_is_removed():
-    other = {'id': 'mardi:Q7', 'section': 'Publication'}
+    other = {'id': 'mardi:Q7', 'section': 'publication'}
     before = result(other, FOUND)
-    before['claims'].append({'item': 'mardi:Q7', 'key': 'Name', 'basis': 'external', 'evidence': None, 'reason': 'x'})
+    before['claims'].append({'item': 'mardi:Q7', 'key': 'name', 'basis': 'external', 'evidence': None, 'reason': 'x'})
     after = paper.with_publication(before, publication('10.1000/xyz'), Search(), fakes.CATALOG)
     assert after['document'] == result(FOUND)['document'] and after['claims'] == result(FOUND)['claims']
 
 
 def test_a_missing_publication_is_added_and_said():
     after = paper.with_publication(result(), publication(), Search(), fakes.CATALOG)
-    assert after['document']['items'][-1] == {'id': f'new:doi:{DOI}', 'section': 'Publication'}
+    assert after['document']['items'][-1] == {'id': f'new:doi:{DOI}', 'section': 'publication'}
     assert 'not linked' in after['unresolved'][0]
 
 
@@ -187,14 +187,14 @@ def test_a_source_that_did_not_answer_is_asked_again():
 
 
 def test_the_answers_the_model_wrote_for_the_publication_go_with_their_claims():
-    links = {'publication-to-entity': [{'P2ME': 'invents', 'ModelEntityRelatant': [{'id': 'm1', 'text': 'm1'}]}]}
-    model = {'id': 'm1', 'section': 'Mathematical Model', 'answers': {'Name': 'growth model'}}
-    item = {'id': 'mardi:Q7', 'section': 'Publication', 'answers': {'Name': 'A paper'}, 'blocks': links}
-    claims = [{'item': 'm1', 'key': 'Name'}, {'item': 'mardi:Q7', 'key': 'Name'},
-              {'item': 'mardi:Q7', 'key': 'publication-to-entity #1'}]
+    links = {'publication-to-item': [{'relation': 'invents', 'items': [{'id': 'm1', 'text': 'm1'}]}]}
+    model = {'id': 'm1', 'section': 'mathematical-model', 'answers': {'name': 'growth model'}}
+    item = {'id': 'mardi:Q7', 'section': 'publication', 'answers': {'name': 'A paper'}, 'blocks': links}
+    claims = [{'item': 'm1', 'key': 'name'}, {'item': 'mardi:Q7', 'key': 'name'},
+              {'item': 'mardi:Q7', 'key': 'publication-to-item #1'}]
     result = {'document': {'items': [model, item]}, 'claims': claims}
     assert paper.links_only(result, 'mardi:Q7') == {
-        'document': {'items': [model, {'id': 'mardi:Q7', 'section': 'Publication', 'blocks': links}]},
+        'document': {'items': [model, {'id': 'mardi:Q7', 'section': 'publication', 'blocks': links}]},
         'claims': [claims[0], claims[2]]}
-    assert item['answers'] == {'Name': 'A paper'}               # the draft itself is not changed
+    assert item['answers'] == {'name': 'A paper'}               # the draft itself is not changed
     assert paper.links_only(result, 'mardi:Q8') is result

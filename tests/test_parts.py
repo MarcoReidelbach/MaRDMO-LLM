@@ -48,23 +48,23 @@ def test_ligatures_and_accents_match_their_letters():
 
 def test_what_is_wrong_with_claims():
     claims = [
-        {'item': 'f1', 'key': 'Formula', 'basis': 'stated', 'evidence': None, 'reason': None},
-        {'item': 'f1', 'key': 'Name', 'basis': 'inferred', 'evidence': None, 'reason': None},
-        {'item': 'f1', 'key': 'Description', 'basis': 'stated', 'reason': None,
+        {'item': 'f1', 'key': 'defining-formulas', 'basis': 'stated', 'evidence': None, 'reason': None},
+        {'item': 'f1', 'key': 'name', 'basis': 'inferred', 'evidence': None, 'reason': None},
+        {'item': 'f1', 'key': 'description', 'basis': 'stated', 'reason': None,
          'evidence': {'page': 1, 'locator': 'p. 1', 'quote': 'x' * 301}},
-        {'item': 'q1', 'key': 'Name', 'basis': 'external', 'evidence': None, 'reason': None, 'verified': True},
+        {'item': 'q1', 'key': 'name', 'basis': 'external', 'evidence': None, 'reason': None, 'verified': True},
     ]
     checked, problems = provenance.check_claims(claims, fakes.TRANSCRIPT)
-    assert problems == ['f1 / Formula: a stated claim needs evidence (page, locator, quote).',
-                        'f1 / Name: an inferred claim needs a reason.',
-                        'f1 / Description: the quote is longer than 300 characters.']
+    assert problems == ['f1 / defining-formulas: a stated claim needs evidence (page, locator, quote).',
+                        'f1 / name: an inferred claim needs a reason.',
+                        'f1 / description: the quote is longer than 300 characters.']
     # the model cannot verify a claim itself
     assert [claim['verified'] for claim in checked] == [False, False, False, False]
 
 
 def test_foreign_ids_in_items_answers_and_blocks():
     document = fakes.document('mardi:Q1')
-    document['items'][0]['answers']['Research Field'] = [{'id': 'wikidata:Q42', 'text': 'x'}, 'mardi:Q2']
+    document['items'][0]['answers']['academic-discipline'] = [{'id': 'wikidata:Q42', 'text': 'x'}, 'mardi:Q2']
     assert provenance.foreign_ids(document, {'mardi:Q2'}) == ['mardi:Q1', 'wikidata:Q42']
     assert provenance.foreign_ids(fakes.document(), {fakes.TIME}) == []
 
@@ -83,17 +83,17 @@ def test_the_tools():
             assert sorted(schema['required']) == sorted(schema['properties'])
     search = next(tool for tool in tools if tool['name'] == 'search')
     assert search['input_schema']['properties']['section']['enum'] == [
-        'Mathematical Model', 'Mathematical Formulation', 'Quantity']
+        'mathematical-model', 'formula', 'quantity']
     put = next(tool for tool in tools if tool['name'] == 'put_items')
     assert put['input_schema']['properties']['items'] is fakes.SCHEMA['properties']['items']
 
 
 def test_the_toolbox_keeps_the_ids_the_tools_returned():
     toolbox = Toolbox(fakes.Services(), fakes.CATALOG)
-    text, error = toolbox.run('search', {'section': 'Quantity', 'text': 'time'})
+    text, error = toolbox.run('search', {'section': 'quantity', 'text': 'time'})
     assert not error and json.loads(text)['items'][0]['id'] == fakes.TIME
-    assert toolbox.seen == {fakes.TIME} and toolbox.sections == {fakes.TIME: {'Quantity'}}
-    assert toolbox.run('item', {'section': 'Quantity', 'id': 'mardi:Q1'}) == (
+    assert toolbox.seen == {fakes.TIME} and toolbox.sections == {fakes.TIME: {'quantity'}}
+    assert toolbox.run('item', {'section': 'quantity', 'id': 'mardi:Q1'}) == (
         "Error: 'mardi:Q1' is no item of the MaRDI Portal or Wikidata", True)
     assert toolbox.run('delete_everything', {}) == ("There is no tool 'delete_everything'.", True)
 
@@ -161,9 +161,9 @@ def test_papers_need_a_pdf_and_a_truth(tmp_path):
 
 
 def test_a_documentation_as_example_shows_portal_items_as_ids():
-    small = {'items': [{'id': 'mardi:Q1', 'section': 'Quantity', 'answers': {'Name': 'time'}},
-                       {'id': 'user:1', 'section': 'Quantity', 'answers': {'Name': 'size'}}]}
-    assert as_example(small)['items'] == [{'id': 'mardi:Q1', 'section': 'Quantity'}, {**small['items'][1], 'id': 'q1'}]
+    small = {'items': [{'id': 'mardi:Q1', 'section': 'quantity', 'answers': {'name': 'time'}},
+                       {'id': 'user:1', 'section': 'quantity', 'answers': {'name': 'size'}}]}
+    assert as_example(small)['items'] == [{'id': 'mardi:Q1', 'section': 'quantity'}, {**small['items'][1], 'id': 'q1'}]
 
 
 def test_the_builtin_example_follows_the_guide():
@@ -171,10 +171,10 @@ def test_the_builtin_example_follows_the_guide():
     assert example['format'] == 'mardmo-documentation/1' and example['catalog'] == 'mardmo-model-catalog'
     assert not any(str(item['id']).startswith('user:') for item in example['items'])
     assert lint.errors(example) == [] and lint.questions(example) == []
-    rows = [(block, row.get('MM2MF') or row.get('T2MF')) for item in example['items'] for block in
-            ('model-to-formulation', 'task-to-formulation') for row in (item.get('blocks') or {}).get(block, [])]
+    rows = [(block, row.get('relation')) for item in example['items'] for block in
+            ('model-to-formula', 'task-to-formula') for row in (item.get('blocks') or {}).get(block, [])]
     assert 'contains-definition' not in {role for _, role in rows}
-    assert ('task-to-formulation', 'assumes') not in rows and ('model-to-formulation', 'assumes') in rows
+    assert ('task-to-formula', 'assumes') not in rows and ('model-to-formula', 'assumes') in rows
     reused = [item for item in example['items'] if item['id'].startswith('mardi:') and 'answers' in item]
     assert reused == []
 
@@ -260,8 +260,8 @@ def test_the_extract_command_shows_the_builtin_example_unless_told_otherwise(tmp
     assert worked_example('builtin') == builtin_example()
     assert worked_example('none') is None
     other = tmp_path / 'other.json'
-    other.write_text('{"items": [{"id": "wikidata:Q1", "section": "Research Problem", "answers": {"Name": "x"}}]}')
-    assert worked_example(str(other))['items'] == [{'id': 'wikidata:Q1', 'section': 'Research Problem'}]
+    other.write_text('{"items": [{"id": "wikidata:Q1", "section": "research-problem", "answers": {"name": "x"}}]}')
+    assert worked_example(str(other))['items'] == [{'id': 'wikidata:Q1', 'section': 'research-problem'}]
 
 
 @pytest.mark.parametrize('quote, page, verified', [

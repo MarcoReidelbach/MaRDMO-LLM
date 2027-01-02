@@ -120,13 +120,13 @@ def _publication_problems(document, publication):
                 for item in found if item['id'] != publication['id']]
     own = next((item for item in found if item['id'] == publication['id']), None)
     if own is None:
-        return [*problems, f'The publication is missing: write the item {publication["id"]} (Publication) with its '
+        return [*problems, f'The publication is missing: write the item {publication["id"]} ({PUBLICATION}) with its '
                            'links to the models (guide, section 7).']
-    linked = {identifier for row in (own.get('blocks') or {}).get('publication-to-entity') or []
-              for identifier in lint._ids(row.get('ModelEntityRelatant'))}
+    linked = {identifier for row in (own.get('blocks') or {}).get('publication-to-item') or []
+              for identifier in lint._ids(row.get('items'))}
     missing = [item['id'] for item in items if item.get('section') == lint.MODEL and item['id'] not in linked]
     if missing:
-        problems.append(f'item {own["id"]} (Publication): it is not linked to {", ".join(missing)}. Link every model '
+        problems.append(f'item {own["id"]} ({PUBLICATION}): it is not linked to {", ".join(missing)}. Link every model '
                         'with the verb that fits (guide, section 7).')
     return problems
 

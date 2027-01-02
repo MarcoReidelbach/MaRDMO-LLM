@@ -15,14 +15,16 @@ import re
 
 from .symbols import base, bound, different, foreign, unlisted
 
-MODEL, FORMULATION, QUANTITY, TASK = 'Mathematical Model', 'Mathematical Formulation', 'Quantity', 'Task'
+MODEL, FORMULATION, QUANTITY, TASK = 'mathematical-model', 'formula', 'quantity', 'computational-task'
+#: The blocks with the formulas of a model and of a task.
+MODEL_FORMULAS, TASK_FORMULAS = 'model-to-formula', 'task-to-formula'
 INTEGER = 'mardi:Q6673724'
 #: Roles between a model or task and a formulation that the guide does not use (sections 3 and 6), by block.
 FORBIDDEN_ROLES = {
-    'model-to-formulation': {
+    MODEL_FORMULAS: {
         'contains-definition': 'a definition is the defining formula of its quantity (guide, section 3)',
     },
-    'task-to-formulation': {
+    TASK_FORMULAS: {
         'contains-definition': 'a definition is the defining formula of its quantity (guide, section 3)',
         'assumes': 'an assumption belongs to the model the task uses (guide, section 6)',
     },
@@ -66,23 +68,23 @@ def _where(item, block=None, number=None):
 
 
 def _formulas(item):
-    return [formula for formula in (item.get('answers') or {}).get('Formula') or [] if formula]
+    return [formula for formula in (item.get('answers') or {}).get('defining-formulas') or [] if formula]
 
 
-def _roles(item, block, key):
+def _roles(item, block):
     '''``{formulation ID: role}`` of a model's or task's links to formulations.'''
     found = {}
     for row in _rows(item, block):
-        for identifier in _ids(row.get('MFRelatant')):
-            found[identifier] = row.get(key)
+        for identifier in _ids(row.get('items')):
+            found[identifier] = row.get('relation')
     return found
 
 
 def _forbidden_roles(items):
     for item in items:
-        for block, key in (('model-to-formulation', 'MM2MF'), ('task-to-formulation', 'T2MF')):
+        for block in (MODEL_FORMULAS, TASK_FORMULAS):
             for number, row in enumerate(_rows(item, block), 1):
-                role = row.get(key)
+                role = row.get('relation')
                 if role in FORBIDDEN_ROLES[block]:
                     yield (f'{_where(item, block, number)}: the role {role} is not used here: '
                            f'{FORBIDDEN_ROLES[block][role]}. Remove the link.')
@@ -91,11 +93,11 @@ def _forbidden_roles(items):
 def _self_relations(items):
     for item in items:
         for block, rows in (item.get('blocks') or {}).items():
-            if block == 'element':  # the symbol of a quantity's own defining formula stands for the quantity
+            if block == 'symbols':  # the symbol of a quantity's own defining formula stands for the quantity
                 continue
             for number, row in enumerate(rows, 1):
                 for key, value in row.items():
-                    if key != 'Assumption' and item.get('id') in _ids(value):
+                    if key != 'assumptions' and item.get('id') in _ids(value):
                         yield f'{_where(item, block, number)}: the item is related to itself. Remove the row.'
 
 
@@ -116,13 +118,13 @@ def _symbols(items):
     for item in items:
         if item.get('section') not in (FORMULATION, QUANTITY) or not _formulas(item):
             continue
-        rows = _rows(item, 'element')
+        rows = _rows(item, 'symbols')
         if not rows:
             yield (f'{_where(item)}: its formula has no symbols. List every symbol of the formula with the quantity '
                    'it stands for (guide, section 3).')
         for number, row in enumerate(rows, 1):
-            if not _ids(row.get('Element Quantity')):
-                yield f'{_where(item, "element", number)}: the symbol {row.get("Element Symbol")!r} has no quantity.'
+            if not _ids(row.get('quantity')):
+                yield f'{_where(item, "symbols", number)}: the symbol {row.get("symbol")!r} has no quantity.'
 
 
 def _integers(items, claims):
@@ -133,7 +135,7 @@ def _integers(items, claims):
             continue
         for number, row in enumerate(_rows(item, 'quantity-to-quantity-kind'), 1):
             key = f'quantity-to-quantity-kind #{number}'
-            if INTEGER in _ids(row.get('QQKRelatant')) and (item.get('id'), key) not in stated:
+            if INTEGER in _ids(row.get('items')) and (item.get('id'), key) not in stated:
                 yield (f'{_where(item, "quantity-to-quantity-kind", number)}: only a quantity the paper declares to '
                        'take whole-number values is related to "integer", with a stated claim that quotes the '
                        'declaration (guide, section 3). A count in a differential equation is not: remove the row, '
@@ -142,8 +144,8 @@ def _integers(items, claims):
 
 def _without_name(document):
     for item in document.get('items') or []:
-        if _own(item) and str(item.get('id')).startswith(PORTAL) and item.get('section') != 'Publication' \
-                and not (item.get('answers') or {}).get('Name'):
+        if _own(item) and str(item.get('id')).startswith(PORTAL) and item.get('section') != 'publication' \
+                and not (item.get('answers') or {}).get('name'):
             yield (f'{_where(item)}: a reused item is written with its ID and section only, or whole: this one has '
                    'some answers or blocks but no name (guide, section 2).')
 
@@ -160,11 +162,10 @@ def _unlinked(items):
     '''Formulations and tasks nothing leads to: no model, task, formulation or relation.'''
     formulas, tasks = set(), set()
     for item in items:
-        for task in _ids((item.get('answers') or {}).get('TRelatant')):
+        for task in _ids((item.get('answers') or {}).get('computational-tasks')):
             tasks.add(task)
-        for block, key in (('model-to-formulation', 'MFRelatant'), ('task-to-formulation', 'MFRelatant'),
-                           ('formulation-to-formulation', 'IntraClassElement'),
-                           ('formulation-to-formulation', 'Assumption'), ('model-to-model', 'Assumption')):
+        for block, key in ((MODEL_FORMULAS, 'items'), (TASK_FORMULAS, 'items'), ('formula-to-formula', 'items'),
+                           ('formula-to-formula', 'assumptions'), ('model-to-model', 'assumptions')):
             for row in _rows(item, block):
                 formulas.update(_ids(row.get(key)))
     for item in items:
@@ -196,9 +197,9 @@ def _definitions(items):
 
 def _plain_contains(items):
     for item in items:
-        for block, key in (('model-to-formulation', 'MM2MF'), ('task-to-formulation', 'T2MF')):
+        for block in (MODEL_FORMULAS, TASK_FORMULAS):
             for number, row in enumerate(_rows(item, block), 1):
-                if row.get(key) == 'contains':
+                if row.get('relation') == 'contains':
                     yield (f'Question: {_where(item, block, number)}: the formula is linked with plain contains. Give '
                            'the role it has (governing equation, a condition, analytical solution, ...); keep plain '
                            'contains only where no role fits (guide, section 6).')
@@ -208,7 +209,7 @@ def _solution_and_equation(items):
     solved = {}
     for item in items:
         if item.get('section') == MODEL:
-            roles = _roles(item, 'model-to-formulation', 'MM2MF')
+            roles = _roles(item, MODEL_FORMULAS)
             equations = {f for f, role in roles.items() if role == 'contains-governing-equation'}
             for formula, role in roles.items():
                 if role == 'contains-analytical-solution':
@@ -216,7 +217,7 @@ def _solution_and_equation(items):
     for item in items:
         if item.get('section') != TASK:
             continue
-        roles = _roles(item, 'task-to-formulation', 'T2MF')
+        roles = _roles(item, TASK_FORMULAS)
         for formula, role in roles.items():
             both = [f for f in solved.get(formula, ()) if roles.get(f) == 'contains-governing-equation']
             if role == 'contains-analytical-solution' and both:
@@ -232,8 +233,8 @@ def _inherited_conditions(items):
         if item.get('section') != MODEL:
             continue
         for row in _rows(item, 'model-to-model'):
-            relation = row.get('IntraClassRelation')
-            for other in _ids(row.get('IntraClassElement')):
+            relation = row.get('relation')
+            for other in _ids(row.get('items')):
                 if relation in ('specializes', 'approximates'):
                     pairs.append((other, item.get('id')))
                 elif relation in ('specialized-by', 'approximated-by'):
@@ -241,9 +242,9 @@ def _inherited_conditions(items):
     for general, special in dict.fromkeys(pairs):
         if general not in by_id or special not in by_id:
             continue
-        conditions = {f for f, role in _roles(by_id[general], 'model-to-formulation', 'MM2MF').items()
+        conditions = {f for f, role in _roles(by_id[general], MODEL_FORMULAS).items()
                       if role in CONDITIONS}
-        missing = sorted(conditions - set(_roles(by_id[special], 'model-to-formulation', 'MM2MF')))
+        missing = sorted(conditions - set(_roles(by_id[special], MODEL_FORMULAS)))
         if missing:
             yield (f'Question: item {special} ({MODEL}): it does not have the conditions {", ".join(missing)} of '
                    f'{general}, which it specializes or approximates. Link those that still hold for it (guide, '
@@ -252,8 +253,8 @@ def _inherited_conditions(items):
 
 def _elements(item):
     '''``[(symbol, quantity ID)]`` of a formula's symbols.'''
-    return [(row.get('Element Symbol') or '', identifier) for row in _rows(item, 'element')
-            for identifier in _ids(row.get('Element Quantity'))[:1]]
+    return [(row.get('symbol') or '', identifier) for row in _rows(item, 'symbols')
+            for identifier in _ids(row.get('quantity'))[:1]]
 
 
 def _symbol_lists(items):
@@ -282,7 +283,7 @@ def _symbol_lists(items):
 
 
 def _properties(item):
-    return set((item.get('answers') or {}).get('Properties') or [])
+    return set((item.get('answers') or {}).get('properties') or [])
 
 
 def _formula_properties(items):
@@ -310,8 +311,8 @@ _FORMULA_ITEM = re.compile(r'\((?:the |an? )?(?:(?:analytic|analytical|exact|num
 
 def _formulas_as_quantities(items):
     '''Quantities related to an item that is a formula or a solution by its description.'''
-    blocks = (('quantity-to-quantity', 'QQRelatant'), ('quantity-to-quantity-kind', 'QQKRelatant'),
-              ('quantity-kind-to-quantity', 'QKQRelatant'), ('element', 'Element Quantity'))
+    blocks = (('quantity-to-quantity', 'items'), ('quantity-to-quantity-kind', 'items'),
+              ('quantity-kind-to-quantity', 'items'), ('symbols', 'quantity'))
     for item in items:
         for block, key in blocks:
             for number, row in enumerate(_rows(item, block), 1):
@@ -337,14 +338,14 @@ def _reach(start, parts):
 def _foreign_conditions(items):
     '''Conditions linked to a model none of whose equations has a quantity of theirs.'''
     by_id = {item.get('id'): item for item in items}
-    parts = {item.get('id'): {other for row in _rows(item, 'formulation-to-formulation')
-                              if row.get('IntraClassRelation') == 'contains'
-                              for other in _ids(row.get('IntraClassElement'))} for item in items}
+    parts = {item.get('id'): {other for row in _rows(item, 'formula-to-formula')
+                              if row.get('relation') == 'contains'
+                              for other in _ids(row.get('items'))} for item in items}
     quantities = {item.get('id'): {identifier for _, identifier in _elements(item)} for item in items}
     for item in items:
         if item.get('section') != MODEL:
             continue
-        roles = _roles(item, 'model-to-formulation', 'MM2MF')
+        roles = _roles(item, MODEL_FORMULAS)
         equations = _reach((f for f, role in roles.items() if role not in (*CONDITIONS, 'assumes')), parts)
         if not equations or not equations <= set(by_id):        # a reused formula: its symbols are not known here
             continue
@@ -363,9 +364,8 @@ def _foreign_conditions(items):
 
 
 def _constraints_as_equations(items):
-    blocks = (('model-to-formulation', 'MM2MF'), ('task-to-formulation', 'T2MF'))
-    equations = {f for item in items for block, key in blocks
-                 for f, role in _roles(item, block, key).items() if role == 'contains-governing-equation'}
+    equations = {f for item in items for block in (MODEL_FORMULAS, TASK_FORMULAS)
+                 for f, role in _roles(item, block).items() if role == 'contains-governing-equation'}
     for item in items:
         text = ' '.join(_formulas(item))
         if item.get('id') in equations and item.get('section') == FORMULATION and '=' not in text \
@@ -386,11 +386,11 @@ def _expressions(items):
 
 def _form_twice(items):
     for item in items:
-        rows = _rows(item, 'formulation-to-formulation')
-        contained = {f for row in rows if row.get('IntraClassRelation') == 'contains'
-                     for f in _ids(row.get('IntraClassElement'))}
-        both = sorted({f for row in rows if row.get('IntraClassRelation') == 'specializes'
-                       for f in _ids(row.get('Assumption'))} & contained)
+        rows = _rows(item, 'formula-to-formula')
+        contained = {f for row in rows if row.get('relation') == 'contains'
+                     for f in _ids(row.get('items'))}
+        both = sorted({f for row in rows if row.get('relation') == 'specializes'
+                       for f in _ids(row.get('assumptions'))} & contained)
         if both:
             yield (f'Question: {_where(item)}: it contains {", ".join(both)} and has it as the assumption of a '
                    'specialization. Where the form is put into the equation, it does not contain it (guide, section '

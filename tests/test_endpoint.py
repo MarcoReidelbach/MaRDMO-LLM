@@ -289,8 +289,8 @@ def test_a_call_that_breaks_its_schema_is_sent_back_and_nothing_runs():
     toolbox = Toolbox(services, fakes.CATALOG)
     bad = {'items': [{'ref': 'm1', 'section': 'Algorithm', 'name': 'x', 'description': 'y', 'decision': 'z',
                       'evidence': []}], 'not_items': [], 'system': ''}
-    good = {'items': [{**bad['items'][0], 'section': 'Mathematical Model'}], 'not_items': [], 'system': ''}
-    answers = [[fakes.tool_use(1, 'search', {'section': 'Quantity'}), fakes.tool_use(2, 'submit_inventory', bad)],
+    good = {'items': [{**bad['items'][0], 'section': 'mathematical-model'}], 'not_items': [], 'system': ''}
+    answers = [[fakes.tool_use(1, 'search', {'section': 'quantity'}), fakes.tool_use(2, 'submit_inventory', bad)],
                [fakes.tool_use(3, 'submit_inventory', good)]]
     backend = ScriptedBackend(lambda request, number: fakes.response(*answers[number - 1]))
     request = {'tools': all_tools(fakes.SCHEMA), 'messages': [{'role': 'user', 'content': [fakes.text('Go.')]}]}
@@ -309,7 +309,7 @@ def test_a_call_that_breaks_its_schema_is_sent_back_and_nothing_runs():
 def test_put_items_leaves_the_items_to_the_draft_but_checks_the_claims():
     check = validators(all_tools(fakes.SCHEMA))['put_items']
     assert check({'items': [{'any': 'thing'}], 'claims': []}) is None      # the draft checks the items
-    problem = check({'items': [], 'claims': [{'item': 'm1', 'key': 'Name', 'basis': 'guessed', 'evidence': None,
+    problem = check({'items': [], 'claims': [{'item': 'm1', 'key': 'name', 'basis': 'guessed', 'evidence': None,
                                               'reason': None}]})
     assert "'guessed' is not one of" in problem and 'claims/0/basis' in problem
     assert validators(all_tools(fakes.SCHEMA))['finish_document']({}) is None
@@ -317,7 +317,7 @@ def test_put_items_leaves_the_items_to_the_draft_but_checks_the_claims():
 
 # A pass whose answer is cut off at max_tokens
 
-GOOD = {'items': [{'ref': 'm1', 'section': 'Mathematical Model', 'name': 'x', 'description': 'y', 'decision': 'z',
+GOOD = {'items': [{'ref': 'm1', 'section': 'mathematical-model', 'name': 'x', 'description': 'y', 'decision': 'z',
                    'evidence': []}], 'not_items': [], 'system': ''}
 
 
@@ -347,7 +347,7 @@ def test_a_pass_cut_off_is_asked_again_one_effort_lower():
 
 def test_only_the_request_cut_off_is_lowered():
     answers = [fakes.response(stop='max_tokens'),
-               fakes.response(fakes.tool_use(2, 'search', {'section': 'Quantity', 'text': 'time'})),
+               fakes.response(fakes.tool_use(2, 'search', {'section': 'quantity', 'text': 'time'})),
                fakes.response(fakes.tool_use(3, 'submit_inventory', GOOD))]
     backend = ScriptedBackend(lambda request, number: answers[number - 1])
     _inventory(backend, 'high')
